@@ -1,0 +1,113 @@
+<h2 id="overview">What Raivana does with OPA</h2>
+<p>Raivana reads what your non-human identities (NHIs: service accounts, API keys, OAuth apps, deploy keys, MCP
+servers and AI agents) can access, and compiles plain-English access rules to Rego. OPA is the only policy engine you
+need. Raivana can also emit Cedar, XACML and NGAC, but nothing on this page uses or installs them.</p>
+<p>You need Python 3.10 or newer, <a href="https://www.openpolicyagent.org/docs/#running-opa">OPA</a> 1.0 or newer, and
+<a href="https://www.openpolicyagent.org/projects/regal">Regal</a> for linting. The command output below was captured
+when this site was built, using OPA {{opa_version}} and Regal {{regal_version}}.</p>
+<pre>pip install "raivana @ git+{{repo}}.git"</pre>
+<p class="note">This is the base install. It does not include the Cedar engine, which is an optional extra.</p>
+
+<h2 id="input">The input OPA evaluates</h2>
+<p>Each evaluation answers one question: may this identity perform this action on this resource? The policy and the
+input come from the same inventory.</p>
+<figure>{{svg}}</figure>
+<p>This is the <a href="files/remediation_policy/input.json">input.json</a> that the audit in the next section writes:
+an MCP server with a plaintext database password, writing to a production database.</p>
+<pre>{{annotated_input}}</pre>
+<p class="note">The comments are for this page only. The file itself is plain JSON.</p>
+<table><thead><tr><th>Field</th><th>Values</th><th>Where it comes from</th></tr></thead><tbody>
+<tr><td><code>subject.kind</code></td><td><code>nhi</code></td><td>Always <code>nhi</code> for an audited identity</td></tr>
+<tr><td><code>subject.role</code></td><td>{{roles}}</td><td>Set by the collector that found the identity</td></tr>
+<tr><td><code>subject.nhi_type</code></td><td>{{types}}</td><td>The kind of account or credential</td></tr>
+<tr><td><code>subject.owner_status</code></td><td><code>owned</code>, <code>unowned</code></td><td><code>unowned</code> if the inventory has no named owner</td></tr>
+<tr><td><code>subject.credential_age_days</code></td><td>number</td><td>Age of the oldest active credential. 0 if not known</td></tr>
+<tr><td><code>subject.idle_days</code></td><td>number</td><td>Days since the least recently used active credential was used. 0 if not known</td></tr>
+<tr><td><code>subject.credential_lifetime_days</code></td><td>number</td><td>Longest issued lifetime. {{never}} means it never expires, 0 that the lifetime is not known or does not apply</td></tr>
+<tr><td><code>subject.secret_storage</code></td><td><code>plaintext</code>, <code>managed</code></td><td><code>plaintext</code> if a secret was found in a config file</td></tr>
+<tr><td><code>subject.package_pinning</code></td><td><code>pinned</code>, <code>unpinned</code></td><td>Whether an MCP server's package has a fixed version</td></tr>
+<tr><td><code>action</code></td><td>such as <code>read</code>, <code>write</code>, <code>delete</code>, <code>manage</code>, <code>execute</code></td><td>The operation requested</td></tr>
+<tr><td><code>resource.type</code>, <code>resource.tier</code></td><td>such as <code>database</code> and <code>production</code></td><td>The target of the operation</td></tr>
+<tr><td><code>environment</code></td><td>object</td><td>Session facts. Empty for the audit guardrails, used by the <a href="#tool-calls">tool-call guard</a></td></tr>
+</tbody></table>
+<p>An attribute can be a single value or a list. A missing attribute never satisfies a positive condition.
+<code>raivana audit</code> writes a sample input for testing. In production, the service that enforces the decision
+builds this document for each request.</p>
+
+<h3 id="rules">How each rule evaluates that input</h3>
+<p>Every guardrail is one sentence in <a href="files/remediation_policy/guardrails.txt">guardrails.txt</a> and one
+<code>deny</code> rule. All of a rule's conditions must hold for it to match.</p>
+<table><thead><tr><th>Rule</th><th>Sentence</th><th>Conditions on this input</th><th>Result</th></tr></thead><tbody>
+{{rule_rows}}
+</tbody></table>
+
+<h2 id="workflow">Audit, generate, lint, test</h2>
+<h3>1. Inspect your environment</h3>
+<p><code>raivana scan</code> is read-only. With <code>--mcp</code> it reads the MCP client configs on this machine
+and redacts secret values before it writes anything.</p>
+<pre>raivana scan --mcp                # writes nhi_inventory.json
+raivana scan --aws --github --github-org acme --okta --entra   # other sources, with your credentials</pre>
+<p class="note">Scanning AWS also needs the <code>aws</code> extra.</p>
+<p>To follow along with the same data as this page, download the inventory and written policy of a fictional company:</p>
+<pre>curl -O {{site}}demo/nhi_inventory.json
+curl -O {{site}}demo/ai_access_policy.md</pre>
+
+<h3>2. Generate Rego</h3>
+<p><code>--target rego</code> writes Rego only and checks it with OPA only. Leave out <code>--policy</code> to use the
+built-in baseline rules. <code>--as-of</code> fixes the date, so your output matches this page.</p>
+<pre>raivana audit --inventory nhi_inventory.json --policy ai_access_policy.md \
+  --as-of 2026-12-01 --target rego</pre>
+<p>It writes these files to <code>remediation_policy/</code>:</p>
+<ul>
+<li><a href="files/remediation_policy/guardrails.txt">guardrails.txt</a>: the plain-English sentences</li>
+<li><a href="files/remediation_policy/nhi-remediation-guardrails.rego.html">nhi-remediation-guardrails.rego</a>: the policy</li>
+<li><a href="files/remediation_policy/nhi-remediation-guardrails_test.rego.html">nhi-remediation-guardrails_test.rego</a>: one test per guardrail, plus an identity that should pass</li>
+<li><a href="files/remediation_policy/input.json">input.json</a>: the sample request above</li>
+<li><a href="files/remediation_policy/remediation_proof.json">remediation_proof.json</a>: the request and decisions for each finding</li>
+<li><a href="files/remediation_policy/nhi-remediation-guardrails.raivana.json">nhi-remediation-guardrails.raivana.json</a>: the intermediate representation, which <code>raivana verify</code> reads</li>
+</ul>
+
+<h3>3. Lint, test and evaluate</h3>
+{{session}}
+<p><code>raivana verify</code> generates random requests and compares OPA's decision with Raivana's own evaluator on
+each one. Regal runs with its default configuration. The generated files carry one inline ignore, for
+<code>directory-package-mismatch</code>, because Raivana cannot know which directory you will save them in. If you
+store the policy under <code>raivana/nhi_remediation_guardrails/</code>, you can delete that line.</p>
+
+<h2 id="nhi-guardrails">Use case: NHI remediation guardrails</h2>
+<p>An audit finding such as "this MCP server stores a database password in plaintext" takes time to fix. Until then, a
+guardrail can block the access. This is the rule compiled for that finding:</p>
+{{rule_g4}}
+<p>The generated module only denies. It does not grant anything, so load it next to the policy you already have and
+require both to agree:</p>
+{{layering}}
+<pre>{{layering_run}}</pre>
+<p>Remove a guardrail when its findings are closed: fix the cause, run the scan and audit again, and the rule is no
+longer generated.</p>
+
+<h2 id="tool-calls">Use case: MCP tool-call enforcement</h2>
+<p>An agent that can read private data, has read untrusted content and can send messages out can be made to leak that
+data. One sentence covers it: <em>"AI agents can send messages to external destinations unless the session contains
+untrusted input and private data."</em> Here the input carries two session facts in <code>environment</code>, which
+the guard updates after each tool call:</p>
+<pre>{{guard_input}}</pre>
+<p>The sentence compiles to a <code>permit</code> rule and this exception:</p>
+{{rule_r5}}
+{{guard_session}}
+<p>At run time, the guard checks each tool call before the tool runs. Agents reach it through the
+<code>check_tool_call</code> tool of Raivana's MCP server (<code>raivana mcp</code>, which needs the
+<code>mcp</code> extra), or through <code>raivana.guard</code> in Python. If <code>opa</code> is on the PATH, OPA
+evaluates every call as well, and the guard refuses the call if the decisions differ.</p>
+<ul>
+<li><a href="../trifecta/policy/agent-tool-guardrails.rego.html">The full generated policy</a> and
+<a href="../trifecta/policy/agent-tool-guardrails_test.rego.html">its tests</a></li>
+<li><a href="../trifecta/transcript.txt">Transcript of the demo</a>, with and without the guard</li>
+<li><a href="https://www.michaelcgood.com/research/mcp-deterministic-guardrails/">Deterministic Guardrails at the MCP
+Tool-Call Boundary</a>: the design in detail</li>
+</ul>
+
+<h2 id="own-policy">Compile your own sentences</h2>
+<p>The same compiler takes any policy text. Use <code>-F rego</code> to write Rego only:</p>
+<pre>raivana translate -f policy.txt -F rego -o out</pre>
+<p>The offline engine handles standard phrasing and reports sentences it could not translate. Review the generated
+policy before you deploy it. <a href="{{repo}}/blob/main/docs/guide.md#honest-limitations">Known limitations</a></p>

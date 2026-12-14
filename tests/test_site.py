@@ -54,6 +54,7 @@ def test_site_numbers_come_from_the_generated_files(site):
 def test_every_relative_link_on_the_landing_page_resolves(site):
     out, _ = site
     index = (out / "index.html").read_text(encoding="utf-8")
+    assert "A non-human identity (NHI) is" in index and 'href="opa/index.html"' in index
     links = re.findall(r'(?:href|src)="([^"#:]+)"', index)
     assert len(links) > 15
     assert all((out / link).is_file() for link in links)
@@ -65,3 +66,19 @@ def test_policy_files_have_viewable_text_copies(site):
     for p in [*out.rglob("*.cedar"), *out.rglob("*.rego"), *out.rglob("*.jsonl")]:
         assert p.with_name(p.name + ".txt").read_bytes() == p.read_bytes()
     assert "denied by r5" in (out / "trifecta" / "transcript.txt").read_text(encoding="utf-8")
+
+
+def test_every_rego_file_keeps_its_txt_url_and_has_a_highlighted_page(site):
+    out, _ = site
+    legacy = out / "demo" / "remediation_policy" / "nhi-remediation-guardrails.rego.txt"
+    assert legacy.is_file(), "linked from outside the site"
+    for p in out.rglob("*.rego"):
+        assert 'class="hl"' in p.with_name(p.name + ".html").read_text(encoding="utf-8")
+
+
+def test_opa_guide_shows_an_opa_only_run(site):
+    out, _ = site
+    page = (out / "opa" / "index.html").read_text(encoding="utf-8")
+    assert "{{" not in page and "PASS: 14/14" in page and "<svg" in page
+    assert "rego: 300/300 decisions agree" in page and "cedar: " not in page
+    assert not list((out / "opa").rglob("*.cedar"))

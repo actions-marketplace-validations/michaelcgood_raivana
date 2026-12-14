@@ -454,6 +454,13 @@ raivana translate -f policy.txt --save-learned                         # keep vo
 
 Domain packs ship for **healthcare**, **finance** and **cloud** on top of a core organisational vocabulary.
 
+## OPA-only workflow
+
+`raivana audit --target rego` writes Rego guardrails, a sample `input.json` and an `opa test` file, and checks them with
+OPA only. `raivana verify --target rego` and `raivana translate -F rego` do the same for your own policy. None of them
+need the Cedar engine. `raivana report` always shows both languages. The
+[OPA guide](https://michaelcgood.github.io/raivana/opa/) has the full walkthrough and the input schema.
+
 ## Honest limitations
 
 - The offline engine is English-only and targets the policy register shown above. On free-form

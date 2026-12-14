@@ -71,6 +71,42 @@ jobs:
             nhi-demo/audit_report.md
           if-no-files-found: error
 
+  rego:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: open-policy-agent/setup-opa@v2
+        with:
+          version: 1.23.0
+      - uses: open-policy-agent/setup-regal@v1
+        with:
+          version: 0.43.0
+      - name: Install without the Cedar engine
+        run: python -m pip install -e .
+      - name: OPA-only workflow
+        run: |
+          if python -c "import cedarpy" 2>/dev/null; then echo "cedarpy must not be installed here"; exit 1; fi
+          raivana audit --inventory examples/nhi_demo/sample_nhi_inventory.json \
+            --policy examples/nhi_demo/ai_access_policy.md --as-of 2026-12-01 --target rego --out opa-only/findings.json
+          raivana verify --target rego opa-only/remediation_policy/nhi-remediation-guardrails.raivana.json
+          raivana demo-trifecta --out trifecta
+          opa test opa-only/remediation_policy/*.rego
+          opa test trifecta/policy/*.rego
+      - name: Regal, opa check and opa fmt on committed and generated Rego
+        run: |
+          regal lint --format github examples opa-only trifecta
+          opa check --strict examples/*/*.rego
+          opa fmt --diff --fail examples opa-only trifecta
+      - name: Install everything
+        run: python -m pip install -e ".[dev]"
+      - name: Rego quality tests and the site build (lints every published Rego file)
+        run: |
+          pytest -q -rs tests/test_rego_quality.py tests/test_site.py
+          python scripts/build_site.py --out _site
+
   docker:
     runs-on: ubuntu-latest
     steps:

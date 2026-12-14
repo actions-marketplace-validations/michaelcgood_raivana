@@ -2,8 +2,10 @@
 
 # raivana
 
-**Deterministic policy-to-code enforcement and read-only NHI / AI agent access auditing.**<br>
-Compiles plain-English policies to Cedar, OPA/Rego, XACML and NGAC, then proves the code does what the sentence says.
+**Read-only access audits for non-human identities (NHIs) and AI agents, and policy-as-code from plain English.**<br>
+Compiles access rules to the engine you use: OPA/Rego, Cedar, XACML or NGAC.
+
+**[Using OPA? Start with the OPA guide.](https://michaelcgood.github.io/raivana/opa/)**
 
 [![CI](https://github.com/michaelcgood/raivana/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelcgood/raivana/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -12,8 +14,11 @@ Compiles plain-English policies to Cedar, OPA/Rego, XACML and NGAC, then proves 
 
 </div>
 
+A non-human identity is any account or credential used by software instead of a person: a service account, API key,
+OAuth app, deploy key, MCP server or AI agent.
+
 Not an LLM guardrail. Raivana compiles policy sentences with a deterministic, offline engine into formal rules. It
-checks those rules for conflicts and verifies the generated Cedar and Rego against the real engines. Then it uses
+checks those rules for conflicts and verifies the generated Rego or Cedar against the real engine. Then it uses
 them to audit what your service accounts, API keys and AI agents can actually do, and to block agent tool calls
 that would leak data.
 
@@ -40,10 +45,29 @@ raivana report --findings audit_findings.json       # executive HTML report (add
   Claude is optional, needs your own key, and is used only for messy policy prose.
 - `raivana scan --all` adds AWS IAM, GitHub, Okta and Entra ID when credentials are present.
 
+## Choose one policy engine
+
+OPA, Cedar, XACML and NGAC are alternative outputs. You need only the one you already run. For an OPA-only workflow, use
+the base install, which has no Cedar dependency, and `--target rego`:
+
+```bash
+pip install "raivana @ git+https://github.com/michaelcgood/raivana.git"
+raivana scan --mcp
+raivana audit --inventory nhi_inventory.json --target rego
+cd remediation_policy
+regal lint *.rego
+opa test *.rego
+opa eval -f pretty -d nhi-remediation-guardrails.rego -i input.json data.raivana.nhi_remediation_guardrails.reasons
+```
+
+The audit writes guardrails when it has high or critical findings. The
+[OPA guide](https://michaelcgood.github.io/raivana/opa/) explains the input document, with a diagram and a sample, and
+walks through both use cases.
+
 ## From a finding to verified policy-as-code
 
 Each high or critical finding gets a plain-English guardrail. Raivana compiles it, checks it for conflicts, and
-evaluates a request from that same identity with three engines:
+evaluates a request from that same identity. By default it compares Raivana's own evaluator with both Cedar and OPA:
 
 ```text
 F-012  github (MCP server)  CRITICAL  NHI2:2025 Secret Leakage  ASI03:2026 Identity and Privilege Abuse
@@ -52,6 +76,16 @@ F-012  github (MCP server)  CRITICAL  NHI2:2025 Secret Leakage  ASI03:2026 Ident
        request: github writes to source_code (a grant it holds)
        Raivana PDP: Deny  ·  Cedar: Deny  ·  OPA: Deny   (each names g1, g4, g9, g10, g14)   -> verified
 ```
+
+```rego
+# g4: Plaintext-configured AI agents cannot access anything.
+deny contains "g4" if {
+	"plaintext" in subject.secret_storage
+	"ai_agent" in subject.role
+}
+```
+
+The same guardrail in Cedar:
 
 ```cedar
 @id("g4")
@@ -62,7 +96,8 @@ when {
 };
 ```
 
-`raivana audit` writes the Cedar, Rego and IR for every guardrail to `remediation_policy/`. `raivana check` and
+`raivana audit` writes the Rego, Cedar and IR for every guardrail to `remediation_policy/`, with a sample `input.json` and
+an `opa test` file for the Rego. Generated Rego passes `opa check --strict` and `regal lint`. `raivana check` and
 `raivana verify` re-run the proof on those files. The same compiler works on any policy text:
 `raivana translate -f policy.txt -o out` produces XACML 3.0, NGAC, Cedar and Rego from one intermediate representation.
 

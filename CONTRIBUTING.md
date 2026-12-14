@@ -15,7 +15,13 @@ ruff check src tests
 ```
 
 Optional: install [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) so the Rego
-differential tests run locally (CI always runs them).
+differential tests run locally, and [Regal](https://www.openpolicyagent.org/projects/regal) for the Rego lint tests (CI
+always runs both). To check every Rego file the project publishes:
+
+```bash
+python scripts/build_site.py --out _site
+regal lint examples _site
+```
 
 ## Good first contributions
 
