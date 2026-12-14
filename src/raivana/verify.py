@@ -168,6 +168,7 @@ def verify_rego(policy: Policy, requests: list[dict[str, Any]], opa: str | None 
     return rep
 
 
-def verify(policy: Policy, n: int = 200, seed: int = 7) -> list[VerifyReport]:
+def verify(policy: Policy, n: int = 200, seed: int = 7,
+           targets: tuple[str, ...] = ("cedar", "rego")) -> list[VerifyReport]:
     reqs = sample_requests(policy, n, seed)
-    return [verify_cedar(policy, reqs), verify_rego(policy, reqs)]
+    return [run(policy, reqs) for name, run in (("cedar", verify_cedar), ("rego", verify_rego)) if name in targets]

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Rego generator rewritten.** Generated modules now use `deny` and `permit` partial sets instead of one boolean per
+  rule plus helper functions, and pass `opa fmt`, `opa check --strict` and `regal lint` with Regal's default
+  configuration. Each file has one inline ignore, for `directory-package-mismatch`. `decision`, `allow` and `reasons`
+  keep their names and meaning. **Breaking:** the per-rule booleans (`r1`, `g1`), `deny_rules` and `permit_rules` are
+  gone, so read `deny` and `permit` instead. Policies that can never permit no longer define `allow`.
+- **Fix: Rego default for contradictory policies.** With `deny-unless-permit` or `permit-unless-deny`, the Rego output
+  let a conflicting `default_effect` override the combining algorithm, unlike the reference evaluator. A
+  `deny-unless-permit` policy with `default_effect: Permit` permitted unmatched requests.
+- **Fix: Rego numeric conditions compare numbers only.** Rego orders strings above numbers, so `"low" >= 3` was true.
+- **Fix: the `*` action** now means any action in Rego, as it does in the reference evaluator.
+- **OPA-only workflow.** `raivana audit --target rego` and `raivana verify --target rego` use only Rego and OPA.
+  `--target cedar` does the same for Cedar. The default is still both.
+- `raivana audit`, `demo-audit` and `demo-trifecta` also write a sample `input.json` and an `opa test` module.
+- **OPA guide** at https://michaelcgood.github.io/raivana/opa/ with the input schema, a diagram and tested commands. The
+  homepage explains NHI and engine choice, and shows highlighted Rego. CI lints all generated Rego with Regal.
+
 - **Fix: an unreadable "unless"/"except" clause no longer yields a broader rule.** The offline rules engine
   could match the main clause of a sentence such as *"AI agents can send messages to external destinations unless
   the session contains untrusted input and private data"* while recognising nothing after "unless", and emit the

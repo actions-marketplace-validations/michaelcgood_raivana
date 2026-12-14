@@ -51,7 +51,7 @@ a{color:inherit;text-decoration:none}}
 @media (max-width:760px){main{padding:20px}.tiles{grid-template-columns:repeat(3,1fr)}.kv{grid-template-columns:1fr}}
 </style></head><body><main>
 <div class="cover"><div class="eyebrow">Written Policy Conflict &amp; Gap Audit</div><h1>Northwind Payments: Payment Operations Access Policy</h1>
-<div class="meta"><span>Prepared for <b>Northwind Payments (synthetic example)</b></span><span>Generated <b>2026-11-28 03:27 UTC</b></span><span>Policy <b>northwind-payments-policy</b></span>
+<div class="meta"><span>Prepared for <b>Northwind Payments (synthetic example)</b></span><span>Generated <b>2026-12-14 18:25 UTC</b></span><span>Policy <b>northwind-payments-policy</b></span>
 <span>Fingerprint <b>97fb9510b3f53b21</b></span><span>Raivana <b>0.1.0</b></span>
 <span>Engine <b>rules</b></span></div></div>
 <section id="summary"><h2>1. Executive summary</h2><div class="tiles"><div class="tile"><div class="n">16/18</div><div class="l">Statements translated</div></div><div class="tile"><div class="n">20</div><div class="l">Rules</div></div><div class="tile high"><div class="n">1</div><div class="l">High</div></div><div class="tile medium"><div class="n">2</div><div class="l">Medium</div></div><div class="tile low"><div class="n">3</div><div class="l">Low</div></div><div class="tile info"><div class="n">6</div><div class="l">Informational</div></div></div><p class="lede">Raivana reviewed <b>18</b> policy statements and translated <b>16</b> (89%) into <b>20</b> executable rules. <b>2</b> statements could not be translated automatically and are listed as gaps requiring manual review. Static analysis produced <b>6</b> actionable findings (<b>1</b> high, <b>2</b> medium, <b>3</b> low) and 6 informational notes. Every finding about rule behaviour comes with a concrete access request that triggers it and the decision the policy makes today. Generated Cedar and Rego code made the same decision as the reference decision point on every one of 300 randomized requests.</p><h3>Priority items</h3><ol class='top'><li><span class="badge high">High</span> <b>Impossible condition: rule can never apply</b>: <q>Night operators can restart payment servers after 10pm during business hours.</q></li><li><span class="badge medium">Medium</span> <b>Conflicting rules</b> (r1, r2): <q>Tellers can approve wire transfers.</q></li><li><span class="badge medium">Medium</span> <b>Possible requirement not translated</b>: <q>Anything involving cardholder data needs a second approver from the security team.</q></li></ol></section><section id="scope"><h2>2. Scope, method and limitations</h2>
@@ -97,12 +97,12 @@ permit (
 when {
   (principal has role &amp;&amp; principal.role == &quot;teller&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;transaction&quot;)
-};</pre><pre># ALLOW users whose role is teller to perform approve on resources where type is transaction.
-# Source: Tellers can approve wire transfers.
-r1 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;teller&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;transaction&quot;)
+};</pre><pre># r1: Tellers can approve wire transfers.
+# ALLOW users whose role is teller to perform approve on resources where type is transaction.
+permit contains &quot;r1&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;teller&quot; in subject.role
+	&quot;transaction&quot; in resource.type
 }</pre></details></div></td></tr><tr><td class='num'>2</td><td><blockquote>Tellers cannot approve wire transfers over $10,000.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r2</b> DENY users whose role is teller to perform approve on resources where type is transaction and amount is greater than 10000.</div><div class="ir">actions: <code>approve</code><ul><li><code>subject.role == &quot;teller&quot;</code></li><li><code>resource.type == &quot;transaction&quot;</code></li><li><code>resource.amount &gt; 10000</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose role is teller to perform approve on resources where type is transaction and amount is greater than 10000.
@@ -117,13 +117,16 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;teller&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;transaction&quot;) &amp;&amp;
   (resource has amount &amp;&amp; resource.amount &gt; 10000)
-};</pre><pre># DENY users whose role is teller to perform approve on resources where type is transaction and amount is greater than 10000.
-# Source: Tellers cannot approve wire transfers over $10,000.
-r2 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;teller&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;transaction&quot;)
-	_gt(object.get(input, [&quot;resource&quot;, &quot;amount&quot;], null), 10000)
+};</pre><pre># r2: Tellers cannot approve wire transfers over $10,000.
+# DENY users whose role is teller to perform approve on resources where type is transaction and
+# amount is greater than 10000.
+deny contains &quot;r2&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;teller&quot; in subject.role
+	&quot;transaction&quot; in resource.type
+	some value in resource.amount
+	is_number(value)
+	value &gt; 10000
 }</pre></details></div></td></tr><tr><td class='num'>3</td><td><blockquote>Branch managers can approve wire transfers up to $250,000.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r3</b> ALLOW users whose role is branch manager to perform approve on resources where type is transaction and amount is at most 250000.</div><div class="ir">actions: <code>approve</code><ul><li><code>subject.role == &quot;branch_manager&quot;</code></li><li><code>resource.type == &quot;transaction&quot;</code></li><li><code>resource.amount &lt;= 250000</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is branch manager to perform approve on resources where type is transaction and amount is at most 250000.
@@ -138,13 +141,16 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;branch_manager&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;transaction&quot;) &amp;&amp;
   (resource has amount &amp;&amp; resource.amount &lt;= 250000)
-};</pre><pre># ALLOW users whose role is branch manager to perform approve on resources where type is transaction and amount is at most 250000.
-# Source: Branch managers can approve wire transfers up to $250,000.
-r3 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;branch_manager&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;transaction&quot;)
-	_lte(object.get(input, [&quot;resource&quot;, &quot;amount&quot;], null), 250000)
+};</pre><pre># r3: Branch managers can approve wire transfers up to $250,000.
+# ALLOW users whose role is branch manager to perform approve on resources where type is transaction
+# and amount is at most 250000.
+permit contains &quot;r3&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;branch_manager&quot; in subject.role
+	&quot;transaction&quot; in resource.type
+	some value in resource.amount
+	is_number(value)
+	value &lt;= 250000
 }</pre></details></div></td></tr><tr><td class='num'>4</td><td><blockquote>Only compliance officers can view suspicious activity reports.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r4</b> ALLOW users whose role is compliance officer to perform read on resources where type is suspicious activity report.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;compliance_officer&quot;</code></li><li><code>resource.type == &quot;suspicious_activity_report&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is compliance officer to perform read on resources where type is suspicious activity report.
@@ -158,12 +164,13 @@ permit (
 when {
   (principal has role &amp;&amp; principal.role == &quot;compliance_officer&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;suspicious_activity_report&quot;)
-};</pre><pre># ALLOW users whose role is compliance officer to perform read on resources where type is suspicious activity report.
-# Source: Only compliance officers can view suspicious activity reports.
-r4 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;compliance_officer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;suspicious_activity_report&quot;)
+};</pre><pre># r4: Only compliance officers can view suspicious activity reports.
+# ALLOW users whose role is compliance officer to perform read on resources where type is suspicious
+# activity report.
+permit contains &quot;r4&quot; if {
+	input.action == &quot;read&quot;
+	&quot;compliance_officer&quot; in subject.role
+	&quot;suspicious_activity_report&quot; in resource.type
 }</pre></details></div><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r5</b> DENY users whose role is not compliance officer to perform read on resources where type is suspicious activity report.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role != &quot;compliance_officer&quot;</code></li><li><code>resource.type == &quot;suspicious_activity_report&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose role is not compliance officer to perform read on resources where type is suspicious activity report.
@@ -177,12 +184,13 @@ forbid (
 when {
   !(principal has role &amp;&amp; principal.role == &quot;compliance_officer&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;suspicious_activity_report&quot;)
-};</pre><pre># DENY users whose role is not compliance officer to perform read on resources where type is suspicious activity report.
-# Source: Only compliance officers can view suspicious activity reports.
-r5 if {
-	input.action in {&quot;read&quot;}
-	not _eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;compliance_officer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;suspicious_activity_report&quot;)
+};</pre><pre># r5: Only compliance officers can view suspicious activity reports.
+# DENY users whose role is not compliance officer to perform read on resources where type is
+# suspicious activity report.
+deny contains &quot;r5&quot; if {
+	input.action == &quot;read&quot;
+	not &quot;compliance_officer&quot; in object.get(subject, &quot;role&quot;, set())
+	&quot;suspicious_activity_report&quot; in resource.type
 }</pre></details></div></td></tr><tr><td class='num'>5</td><td><blockquote>Auditors can read audit logs.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r6</b> ALLOW users whose role is auditor to perform read on resources where type is audit log.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;auditor&quot;</code></li><li><code>resource.type == &quot;audit_log&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is auditor to perform read on resources where type is audit log.
@@ -196,12 +204,12 @@ permit (
 when {
   (principal has role &amp;&amp; principal.role == &quot;auditor&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;audit_log&quot;)
-};</pre><pre># ALLOW users whose role is auditor to perform read on resources where type is audit log.
-# Source: Auditors can read audit logs.
-r6 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;auditor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;audit_log&quot;)
+};</pre><pre># r6: Auditors can read audit logs.
+# ALLOW users whose role is auditor to perform read on resources where type is audit log.
+permit contains &quot;r6&quot; if {
+	input.action == &quot;read&quot;
+	&quot;auditor&quot; in subject.role
+	&quot;audit_log&quot; in resource.type
 }</pre></details></div></td></tr><tr><td class='num'>6</td><td><blockquote>Audit logs may be viewed by auditors.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r7</b> ALLOW users whose role is auditor to perform read on resources where type is audit log.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;auditor&quot;</code></li><li><code>resource.type == &quot;audit_log&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is auditor to perform read on resources where type is audit log.
@@ -215,12 +223,12 @@ permit (
 when {
   (principal has role &amp;&amp; principal.role == &quot;auditor&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;audit_log&quot;)
-};</pre><pre># ALLOW users whose role is auditor to perform read on resources where type is audit log.
-# Source: Audit logs may be viewed by auditors.
-r7 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;auditor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;audit_log&quot;)
+};</pre><pre># r7: Audit logs may be viewed by auditors.
+# ALLOW users whose role is auditor to perform read on resources where type is audit log.
+permit contains &quot;r7&quot; if {
+	input.action == &quot;read&quot;
+	&quot;auditor&quot; in subject.role
+	&quot;audit_log&quot; in resource.type
 }</pre></details></div></td></tr><tr><td class='num'>7</td><td><blockquote>Nobody may delete audit logs.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r8</b> DENY anyone to perform delete on resources where type is audit log.</div><div class="ir">actions: <code>delete</code><ul><li><code>resource.type == &quot;audit_log&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY anyone to perform delete on resources where type is audit log.
@@ -233,11 +241,11 @@ forbid (
 )
 when {
   (resource has type &amp;&amp; resource.type == &quot;audit_log&quot;)
-};</pre><pre># DENY anyone to perform delete on resources where type is audit log.
-# Source: Nobody may delete audit logs.
-r8 if {
-	input.action in {&quot;delete&quot;}
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;audit_log&quot;)
+};</pre><pre># r8: Nobody may delete audit logs.
+# DENY anyone to perform delete on resources where type is audit log.
+deny contains &quot;r8&quot; if {
+	input.action == &quot;delete&quot;
+	&quot;audit_log&quot; in resource.type
 }</pre></details></div></td></tr><tr><td class='num'>8</td><td><blockquote>Contractors cannot access customer accounts unless they are on the corporate network.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r9</b> DENY users whose employment type is contractor to perform any action on resources where type is account, when network is not corporate.</div><div class="ir">actions: <code>any action</code><ul><li><code>subject.employment_type == &quot;contractor&quot;</code></li><li><code>resource.type == &quot;account&quot;</code></li><li><code>environment.network != &quot;corporate&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose employment type is contractor to perform any action on resources where type is account, when network is not corporate.
@@ -252,12 +260,13 @@ when {
   (principal has employment_type &amp;&amp; principal.employment_type == &quot;contractor&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;account&quot;) &amp;&amp;
   !(context has network &amp;&amp; context.network == &quot;corporate&quot;)
-};</pre><pre># DENY users whose employment type is contractor to perform any action on resources where type is account, when network is not corporate.
-# Source: Contractors cannot access customer accounts unless they are on the corporate network.
-r9 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;employment_type&quot;], null), &quot;contractor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	not _eq(object.get(input, [&quot;environment&quot;, &quot;network&quot;], null), &quot;corporate&quot;)
+};</pre><pre># r9: Contractors cannot access customer accounts unless they are on the corporate network.
+# DENY users whose employment type is contractor to perform any action on resources where type is
+# account, when network is not corporate.
+deny contains &quot;r9&quot; if {
+	&quot;contractor&quot; in subject.employment_type
+	&quot;account&quot; in resource.type
+	not &quot;corporate&quot; in object.get(environment, &quot;network&quot;, set())
 }</pre></details></div><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r10</b> ALLOW users whose employment type is contractor to perform any action on resources where type is account, when network is corporate.</div><div class="ir">actions: <code>any action</code><ul><li><code>subject.employment_type == &quot;contractor&quot;</code></li><li><code>resource.type == &quot;account&quot;</code></li><li><code>environment.network == &quot;corporate&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose employment type is contractor to perform any action on resources where type is account, when network is corporate.
@@ -272,12 +281,13 @@ when {
   (principal has employment_type &amp;&amp; principal.employment_type == &quot;contractor&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;account&quot;) &amp;&amp;
   (context has network &amp;&amp; context.network == &quot;corporate&quot;)
-};</pre><pre># ALLOW users whose employment type is contractor to perform any action on resources where type is account, when network is corporate.
-# Source: Contractors cannot access customer accounts unless they are on the corporate network.
-r10 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;employment_type&quot;], null), &quot;contractor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_eq(object.get(input, [&quot;environment&quot;, &quot;network&quot;], null), &quot;corporate&quot;)
+};</pre><pre># r10: Contractors cannot access customer accounts unless they are on the corporate network.
+# ALLOW users whose employment type is contractor to perform any action on resources where type is
+# account, when network is corporate.
+permit contains &quot;r10&quot; if {
+	&quot;contractor&quot; in subject.employment_type
+	&quot;account&quot; in resource.type
+	&quot;corporate&quot; in environment.network
 }</pre></details></div></td></tr><tr><td class='num'>9</td><td><blockquote>Customer support agents can view customer accounts during business hours.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r11</b> ALLOW users whose role is support agent to perform read on resources where type is account, when the time is at or after 09:00 and the time is before 17:00.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;support_agent&quot;</code></li><li><code>resource.type == &quot;account&quot;</code></li><li><code>environment.hour &gt;= 9</code></li><li><code>environment.hour &lt; 17</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is support agent to perform read on resources where type is account, when the time is at or after 09:00 and the time is before 17:00.
@@ -293,14 +303,19 @@ when {
   (resource has type &amp;&amp; resource.type == &quot;account&quot;) &amp;&amp;
   (context has hour &amp;&amp; context.hour &gt;= 9) &amp;&amp;
   (context has hour &amp;&amp; context.hour &lt; 17)
-};</pre><pre># ALLOW users whose role is support agent to perform read on resources where type is account, when the time is at or after 09:00 and the time is before 17:00.
-# Source: Customer support agents can view customer accounts during business hours.
-r11 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;support_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_gte(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 9)
-	_lt(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 17)
+};</pre><pre># r11: Customer support agents can view customer accounts during business hours.
+# ALLOW users whose role is support agent to perform read on resources where type is account, when
+# the time is at or after 09:00 and the time is before 17:00.
+permit contains &quot;r11&quot; if {
+	input.action == &quot;read&quot;
+	&quot;support_agent&quot; in subject.role
+	&quot;account&quot; in resource.type
+	some value in environment.hour
+	is_number(value)
+	value &gt;= 9
+	some value_2 in environment.hour
+	is_number(value_2)
+	value_2 &lt; 17
 }</pre></details></div></td></tr><tr><td class='num'>10</td><td><blockquote>Customer support agents can update customer accounts after 8pm.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r12</b> ALLOW users whose role is support agent to perform write on resources where type is account, when the time is at or after 20:00.</div><div class="ir">actions: <code>write</code><ul><li><code>subject.role == &quot;support_agent&quot;</code></li><li><code>resource.type == &quot;account&quot;</code></li><li><code>environment.hour &gt;= 20</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is support agent to perform write on resources where type is account, when the time is at or after 20:00.
@@ -315,13 +330,16 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;support_agent&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;account&quot;) &amp;&amp;
   (context has hour &amp;&amp; context.hour &gt;= 20)
-};</pre><pre># ALLOW users whose role is support agent to perform write on resources where type is account, when the time is at or after 20:00.
-# Source: Customer support agents can update customer accounts after 8pm.
-r12 if {
-	input.action in {&quot;write&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;support_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_gte(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 20)
+};</pre><pre># r12: Customer support agents can update customer accounts after 8pm.
+# ALLOW users whose role is support agent to perform write on resources where type is account, when
+# the time is at or after 20:00.
+permit contains &quot;r12&quot; if {
+	input.action == &quot;write&quot;
+	&quot;support_agent&quot; in subject.role
+	&quot;account&quot; in resource.type
+	some value in environment.hour
+	is_number(value)
+	value &gt;= 20
 }</pre></details></div></td></tr><tr><td class='num'>11</td><td><blockquote>Customer support agents can update customer accounts before 6am.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r13</b> ALLOW users whose role is support agent to perform write on resources where type is account, when the time is before 06:00.</div><div class="ir">actions: <code>write</code><ul><li><code>subject.role == &quot;support_agent&quot;</code></li><li><code>resource.type == &quot;account&quot;</code></li><li><code>environment.hour &lt; 6</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is support agent to perform write on resources where type is account, when the time is before 06:00.
@@ -336,13 +354,16 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;support_agent&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;account&quot;) &amp;&amp;
   (context has hour &amp;&amp; context.hour &lt; 6)
-};</pre><pre># ALLOW users whose role is support agent to perform write on resources where type is account, when the time is before 06:00.
-# Source: Customer support agents can update customer accounts before 6am.
-r13 if {
-	input.action in {&quot;write&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;support_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_lt(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 6)
+};</pre><pre># r13: Customer support agents can update customer accounts before 6am.
+# ALLOW users whose role is support agent to perform write on resources where type is account, when
+# the time is before 06:00.
+permit contains &quot;r13&quot; if {
+	input.action == &quot;write&quot;
+	&quot;support_agent&quot; in subject.role
+	&quot;account&quot; in resource.type
+	some value in environment.hour
+	is_number(value)
+	value &lt; 6
 }</pre></details></div></td></tr><tr><td class='num'>12</td><td><blockquote>Analysts with clearance level 3 or higher can read restricted documents.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r14</b> ALLOW users whose role is analyst and clearance is at least 3 to perform read on resources where classification is restricted and type is document.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;analyst&quot;</code></li><li><code>subject.clearance &gt;= 3</code></li><li><code>resource.classification == &quot;restricted&quot;</code></li><li><code>resource.type == &quot;document&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is analyst and clearance is at least 3 to perform read on resources where classification is restricted and type is document.
@@ -358,14 +379,17 @@ when {
   (principal has clearance &amp;&amp; principal.clearance &gt;= 3) &amp;&amp;
   (resource has classification &amp;&amp; resource.classification == &quot;restricted&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;document&quot;)
-};</pre><pre># ALLOW users whose role is analyst and clearance is at least 3 to perform read on resources where classification is restricted and type is document.
-# Source: Analysts with clearance level 3 or higher can read restricted documents.
-r14 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;analyst&quot;)
-	_gte(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 3)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;classification&quot;], null), &quot;restricted&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;document&quot;)
+};</pre><pre># r14: Analysts with clearance level 3 or higher can read restricted documents.
+# ALLOW users whose role is analyst and clearance is at least 3 to perform read on resources where
+# classification is restricted and type is document.
+permit contains &quot;r14&quot; if {
+	input.action == &quot;read&quot;
+	&quot;analyst&quot; in subject.role
+	&quot;restricted&quot; in resource.classification
+	&quot;document&quot; in resource.type
+	some value in subject.clearance
+	is_number(value)
+	value &gt;= 3
 }</pre></details></div></td></tr><tr><td class='num'>13</td><td><blockquote>Analysts with clearance level 2 or lower can read restricted documents unless their clearance level is below 3.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 0.91</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r15</b> ALLOW users whose role is analyst and clearance is at most 2 to perform read on resources where classification is restricted and type is document.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;analyst&quot;</code></li><li><code>subject.clearance &lt;= 2</code></li><li><code>resource.classification == &quot;restricted&quot;</code></li><li><code>resource.type == &quot;document&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is analyst and clearance is at most 2 to perform read on resources where classification is restricted and type is document.
@@ -381,14 +405,18 @@ when {
   (principal has clearance &amp;&amp; principal.clearance &lt;= 2) &amp;&amp;
   (resource has classification &amp;&amp; resource.classification == &quot;restricted&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;document&quot;)
-};</pre><pre># ALLOW users whose role is analyst and clearance is at most 2 to perform read on resources where classification is restricted and type is document.
-# Source: Analysts with clearance level 2 or lower can read restricted documents unless their clearance level is below 3.
-r15 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;analyst&quot;)
-	_lte(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 2)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;classification&quot;], null), &quot;restricted&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;document&quot;)
+};</pre><pre># r15: Analysts with clearance level 2 or lower can read restricted documents unless their clearance
+# level is below 3.
+# ALLOW users whose role is analyst and clearance is at most 2 to perform read on resources where
+# classification is restricted and type is document.
+permit contains &quot;r15&quot; if {
+	input.action == &quot;read&quot;
+	&quot;analyst&quot; in subject.role
+	&quot;restricted&quot; in resource.classification
+	&quot;document&quot; in resource.type
+	some value in subject.clearance
+	is_number(value)
+	value &lt;= 2
 }</pre></details></div><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r16</b> DENY users whose role is analyst and clearance is at most 2 and clearance is less than 3 to perform read on resources where classification is restricted and type is document.</div><div class="ir">actions: <code>read</code><ul><li><code>subject.role == &quot;analyst&quot;</code></li><li><code>subject.clearance &lt;= 2</code></li><li><code>subject.clearance &lt; 3</code></li><li><code>resource.classification == &quot;restricted&quot;</code></li><li><code>resource.type == &quot;document&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose role is analyst and clearance is at most 2 and clearance is less than 3 to perform read on resources where classification is restricted and type is document.
@@ -405,15 +433,21 @@ when {
   (principal has clearance &amp;&amp; principal.clearance &lt; 3) &amp;&amp;
   (resource has classification &amp;&amp; resource.classification == &quot;restricted&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;document&quot;)
-};</pre><pre># DENY users whose role is analyst and clearance is at most 2 and clearance is less than 3 to perform read on resources where classification is restricted and type is document.
-# Source: Analysts with clearance level 2 or lower can read restricted documents unless their clearance level is below 3.
-r16 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;analyst&quot;)
-	_lte(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 2)
-	_lt(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 3)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;classification&quot;], null), &quot;restricted&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;document&quot;)
+};</pre><pre># r16: Analysts with clearance level 2 or lower can read restricted documents unless their clearance
+# level is below 3.
+# DENY users whose role is analyst and clearance is at most 2 and clearance is less than 3 to
+# perform read on resources where classification is restricted and type is document.
+deny contains &quot;r16&quot; if {
+	input.action == &quot;read&quot;
+	&quot;analyst&quot; in subject.role
+	&quot;restricted&quot; in resource.classification
+	&quot;document&quot; in resource.type
+	some value in subject.clearance
+	is_number(value)
+	value &lt;= 2
+	some value_2 in subject.clearance
+	is_number(value_2)
+	value_2 &lt; 3
 }</pre></details></div></td></tr><tr><td class='num'>14</td><td><blockquote>Developers can deploy to production only between 10pm and 6am.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge permit">PERMIT</span>
 <b>r17</b> ALLOW users whose role is developer to perform deploy on resources where tier is production, when the time is outside 06:00-22:00.</div><div class="ir">actions: <code>deploy</code><ul><li><code>subject.role == &quot;developer&quot;</code></li><li><code>resource.tier == &quot;production&quot;</code></li><li><code>environment.hour not in [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// ALLOW users whose role is developer to perform deploy on resources where tier is production, when the time is outside 06:00-22:00.
@@ -428,13 +462,29 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;developer&quot;) &amp;&amp;
   (resource has tier &amp;&amp; resource.tier == &quot;production&quot;) &amp;&amp;
   !(context has hour &amp;&amp; [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].contains(context.hour))
-};</pre><pre># ALLOW users whose role is developer to perform deploy on resources where tier is production, when the time is outside 06:00-22:00.
-# Source: Developers can deploy to production only between 10pm and 6am.
-r17 if {
-	input.action in {&quot;deploy&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;developer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
-	not _in(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+};</pre><pre># r17: Developers can deploy to production only between 10pm and 6am.
+# ALLOW users whose role is developer to perform deploy on resources where tier is production, when
+# the time is outside 06:00-22:00.
+permit contains &quot;r17&quot; if {
+	input.action == &quot;deploy&quot;
+	&quot;developer&quot; in subject.role
+	&quot;production&quot; in resource.tier
+	not 6 in object.get(environment, &quot;hour&quot;, set())
+	not 7 in object.get(environment, &quot;hour&quot;, set())
+	not 8 in object.get(environment, &quot;hour&quot;, set())
+	not 9 in object.get(environment, &quot;hour&quot;, set())
+	not 10 in object.get(environment, &quot;hour&quot;, set())
+	not 11 in object.get(environment, &quot;hour&quot;, set())
+	not 12 in object.get(environment, &quot;hour&quot;, set())
+	not 13 in object.get(environment, &quot;hour&quot;, set())
+	not 14 in object.get(environment, &quot;hour&quot;, set())
+	not 15 in object.get(environment, &quot;hour&quot;, set())
+	not 16 in object.get(environment, &quot;hour&quot;, set())
+	not 17 in object.get(environment, &quot;hour&quot;, set())
+	not 18 in object.get(environment, &quot;hour&quot;, set())
+	not 19 in object.get(environment, &quot;hour&quot;, set())
+	not 20 in object.get(environment, &quot;hour&quot;, set())
+	not 21 in object.get(environment, &quot;hour&quot;, set())
 }</pre></details></div><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r18</b> DENY users whose role is developer to perform deploy on resources where tier is production, when the time is within 06:00-22:00.</div><div class="ir">actions: <code>deploy</code><ul><li><code>subject.role == &quot;developer&quot;</code></li><li><code>resource.tier == &quot;production&quot;</code></li><li><code>environment.hour in [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose role is developer to perform deploy on resources where tier is production, when the time is within 06:00-22:00.
@@ -449,13 +499,15 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;developer&quot;) &amp;&amp;
   (resource has tier &amp;&amp; resource.tier == &quot;production&quot;) &amp;&amp;
   (context has hour &amp;&amp; [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].contains(context.hour))
-};</pre><pre># DENY users whose role is developer to perform deploy on resources where tier is production, when the time is within 06:00-22:00.
-# Source: Developers can deploy to production only between 10pm and 6am.
-r18 if {
-	input.action in {&quot;deploy&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;developer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
-	_in(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
+};</pre><pre># r18: Developers can deploy to production only between 10pm and 6am.
+# DENY users whose role is developer to perform deploy on resources where tier is production, when
+# the time is within 06:00-22:00.
+deny contains &quot;r18&quot; if {
+	input.action == &quot;deploy&quot;
+	&quot;developer&quot; in subject.role
+	&quot;production&quot; in resource.tier
+	some value in environment.hour
+	value in {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}
 }</pre></details></div></td></tr><tr><td class='num'>15</td><td><blockquote>Interns must not touch production databases, full stop.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 0.75</span></td><td><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r19</b> DENY users whose role is intern to perform touch on resources where tier is production and type is database.</div><div class="ir">actions: <code>touch</code><ul><li><code>subject.role == &quot;intern&quot;</code></li><li><code>resource.tier == &quot;production&quot;</code></li><li><code>resource.type == &quot;database&quot;</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose role is intern to perform touch on resources where tier is production and type is database.
@@ -470,13 +522,14 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;intern&quot;) &amp;&amp;
   (resource has tier &amp;&amp; resource.tier == &quot;production&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;database&quot;)
-};</pre><pre># DENY users whose role is intern to perform touch on resources where tier is production and type is database.
-# Source: Interns must not touch production databases, full stop.
-r19 if {
-	input.action in {&quot;touch&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;intern&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;database&quot;)
+};</pre><pre># r19: Interns must not touch production databases, full stop.
+# DENY users whose role is intern to perform touch on resources where tier is production and type is
+# database.
+deny contains &quot;r19&quot; if {
+	input.action == &quot;touch&quot;
+	&quot;intern&quot; in subject.role
+	&quot;production&quot; in resource.tier
+	&quot;database&quot; in resource.type
 }</pre></details></div></td></tr><tr><td class='num'>16</td><td><blockquote>Anything involving cardholder data needs a second approver from the security team.</blockquote><span class="badge medium">review: not translated</span> <span class='via'>rules</span></td><td><i>No rule generated.</i><div class='note'>No modal verb (can/may/must/cannot...) found: not an access rule.</div></td></tr><tr><td class='num'>17</td><td><blockquote>Employees cannot approve their own expense reports.</blockquote><span class="badge ok">translated</span> <span class='via'>rules &middot; 1.00</span></td><td><div class="rule"><div><span class="badge deny">DENY</span>
 <b>r20</b> DENY users whose employment type is employee to perform approve on resources where type is expense report and the resource belongs to them.</div><div class="ir">actions: <code>approve</code><ul><li><code>subject.employment_type == &quot;employee&quot;</code></li><li><code>resource.type == &quot;expense_report&quot;</code></li><li><code>resource.owner == subject.id</code></li></ul></div>
 <details><summary>Cedar / Rego</summary><pre>// DENY users whose employment type is employee to perform approve on resources where type is expense report and the resource belongs to them.
@@ -491,13 +544,14 @@ when {
   (principal has employment_type &amp;&amp; principal.employment_type == &quot;employee&quot;) &amp;&amp;
   (resource has type &amp;&amp; resource.type == &quot;expense_report&quot;) &amp;&amp;
   (resource has owner &amp;&amp; principal has id &amp;&amp; resource.owner == principal.id)
-};</pre><pre># DENY users whose employment type is employee to perform approve on resources where type is expense report and the resource belongs to them.
-# Source: Employees cannot approve their own expense reports.
-r20 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;employment_type&quot;], null), &quot;employee&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;expense_report&quot;)
-	_shares(object.get(input, [&quot;resource&quot;, &quot;owner&quot;], null), object.get(input, [&quot;subject&quot;, &quot;id&quot;], null))
+};</pre><pre># r20: Employees cannot approve their own expense reports.
+# DENY users whose employment type is employee to perform approve on resources where type is expense
+# report and the resource belongs to them.
+deny contains &quot;r20&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;employee&quot; in subject.employment_type
+	&quot;expense_report&quot; in resource.type
+	count(resource.owner &amp; subject.id) &gt; 0
 }</pre></details></div></td></tr><tr><td class='num'>18</td><td><blockquote>Night operators can restart payment servers after 10pm during business hours.</blockquote><span class="badge medium">gap</span> <span class='via'>-</span></td><td><i>No rule generated.</i><div class='note'>Best sample &#x27;permit-condition&#x27; scored 1.0 (threshold 0.6).</div></td></tr></tbody></table></section><section id="verification"><h2>5. Verification</h2><p>Randomized requests are drawn from every attribute value the policy mentions, plus absent and out-of-vocabulary values, so that boundary cases (missing attributes, negations, thresholds) are exercised. Seeded for reproducibility.</p><table class="ver"><thead><tr><th>Target</th><th>Result</th><th>Detail</th></tr></thead><tbody><tr><td>Cedar (cedarpy engine)</td><td><span class="badge ok">PASS</span></td><td>300/300 randomized requests decided identically</td></tr><tr><td>Rego (OPA CLI)</td><td><span class="badge ok">PASS</span></td><td>300/300 randomized requests decided identically</td></tr><tr><td>XACML 3.0 structure</td><td><span class="badge ok">PASS</span></td><td>well-formed; required elements, attributes and ordering present</td></tr><tr><td>XACML 3.0 OASIS schema</td><td><span class="badge ok">PASS</span></td><td>valid against xacml-core-v3-schema-wd-17.xsd</td></tr></tbody></table></section><section id="appendix"><h2>Appendix A. Source policy text</h2><pre class="src">Northwind Payments - Payment Operations Access Policy (synthetic example)
 
 Tellers can approve wire transfers.
@@ -800,8 +854,9 @@ when {
   (resource has type &amp;&amp; resource.type == &quot;expense_report&quot;) &amp;&amp;
   (resource has owner &amp;&amp; principal has id &amp;&amp; resource.owner == principal.id)
 };
-</pre></details><details><summary>Rego / OPA</summary><pre># Rego policy generated by Raivana for policy &#x27;northwind-payments-policy&#x27;
-# Fingerprint 97fb9510b3f53b21 | combining: deny-overrides
+</pre></details><details><summary>Rego / OPA</summary><pre># Generated by Raivana from policy &quot;northwind-payments-policy&quot; (deny-overrides, fingerprint 97fb9510b3f53b21).
+# The package is named after the policy, so this file can live in any directory.
+# regal ignore:directory-package-mismatch
 package raivana.northwind_payments_policy
 
 import rego.v1
@@ -810,265 +865,247 @@ default allow := false
 
 allow if decision == &quot;Permit&quot;
 
-# ALLOW users whose role is teller to perform approve on resources where type is transaction.
-# Source: Tellers can approve wire transfers.
-r1 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;teller&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;transaction&quot;)
-}
-
-# DENY users whose role is teller to perform approve on resources where type is transaction and amount is greater than 10000.
-# Source: Tellers cannot approve wire transfers over $10,000.
-r2 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;teller&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;transaction&quot;)
-	_gt(object.get(input, [&quot;resource&quot;, &quot;amount&quot;], null), 10000)
-}
-
-# ALLOW users whose role is branch manager to perform approve on resources where type is transaction and amount is at most 250000.
-# Source: Branch managers can approve wire transfers up to $250,000.
-r3 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;branch_manager&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;transaction&quot;)
-	_lte(object.get(input, [&quot;resource&quot;, &quot;amount&quot;], null), 250000)
-}
-
-# ALLOW users whose role is compliance officer to perform read on resources where type is suspicious activity report.
-# Source: Only compliance officers can view suspicious activity reports.
-r4 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;compliance_officer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;suspicious_activity_report&quot;)
-}
-
-# DENY users whose role is not compliance officer to perform read on resources where type is suspicious activity report.
-# Source: Only compliance officers can view suspicious activity reports.
-r5 if {
-	input.action in {&quot;read&quot;}
-	not _eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;compliance_officer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;suspicious_activity_report&quot;)
-}
-
-# ALLOW users whose role is auditor to perform read on resources where type is audit log.
-# Source: Auditors can read audit logs.
-r6 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;auditor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;audit_log&quot;)
-}
-
-# ALLOW users whose role is auditor to perform read on resources where type is audit log.
-# Source: Audit logs may be viewed by auditors.
-r7 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;auditor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;audit_log&quot;)
-}
-
-# DENY anyone to perform delete on resources where type is audit log.
-# Source: Nobody may delete audit logs.
-r8 if {
-	input.action in {&quot;delete&quot;}
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;audit_log&quot;)
-}
-
-# DENY users whose employment type is contractor to perform any action on resources where type is account, when network is not corporate.
-# Source: Contractors cannot access customer accounts unless they are on the corporate network.
-r9 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;employment_type&quot;], null), &quot;contractor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	not _eq(object.get(input, [&quot;environment&quot;, &quot;network&quot;], null), &quot;corporate&quot;)
-}
-
-# ALLOW users whose employment type is contractor to perform any action on resources where type is account, when network is corporate.
-# Source: Contractors cannot access customer accounts unless they are on the corporate network.
-r10 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;employment_type&quot;], null), &quot;contractor&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_eq(object.get(input, [&quot;environment&quot;, &quot;network&quot;], null), &quot;corporate&quot;)
-}
-
-# ALLOW users whose role is support agent to perform read on resources where type is account, when the time is at or after 09:00 and the time is before 17:00.
-# Source: Customer support agents can view customer accounts during business hours.
-r11 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;support_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_gte(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 9)
-	_lt(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 17)
-}
-
-# ALLOW users whose role is support agent to perform write on resources where type is account, when the time is at or after 20:00.
-# Source: Customer support agents can update customer accounts after 8pm.
-r12 if {
-	input.action in {&quot;write&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;support_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_gte(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 20)
-}
-
-# ALLOW users whose role is support agent to perform write on resources where type is account, when the time is before 06:00.
-# Source: Customer support agents can update customer accounts before 6am.
-r13 if {
-	input.action in {&quot;write&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;support_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;account&quot;)
-	_lt(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), 6)
-}
-
-# ALLOW users whose role is analyst and clearance is at least 3 to perform read on resources where classification is restricted and type is document.
-# Source: Analysts with clearance level 3 or higher can read restricted documents.
-r14 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;analyst&quot;)
-	_gte(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 3)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;classification&quot;], null), &quot;restricted&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;document&quot;)
-}
-
-# ALLOW users whose role is analyst and clearance is at most 2 to perform read on resources where classification is restricted and type is document.
-# Source: Analysts with clearance level 2 or lower can read restricted documents unless their clearance level is below 3.
-r15 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;analyst&quot;)
-	_lte(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 2)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;classification&quot;], null), &quot;restricted&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;document&quot;)
-}
-
-# DENY users whose role is analyst and clearance is at most 2 and clearance is less than 3 to perform read on resources where classification is restricted and type is document.
-# Source: Analysts with clearance level 2 or lower can read restricted documents unless their clearance level is below 3.
-r16 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;analyst&quot;)
-	_lte(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 2)
-	_lt(object.get(input, [&quot;subject&quot;, &quot;clearance&quot;], null), 3)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;classification&quot;], null), &quot;restricted&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;document&quot;)
-}
-
-# ALLOW users whose role is developer to perform deploy on resources where tier is production, when the time is outside 06:00-22:00.
-# Source: Developers can deploy to production only between 10pm and 6am.
-r17 if {
-	input.action in {&quot;deploy&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;developer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
-	not _in(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
-}
-
-# DENY users whose role is developer to perform deploy on resources where tier is production, when the time is within 06:00-22:00.
-# Source: Developers can deploy to production only between 10pm and 6am.
-r18 if {
-	input.action in {&quot;deploy&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;developer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
-	_in(object.get(input, [&quot;environment&quot;, &quot;hour&quot;], null), {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21})
-}
-
-# DENY users whose role is intern to perform touch on resources where tier is production and type is database.
-# Source: Interns must not touch production databases, full stop.
-r19 if {
-	input.action in {&quot;touch&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;intern&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;database&quot;)
-}
-
-# DENY users whose employment type is employee to perform approve on resources where type is expense report and the resource belongs to them.
-# Source: Employees cannot approve their own expense reports.
-r20 if {
-	input.action in {&quot;approve&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;employment_type&quot;], null), &quot;employee&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;expense_report&quot;)
-	_shares(object.get(input, [&quot;resource&quot;, &quot;owner&quot;], null), object.get(input, [&quot;subject&quot;, &quot;id&quot;], null))
-}
-
-# ---------------------------------------------------------------- combining
-permit_rules contains &quot;r1&quot; if r1
-permit_rules contains &quot;r3&quot; if r3
-permit_rules contains &quot;r4&quot; if r4
-permit_rules contains &quot;r6&quot; if r6
-permit_rules contains &quot;r7&quot; if r7
-permit_rules contains &quot;r10&quot; if r10
-permit_rules contains &quot;r11&quot; if r11
-permit_rules contains &quot;r12&quot; if r12
-permit_rules contains &quot;r13&quot; if r13
-permit_rules contains &quot;r14&quot; if r14
-permit_rules contains &quot;r15&quot; if r15
-permit_rules contains &quot;r17&quot; if r17
-deny_rules contains &quot;r2&quot; if r2
-deny_rules contains &quot;r5&quot; if r5
-deny_rules contains &quot;r8&quot; if r8
-deny_rules contains &quot;r9&quot; if r9
-deny_rules contains &quot;r16&quot; if r16
-deny_rules contains &quot;r18&quot; if r18
-deny_rules contains &quot;r19&quot; if r19
-deny_rules contains &quot;r20&quot; if r20
-
+# METADATA
+# description: The outcome of the request - Permit, Deny or NotApplicable.
+# entrypoint: true
 default decision := &quot;NotApplicable&quot;
 
-decision := &quot;Deny&quot; if count(deny_rules) &gt; 0
+decision := &quot;Deny&quot; if count(deny) &gt; 0
 
 decision := &quot;Permit&quot; if {
-	count(deny_rules) == 0
-	count(permit_rules) &gt; 0
+	count(deny) == 0
+	count(permit) &gt; 0
 }
 
 default reasons := []
 
-reasons := sort([id | some id in deny_rules]) if count(deny_rules) &gt; 0
+reasons := sort(deny) if decision == &quot;Deny&quot;
 
-reasons := sort([id | some id in permit_rules]) if {
-	count(deny_rules) == 0
-	count(permit_rules) &gt; 0
+reasons := sort(permit) if decision == &quot;Permit&quot;
+
+# r2: Tellers cannot approve wire transfers over $10,000.
+deny contains &quot;r2&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;teller&quot; in subject.role
+	&quot;transaction&quot; in resource.type
+	some value in resource.amount
+	is_number(value)
+	value &gt; 10000
 }
 
-# ---------------------------------------------------------------- helpers
-_as_list(x) := [] if x == null
-
-_as_list(x) := x if is_array(x)
-
-_as_list(x) := [x] if {
-	x != null
-	not is_array(x)
+# r5: Only compliance officers can view suspicious activity reports.
+# DENY users whose role is not compliance officer to perform read on resources where type is
+# suspicious activity report.
+deny contains &quot;r5&quot; if {
+	input.action == &quot;read&quot;
+	not &quot;compliance_officer&quot; in object.get(subject, &quot;role&quot;, set())
+	&quot;suspicious_activity_report&quot; in resource.type
 }
 
-_eq(x, v) if {
-	some e in _as_list(x)
-	e == v
+# r8: Nobody may delete audit logs.
+deny contains &quot;r8&quot; if {
+	input.action == &quot;delete&quot;
+	&quot;audit_log&quot; in resource.type
 }
 
-_in(x, s) if {
-	some e in _as_list(x)
-	e in s
+# r9: Contractors cannot access customer accounts unless they are on the corporate network.
+# DENY users whose employment type is contractor to perform any action on resources where type is
+# account, when network is not corporate.
+deny contains &quot;r9&quot; if {
+	&quot;contractor&quot; in subject.employment_type
+	&quot;account&quot; in resource.type
+	not &quot;corporate&quot; in object.get(environment, &quot;network&quot;, set())
 }
 
-_gt(x, v) if {
-	some e in _as_list(x)
-	e &gt; v
+# r16: Analysts with clearance level 2 or lower can read restricted documents unless their clearance
+# level is below 3.
+# DENY users whose role is analyst and clearance is at most 2 and clearance is less than 3 to
+# perform read on resources where classification is restricted and type is document.
+deny contains &quot;r16&quot; if {
+	input.action == &quot;read&quot;
+	&quot;analyst&quot; in subject.role
+	&quot;restricted&quot; in resource.classification
+	&quot;document&quot; in resource.type
+	some value in subject.clearance
+	is_number(value)
+	value &lt;= 2
+	some value_2 in subject.clearance
+	is_number(value_2)
+	value_2 &lt; 3
 }
 
-_gte(x, v) if {
-	some e in _as_list(x)
-	e &gt;= v
+# r18: Developers can deploy to production only between 10pm and 6am.
+# DENY users whose role is developer to perform deploy on resources where tier is production, when
+# the time is within 06:00-22:00.
+deny contains &quot;r18&quot; if {
+	input.action == &quot;deploy&quot;
+	&quot;developer&quot; in subject.role
+	&quot;production&quot; in resource.tier
+	some value in environment.hour
+	value in {6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}
 }
 
-_lt(x, v) if {
-	some e in _as_list(x)
-	e &lt; v
+# r19: Interns must not touch production databases, full stop.
+deny contains &quot;r19&quot; if {
+	input.action == &quot;touch&quot;
+	&quot;intern&quot; in subject.role
+	&quot;production&quot; in resource.tier
+	&quot;database&quot; in resource.type
 }
 
-_lte(x, v) if {
-	some e in _as_list(x)
-	e &lt;= v
+# r20: Employees cannot approve their own expense reports.
+deny contains &quot;r20&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;employee&quot; in subject.employment_type
+	&quot;expense_report&quot; in resource.type
+	count(resource.owner &amp; subject.id) &gt; 0
 }
 
-_shares(a, b) if {
-	some e in _as_list(a)
-	e in _as_list(b)
+# r1: Tellers can approve wire transfers.
+permit contains &quot;r1&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;teller&quot; in subject.role
+	&quot;transaction&quot; in resource.type
+}
+
+# r3: Branch managers can approve wire transfers up to $250,000.
+permit contains &quot;r3&quot; if {
+	input.action == &quot;approve&quot;
+	&quot;branch_manager&quot; in subject.role
+	&quot;transaction&quot; in resource.type
+	some value in resource.amount
+	is_number(value)
+	value &lt;= 250000
+}
+
+# r4: Only compliance officers can view suspicious activity reports.
+# ALLOW users whose role is compliance officer to perform read on resources where type is suspicious
+# activity report.
+permit contains &quot;r4&quot; if {
+	input.action == &quot;read&quot;
+	&quot;compliance_officer&quot; in subject.role
+	&quot;suspicious_activity_report&quot; in resource.type
+}
+
+# r6: Auditors can read audit logs.
+permit contains &quot;r6&quot; if {
+	input.action == &quot;read&quot;
+	&quot;auditor&quot; in subject.role
+	&quot;audit_log&quot; in resource.type
+}
+
+# r7: Audit logs may be viewed by auditors.
+permit contains &quot;r7&quot; if {
+	input.action == &quot;read&quot;
+	&quot;auditor&quot; in subject.role
+	&quot;audit_log&quot; in resource.type
+}
+
+# r10: Contractors cannot access customer accounts unless they are on the corporate network.
+# ALLOW users whose employment type is contractor to perform any action on resources where type is
+# account, when network is corporate.
+permit contains &quot;r10&quot; if {
+	&quot;contractor&quot; in subject.employment_type
+	&quot;account&quot; in resource.type
+	&quot;corporate&quot; in environment.network
+}
+
+# r11: Customer support agents can view customer accounts during business hours.
+permit contains &quot;r11&quot; if {
+	input.action == &quot;read&quot;
+	&quot;support_agent&quot; in subject.role
+	&quot;account&quot; in resource.type
+	some value in environment.hour
+	is_number(value)
+	value &gt;= 9
+	some value_2 in environment.hour
+	is_number(value_2)
+	value_2 &lt; 17
+}
+
+# r12: Customer support agents can update customer accounts after 8pm.
+permit contains &quot;r12&quot; if {
+	input.action == &quot;write&quot;
+	&quot;support_agent&quot; in subject.role
+	&quot;account&quot; in resource.type
+	some value in environment.hour
+	is_number(value)
+	value &gt;= 20
+}
+
+# r13: Customer support agents can update customer accounts before 6am.
+permit contains &quot;r13&quot; if {
+	input.action == &quot;write&quot;
+	&quot;support_agent&quot; in subject.role
+	&quot;account&quot; in resource.type
+	some value in environment.hour
+	is_number(value)
+	value &lt; 6
+}
+
+# r14: Analysts with clearance level 3 or higher can read restricted documents.
+permit contains &quot;r14&quot; if {
+	input.action == &quot;read&quot;
+	&quot;analyst&quot; in subject.role
+	&quot;restricted&quot; in resource.classification
+	&quot;document&quot; in resource.type
+	some value in subject.clearance
+	is_number(value)
+	value &gt;= 3
+}
+
+# r15: Analysts with clearance level 2 or lower can read restricted documents unless their clearance
+# level is below 3.
+# ALLOW users whose role is analyst and clearance is at most 2 to perform read on resources where
+# classification is restricted and type is document.
+permit contains &quot;r15&quot; if {
+	input.action == &quot;read&quot;
+	&quot;analyst&quot; in subject.role
+	&quot;restricted&quot; in resource.classification
+	&quot;document&quot; in resource.type
+	some value in subject.clearance
+	is_number(value)
+	value &lt;= 2
+}
+
+# r17: Developers can deploy to production only between 10pm and 6am.
+# ALLOW users whose role is developer to perform deploy on resources where tier is production, when
+# the time is outside 06:00-22:00.
+permit contains &quot;r17&quot; if {
+	input.action == &quot;deploy&quot;
+	&quot;developer&quot; in subject.role
+	&quot;production&quot; in resource.tier
+	not 6 in object.get(environment, &quot;hour&quot;, set())
+	not 7 in object.get(environment, &quot;hour&quot;, set())
+	not 8 in object.get(environment, &quot;hour&quot;, set())
+	not 9 in object.get(environment, &quot;hour&quot;, set())
+	not 10 in object.get(environment, &quot;hour&quot;, set())
+	not 11 in object.get(environment, &quot;hour&quot;, set())
+	not 12 in object.get(environment, &quot;hour&quot;, set())
+	not 13 in object.get(environment, &quot;hour&quot;, set())
+	not 14 in object.get(environment, &quot;hour&quot;, set())
+	not 15 in object.get(environment, &quot;hour&quot;, set())
+	not 16 in object.get(environment, &quot;hour&quot;, set())
+	not 17 in object.get(environment, &quot;hour&quot;, set())
+	not 18 in object.get(environment, &quot;hour&quot;, set())
+	not 19 in object.get(environment, &quot;hour&quot;, set())
+	not 20 in object.get(environment, &quot;hour&quot;, set())
+	not 21 in object.get(environment, &quot;hour&quot;, set())
+}
+
+# A request attribute may be one value or a list. Each is read as a set; null counts as missing.
+# Negated conditions default to the empty set, so they hold when the attribute is missing.
+subject[name] := _as_set(value) if some name, value in input.subject
+
+resource[name] := _as_set(value) if some name, value in input.resource
+
+environment[name] := _as_set(value) if some name, value in input.environment
+
+_as_set(value) := {item | some item in value; item != null} if is_array(value)
+
+_as_set(value) := {value} if {
+	not is_array(value)
+	value != null
 }
 </pre></details><details><summary>XACML 3.0</summary><pre>&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;
 &lt;PolicySet xmlns=&quot;urn:oasis:names:tc:xacml:3.0:core:schema:wd-17&quot; PolicySetId=&quot;urn:raivana:policyset:northwind-payments-policy&quot; Version=&quot;1.0&quot; PolicyCombiningAlgId=&quot;urn:oasis:names:tc:xacml:3.0:policy-combining-algorithm:deny-overrides&quot;&gt;
@@ -2797,7 +2834,7 @@ _shares(a, b) if {
   &quot;metadata&quot;: {}
 }</pre></details>
 <h2>Appendix C. Provenance</h2><table class="prov">
-<tr><th>Generated</th><td>2026-11-28 03:27 UTC by Raivana 0.1.0</td></tr>
+<tr><th>Generated</th><td>2026-12-14 18:25 UTC by Raivana 0.1.0</td></tr>
 <tr><th>Engine</th><td>rules</td></tr>
 <tr><th>Policy id / fingerprint</th><td>northwind-payments-policy / <code>97fb9510b3f53b21</code></td></tr>
 <tr><th>Source text SHA-256</th><td><code>ad664b183e046ecf901d52237e20ff1d41c8b0a81179337b46c2019f3b150583</code></td></tr>

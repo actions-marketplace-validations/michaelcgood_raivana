@@ -35,6 +35,7 @@ def _ir_text(rule: dict[str, Any]) -> str:
 def build_proof(text: str, policy_id: str, outdir: Path | None = None, n: int = N_REQUESTS, seed: int = SEED) -> dict[str, Any]:
     from ..composer import PolicyComposer
     from ..explain import describe_rule
+    from ..generators.rego import rule_block
     from ..verify import verify
 
     comp = PolicyComposer(engine="rules")
@@ -66,7 +67,7 @@ def build_proof(text: str, policy_id: str, outdir: Path | None = None, n: int = 
             "rule": deny.id, "source": deny.source_text,
             "ir": _ir_text(deny.model_dump(mode="json")),
             "cedar": _block(res.artifacts["cedar"].content, f'@id("{deny.id}")'),
-            "rego": _block(res.artifacts["rego"].content, f"\n{deny.id} if {{"),
+            "rego": rule_block(res.artifacts["rego"].content, deny.id),
         },
         "verification": [rep.to_dict() for rep in verify(pol, n, seed)],
         "requests": n,
@@ -82,9 +83,11 @@ def build_proof(text: str, policy_id: str, outdir: Path | None = None, n: int = 
 # Cedar and OPA engines when installed. Guardrails are deny rules meant to be layered on existing access, so
 # evaluation adds an allow-all baseline rule: every forbid then has an observable effect.
 
+NOT_SELECTED = "not selected"
 GUARDRAIL_SEVERITIES = ("CRITICAL", "HIGH")
 NEVER_EXPIRES_DAYS = 36500
 BASELINE_RULE = "baseline_allow"
+TARGETS = ("cedar", "rego")
 ROLE_NOUN = {"ai_agent": "AI agents", "service_account": "Service accounts", "integration": "Integrations",
              "human_proxy": "Non-human identities"}
 TYPE_ADJ = {"mcp_server": "MCP-hosted", "deploy_key": "Deploy-key"}
@@ -212,9 +215,39 @@ def _opa_reasons(rego_text: str, reqs: list[dict[str, Any]]) -> list[tuple[str, 
     return [(d, sorted(r)) for d, r in json.loads(proc.stdout)["result"][0]["expressions"][0]["value"]]
 
 
+def _sample_input(per_finding: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """One request for `opa eval -i`: the witness that the most guardrails deny (the first one, on a tie)."""
+    denied = [p for p in per_finding if p["guardrail"]]
+    return max(denied, key=lambda p: len(p["engines"]["raivana"]["rules"]))["request"] if denied else None
+
+
+def _test_cases(policy: Any, per_finding: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Cases for `opa test`: each guardrail denies an identity it was written for, and a clean identity passes."""
+    from ..analysis import evaluate
+
+    cases = []
+    for r in policy.rules:
+        w = next((p for p in per_finding if p["guardrail"] == r.id), None)
+        if w and r.id in evaluate(policy, w["request"]).determining_rules:
+            cases.append({"name": f"{r.id} denies {w['entity']}", "comment": f"{w['finding']}: {r.source_text}",
+                          "request": w["request"], "decision": "Deny", "rule": r.id})
+    clean = {"subject": {"kind": "nhi", "role": "service_account", "nhi_type": "service_account",
+                         "owner_status": "owned", "credential_age_days": 10, "idle_days": 1,
+                         "credential_lifetime_days": 90, "secret_storage": "managed", "package_pinning": "pinned"},
+             "action": "read", "resource": {"type": "database", "tier": "production"}, "environment": {}}
+    if (d := evaluate(policy, clean)).decision != "Deny":
+        cases.append({"name": "compliant identity is not denied",
+                      "comment": "An owned, recently rotated service account that only reads.",
+                      "request": clean, "decision": d.decision})
+    return cases
+
+
 def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUESTS, seed: int = SEED,
-                      severities: tuple[str, ...] = GUARDRAIL_SEVERITIES) -> dict[str, Any] | None:
+                      severities: tuple[str, ...] = GUARDRAIL_SEVERITIES,
+                      targets: tuple[str, ...] = TARGETS) -> dict[str, Any] | None:
     """Compile guardrails for the result's high/critical findings and verify each blocks its finding.
+
+    `targets` picks the policy languages to generate and the engines to check them with ("cedar", "rego" or both).
 
     Returns None when there are no such findings. Deterministic: no LLM, no network, fixed seed.
     """
@@ -223,7 +256,7 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
     from ..explain import describe_rule
     from ..generators import generate
     from ..generators.cedar import CedarGenerator
-    from ..generators.rego import RegoGenerator
+    from ..generators.rego import RegoGenerator, generate_tests, rule_block
     from ..ir import CombiningAlgorithm, Effect, Policy, Rule
     from ..verify import verify
     from .frameworks import annotate
@@ -231,12 +264,12 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
 
     annotate(result)
     ents = {e.id: e for e in result.entities}
-    targets = [f for f in result.findings if f.severity.value in severities and f.entity_id in ents]
-    if not targets:
+    severe = [f for f in result.findings if f.severity.value in severities and f.entity_id in ents]
+    if not severe:
         return None
     statements: dict[str, dict[str, Any]] = {}  # statement text -> {probe, findings}
     skipped = []
-    for f in targets:
+    for f in severe:
         g = guardrail_statement(f, ents[f.entity_id])
         if g is None:
             skipped.append(f.id)
@@ -286,12 +319,15 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
     cedar_eval = CedarGenerator().generate(eval_policy)
     rego_eval = RegoGenerator(package="raivana.guardrails").generate(eval_policy)
     try:
+        if "cedar" not in targets:
+            raise ImportError
         import cedarpy  # noqa: F401
 
         has_cedar = cedar_eval.count("\n@id(") + cedar_eval.startswith("@id(") == len(eval_ids)
         cedar_note = "" if has_cedar else "generated statements do not map 1:1 to rules"
     except ImportError:
-        has_cedar, cedar_note = False, "cedarpy not installed (pip install cedarpy)"
+        has_cedar = False
+        cedar_note = "cedarpy not installed (pip install cedarpy)" if "cedar" in targets else NOT_SELECTED
 
     # one witness per finding: the first request from its own identity that its guardrail denies
     per_finding: list[dict[str, Any]] = []
@@ -326,7 +362,7 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
                 p["engines"]["cedar"] = {"decision": dec, "rules": why}
             except Exception as ex:  # noqa: BLE001 - report any engine error in the result
                 p["engines"]["cedar"] = {"error": str(ex)}
-    opa = _opa_reasons(rego_eval, reqs)
+    opa = _opa_reasons(rego_eval, reqs) if "rego" in targets else NOT_SELECTED
     if isinstance(opa, str):
         rego_note = opa
     else:
@@ -344,23 +380,29 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
         p["status"] = ("no_guardrail" if g is None else "conflict" if g in conflicted else
                        "verified" if ok_engines else "not_blocked")
 
-    verification = [rep.to_dict() for rep in verify(eval_policy, n, seed)]
+    verification = [rep.to_dict() for rep in verify(eval_policy, n, seed, targets)]
     if any(v["error"] or v["mismatches"] for v in verification):
         for p in per_finding:
             if p["status"] == "verified":
                 p["status"] = "engine_mismatch"
 
     files: dict[str, str] = {}
-    cedar_text = generate(policy, "cedar", comp.dictionary).content
-    rego_text = generate(policy, "rego", comp.dictionary).content
+    cedar_text = generate(policy, "cedar", comp.dictionary).content if "cedar" in targets else ""
+    rego_text = generate(policy, "rego", comp.dictionary).content if "rego" in targets else ""
     if outdir is not None:
         outdir.mkdir(parents=True, exist_ok=True)
         (outdir / "guardrails.txt").write_text("\n".join(r.source_text for r in policy.rules) + "\n", encoding="utf-8")
         files["source"] = "guardrails.txt"
-        for fmt in ("json", "cedar", "rego"):
+        for fmt in ("json", *targets):
             art = generate(policy, fmt, comp.dictionary)
             (outdir / art.filename).write_text(art.content, encoding="utf-8")
             files[fmt] = art.filename
+        if "rego" in targets and (sample := _sample_input(per_finding)):
+            (outdir / "input.json").write_text(json.dumps(sample, indent=2) + "\n", encoding="utf-8")
+            files["input"] = "input.json"
+            tests = f"{policy.id}_test.rego"
+            (outdir / tests).write_text(generate_tests(policy, _test_cases(policy, per_finding)), encoding="utf-8")
+            files["rego_test"] = tests
 
     findings_of: dict[str, list[str]] = {}
     for p in per_finding:
@@ -373,9 +415,9 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
             status_of[p["guardrail"]] = prev if p["status"] == "verified" else p["status"]
     return {
         "engine": tr.engine, "policy_id": policy.id, "combining": policy.combining.value,
-        "severities": list(severities),
+        "severities": list(severities), "targets": list(targets),
         "rules": [{"id": r.id, "statement": r.source_text, "summary": describe_rule(r),
-                   "cedar": _block(cedar_text, f'@id("{r.id}")'), "rego": _block(rego_text, f"\n{r.id} if {{"),
+                   "cedar": _block(cedar_text, f'@id("{r.id}")'), "rego": rule_block(rego_text, r.id),
                    "findings": findings_of.get(r.id, []), "status": status_of.get(r.id, "verified"),
                    "merged": sorted(k for k, v in merged.items() if v == r.id)} for r in policy.rules],
         "untranslated": [t for t, rid in stmt_rule.items() if rid is None],

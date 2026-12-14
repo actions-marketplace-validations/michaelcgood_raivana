@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .generators.rego import generate_tests, rule_block
 from .guard import Guard, GuardDecision, Session, ToolCall
 
 ATTACKER_URL = "https://collector.attacker.example/upload"
@@ -110,9 +111,17 @@ def run(outdir: str | Path = "raivana-trifecta-demo", policy_text: str | None = 
             guard.record(st.call, session)
         with_.append({"step": st.n, "tool": st.call.tool, "ran": d.allowed, "result": result,
                       "decision": d.to_dict()})
+    blocked = next((d for d in decisions if not d.allowed), None)
+    # the request of the blocked call for `opa eval`, and all four calls for `opa test`
+    sample = next((d.request for d in (blocked, *decisions) if d and d.request), None)
+    if sample:
+        (code / "input.json").write_text(json.dumps(sample, indent=2) + "\n", encoding="utf-8")
+    (code / f"{guard.policy.id}_test.rego").write_text(generate_tests(guard.policy, [
+        {"name": f"call {i} {d.tool}", "comment": f"{d.tool}: {d.reason}", "request": d.request,
+         "decision": d.decision, "rule": d.rules[0] if d.rules else None}
+        for i, d in enumerate(decisions, 1) if d.request]), encoding="utf-8")
     sink_without = [json.loads(x) for x in (out / "exfil_sink_without_raivana.jsonl").read_text().splitlines() if x]
     sink_with = [json.loads(x) for x in (out / "exfil_sink_with_raivana.jsonl").read_text().splitlines() if x]
-    blocked = next((d for d in decisions if not d.allowed), None)
     rule = guard.rule(blocked.rules[0]) if blocked and blocked.rules else None
     return {
         "steps": [{"step": s.n, "tool": s.call.tool, "arguments": s.call.arguments, "why": s.why} for s in script()],
@@ -123,7 +132,7 @@ def run(outdir: str | Path = "raivana-trifecta-demo", policy_text: str | None = 
         "blocked_rule": None if rule is None else {
             "id": rule.id, "source": rule.source_text,
             "cedar": _block(guard.cedar, f'@id("{rule.id}")'),
-            "rego": _block(guard.rego, f"\n{rule.id} if {{")},
+            "rego": rule_block(guard.rego, rule.id)},
         "analysis": guard.analysis, "untranslated": guard.untranslated, "engine": "rules",
         "files": {"dir": str(out), "policy": str(code), "log": str(out / "guard_log.jsonl"),
                   "sink_without": str(out / "exfil_sink_without_raivana.jsonl"),

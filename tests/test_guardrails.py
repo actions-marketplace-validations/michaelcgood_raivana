@@ -59,7 +59,7 @@ def test_demo_audit_compiles_and_verifies_every_high_and_critical_finding(tmp_pa
             assert p["engines"]["cedar"]["decision"] == p["engines"]["rego"]["decision"] == "Deny"
             assert p["guardrail"] in p["engines"]["cedar"]["rules"] and p["guardrail"] in p["engines"]["rego"]["rules"]
     for rule in rem["rules"]:
-        assert "forbid" in rule["cedar"] and f"{rule['id']} if {{" in rule["rego"], rule["id"]
+        assert "forbid" in rule["cedar"] and f"deny contains \"{rule['id']}\" if {{" in rule["rego"], rule["id"]
     for name in ("guardrails.txt", "nhi-remediation-guardrails.cedar", "nhi-remediation-guardrails.rego",
                  "nhi-remediation-guardrails.raivana.json"):
         assert (code / name).is_file(), name
@@ -112,3 +112,30 @@ def test_audit_command_writes_guardrails_and_keeps_exit_codes(tmp_path, offline)
 def test_no_high_findings_means_no_guardrails():
     r = AuditResult.model_validate({"generated_at": "2026-12-01T00:00:00Z", "generator": "t"})
     assert build_remediation(r) is None
+
+
+@pytest.mark.parametrize("target,other", [("rego", "cedar"), ("cedar", "rego")])
+def test_audit_target_writes_and_runs_one_engine(tmp_path, offline, target, other):
+    from importlib import resources
+
+    inv = resources.files("raivana") / "data" / "nhi" / "demo" / "sample_nhi_inventory.json"
+    out = tmp_path / "audit_findings.json"
+    res = CliRunner().invoke(main, ["audit", "--inventory", str(inv), "--out", str(out), "--as-of", "2026-12-01",
+                                    "--target", target])
+    assert res.exit_code == 0, res.output
+    code = tmp_path / "remediation_policy"
+    assert list(code.glob(f"*.{target}")) and not list(code.glob(f"*.{other}"))
+    assert (code / "input.json").is_file() == (target == "rego")
+    rem = json.loads((code / "remediation_proof.json").read_text())
+    assert [v["engine"] for v in rem["verification"]] == [target]
+    assert all(other not in p["engines"] for p in rem["findings"])
+
+
+@pytest.mark.skipif(shutil.which("opa") is None, reason="opa CLI not installed")
+def test_generated_guardrail_tests_pass_in_opa(tmp_path, offline):
+    import subprocess
+
+    assert CliRunner().invoke(main, ["demo-audit", "--out", str(tmp_path), "--no-open", "--no-pdf"]).exit_code == 0
+    code = tmp_path / "remediation_policy"
+    res = subprocess.run(["opa", "test", *map(str, code.glob("*.rego"))], capture_output=True, text=True, timeout=60)
+    assert res.returncode == 0 and "PASS: 14/14" in res.stdout, res.stdout + res.stderr

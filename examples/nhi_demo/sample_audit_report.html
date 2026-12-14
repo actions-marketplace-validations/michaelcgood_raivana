@@ -386,11 +386,10 @@ when {
   (principal has owner_status &amp;&amp; principal.owner_status == &quot;unowned&quot;) &amp;&amp;
   (principal has kind &amp;&amp; principal.kind == &quot;nhi&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose owner status is unowned and kind is nhi to perform any action on any resource.
-# Source: Unowned non-human identities cannot access anything.
-g1 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;owner_status&quot;], null), &quot;unowned&quot;)
-	_eq(object.get(input, [&quot;subject&quot;, &quot;kind&quot;], null), &quot;nhi&quot;)
+<div><div class="l">Rego (OPA)</div><pre># g1: Unowned non-human identities cannot access anything.
+deny contains &quot;g1&quot; if {
+	&quot;unowned&quot; in subject.owner_status
+	&quot;nhi&quot; in subject.kind
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>prod-deploy-admin</b>
 (F-001, a grant it holds):
 Raivana PDP: Deny (g1, g5, g6) &middot; Cedar: Deny (g1, g5, g6) &middot; OPA: Deny (g1, g5, g6)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;service_account&quot;, &quot;nhi_type&quot;: &quot;iam_user&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 995, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;manage&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;any&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g2"><header><div class="t">g2 &middot;
@@ -409,12 +408,11 @@ when {
   (principal has role &amp;&amp; principal.role == &quot;ai_agent&quot;) &amp;&amp;
   (resource has tier &amp;&amp; resource.tier == &quot;production&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose role is ai agent to perform write, create, delete, manage, execute, deploy, share, reset on resources where tier is production.
-# Source: AI agents must only have read-only access to production data.
-g2 if {
+<div><div class="l">Rego (OPA)</div><pre># g2: AI agents must only have read-only access to production data.
+deny contains &quot;g2&quot; if {
 	input.action in {&quot;write&quot;, &quot;create&quot;, &quot;delete&quot;, &quot;manage&quot;, &quot;execute&quot;, &quot;deploy&quot;, &quot;share&quot;, &quot;reset&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
+	&quot;ai_agent&quot; in subject.role
+	&quot;production&quot; in resource.tier
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>ai-support-bot</b>
 (F-006, a grant it holds):
 Raivana PDP: Deny (g2, g9) &middot; Cedar: Deny (g2, g9) &middot; OPA: Deny (g2, g9)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;iam_user&quot;, &quot;owner_status&quot;: &quot;owned&quot;, &quot;credential_age_days&quot;: 77, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;database&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g3"><header><div class="t">g3 &middot;
@@ -432,11 +430,10 @@ forbid (
 when {
   (principal has role &amp;&amp; principal.role == &quot;ai_agent&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose role is ai agent to perform manage on any resource.
-# Source: AI agents cannot manage anything.
-g3 if {
-	input.action in {&quot;manage&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
+<div><div class="l">Rego (OPA)</div><pre># g3: AI agents cannot manage anything.
+deny contains &quot;g3&quot; if {
+	input.action == &quot;manage&quot;
+	&quot;ai_agent&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>ai-helpdesk-agent</b>
 (F-011, a grant it holds):
 Raivana PDP: Deny (g2, g3, g6) &middot; Cedar: Deny (g2, g3, g6) &middot; OPA: Deny (g2, g3, g6)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;okta_api_token&quot;, &quot;owner_status&quot;: &quot;owned&quot;, &quot;credential_age_days&quot;: 210, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;manage&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;identity&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g4"><header><div class="t">g4 &middot;
@@ -455,11 +452,10 @@ when {
   (principal has secret_storage &amp;&amp; principal.secret_storage == &quot;plaintext&quot;) &amp;&amp;
   (principal has role &amp;&amp; principal.role == &quot;ai_agent&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose secret storage is plaintext and role is ai agent to perform any action on any resource.
-# Source: Plaintext-configured AI agents cannot access anything.
-g4 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;secret_storage&quot;], null), &quot;plaintext&quot;)
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
+<div><div class="l">Rego (OPA)</div><pre># g4: Plaintext-configured AI agents cannot access anything.
+deny contains &quot;g4&quot; if {
+	&quot;plaintext&quot; in subject.secret_storage
+	&quot;ai_agent&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>github</b>
 (F-012, a grant it holds):
 Raivana PDP: Deny (g1, g4, g9, g10, g14) &middot; Cedar: Deny (g1, g4, g9, g10, g14) &middot; OPA: Deny (g1, g4, g9, g10, g14)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;mcp_server&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 0, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;plaintext&quot;, &quot;package_pinning&quot;: &quot;unpinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;source_code&quot;}}</pre></div></section><section class="rule" id="g5"><header><div class="t">g5 &middot;
@@ -477,11 +473,10 @@ forbid (
 when {
   (principal has role &amp;&amp; principal.role == &quot;service_account&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose role is service account to perform manage on any resource.
-# Source: Service accounts cannot manage anything.
-g5 if {
-	input.action in {&quot;manage&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;service_account&quot;)
+<div><div class="l">Rego (OPA)</div><pre># g5: Service accounts cannot manage anything.
+deny contains &quot;g5&quot; if {
+	input.action == &quot;manage&quot;
+	&quot;service_account&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>prod-deploy-admin</b>
 (F-015, a grant it holds):
 Raivana PDP: Deny (g1, g5, g6) &middot; Cedar: Deny (g1, g5, g6) &middot; OPA: Deny (g1, g5, g6)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;service_account&quot;, &quot;nhi_type&quot;: &quot;iam_user&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 995, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;manage&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;any&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g6"><header><div class="t">g6 &middot;
@@ -500,11 +495,12 @@ when {
   (principal has kind &amp;&amp; principal.kind == &quot;nhi&quot;) &amp;&amp;
   (principal has credential_age_days &amp;&amp; principal.credential_age_days &gt; 90)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose kind is nhi and credential age days is greater than 90 to perform any action on any resource.
-# Source: Non-human identities with a credential age greater than 90 cannot access anything.
-g6 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;kind&quot;], null), &quot;nhi&quot;)
-	_gt(object.get(input, [&quot;subject&quot;, &quot;credential_age_days&quot;], null), 90)
+<div><div class="l">Rego (OPA)</div><pre># g6: Non-human identities with a credential age greater than 90 cannot access anything.
+deny contains &quot;g6&quot; if {
+	&quot;nhi&quot; in subject.kind
+	some value in subject.credential_age_days
+	is_number(value)
+	value &gt; 90
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>ci-terraform</b>
 (F-022, a grant it holds):
 Raivana PDP: Deny (g5, g6) &middot; Cedar: Deny (g5, g6) &middot; OPA: Deny (g5, g6)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;service_account&quot;, &quot;nhi_type&quot;: &quot;iam_user&quot;, &quot;owner_status&quot;: &quot;owned&quot;, &quot;credential_age_days&quot;: 425, &quot;idle_days&quot;: 1, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;manage&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;any&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g7"><header><div class="t">g7 &middot;
@@ -523,11 +519,12 @@ when {
   (principal has kind &amp;&amp; principal.kind == &quot;nhi&quot;) &amp;&amp;
   (principal has idle_days &amp;&amp; principal.idle_days &gt; 60)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose kind is nhi and idle days is greater than 60 to perform any action on any resource.
-# Source: Non-human identities with idle days greater than 60 cannot access anything.
-g7 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;kind&quot;], null), &quot;nhi&quot;)
-	_gt(object.get(input, [&quot;subject&quot;, &quot;idle_days&quot;], null), 60)
+<div><div class="l">Rego (OPA)</div><pre># g7: Non-human identities with idle days greater than 60 cannot access anything.
+deny contains &quot;g7&quot; if {
+	&quot;nhi&quot; in subject.kind
+	some value in subject.idle_days
+	is_number(value)
+	value &gt; 60
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>sagemaker-notebook-exec</b>
 (F-034, a grant it holds):
 Raivana PDP: Deny (g1, g2, g7, g9) &middot; Cedar: Deny (g1, g2, g7, g9) &middot; OPA: Deny (g1, g2, g7, g9)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;iam_role&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 0, &quot;idle_days&quot;: 124, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;ai_model&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g8"><header><div class="t">g8 &middot;
@@ -546,11 +543,12 @@ when {
   (principal has kind &amp;&amp; principal.kind == &quot;nhi&quot;) &amp;&amp;
   (principal has credential_lifetime_days &amp;&amp; principal.credential_lifetime_days &gt; 180)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose kind is nhi and credential lifetime days is greater than 180 to perform any action on any resource.
-# Source: Non-human identities with a credential lifetime greater than 180 cannot access anything.
-g8 if {
-	_eq(object.get(input, [&quot;subject&quot;, &quot;kind&quot;], null), &quot;nhi&quot;)
-	_gt(object.get(input, [&quot;subject&quot;, &quot;credential_lifetime_days&quot;], null), 180)
+<div><div class="l">Rego (OPA)</div><pre># g8: Non-human identities with a credential lifetime greater than 180 cannot access anything.
+deny contains &quot;g8&quot; if {
+	&quot;nhi&quot; in subject.kind
+	some value in subject.credential_lifetime_days
+	is_number(value)
+	value &gt; 180
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>finance-ai-assistant</b>
 (F-036, a grant it holds):
 Raivana PDP: Deny (g1, g2, g6, g8, g9) &middot; Cedar: Deny (g1, g2, g6, g8, g9) &middot; OPA: Deny (g1, g2, g6, g8, g9)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;entra_app_registration&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 668, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 730, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;mail&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g9"><header><div class="t">g9 &middot;
@@ -568,11 +566,10 @@ forbid (
 when {
   (principal has role &amp;&amp; principal.role == &quot;ai_agent&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose role is ai agent to perform write, delete on any resource.
-# Source: AI agents cannot write or delete anything.
-g9 if {
+<div><div class="l">Rego (OPA)</div><pre># g9: AI agents cannot write or delete anything.
+deny contains &quot;g9&quot; if {
 	input.action in {&quot;write&quot;, &quot;delete&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
+	&quot;ai_agent&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>ai-support-bot</b>
 (F-043, a grant it holds):
 Raivana PDP: Deny (g2, g9) &middot; Cedar: Deny (g2, g9) &middot; OPA: Deny (g2, g9)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;iam_user&quot;, &quot;owner_status&quot;: &quot;owned&quot;, &quot;credential_age_days&quot;: 77, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;database&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g10"><header><div class="t">g10 &middot;
@@ -591,12 +588,11 @@ when {
   (principal has package_pinning &amp;&amp; principal.package_pinning == &quot;unpinned&quot;) &amp;&amp;
   (principal has role &amp;&amp; principal.role == &quot;ai_agent&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose package pinning is unpinned and role is ai agent to perform write, execute on any resource.
-# Source: Unpinned AI agents cannot write or execute.
-g10 if {
+<div><div class="l">Rego (OPA)</div><pre># g10: Unpinned AI agents cannot write or execute.
+deny contains &quot;g10&quot; if {
 	input.action in {&quot;write&quot;, &quot;execute&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;package_pinning&quot;], null), &quot;unpinned&quot;)
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
+	&quot;unpinned&quot; in subject.package_pinning
+	&quot;ai_agent&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>filesystem</b>
 (F-051, a grant it holds):
 Raivana PDP: Deny (g1, g2, g9, g10, g14) &middot; Cedar: Deny (g1, g2, g9, g10, g14) &middot; OPA: Deny (g1, g2, g9, g10, g14)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;mcp_server&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 0, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;unpinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;filesystem&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g11"><header><div class="t">g11 &middot;
@@ -614,11 +610,10 @@ forbid (
 when {
   (principal has role &amp;&amp; principal.role == &quot;integration&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose role is integration to perform manage on any resource.
-# Source: Integrations cannot manage anything.
-g11 if {
-	input.action in {&quot;manage&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;integration&quot;)
+<div><div class="l">Rego (OPA)</div><pre># g11: Integrations cannot manage anything.
+deny contains &quot;g11&quot; if {
+	input.action == &quot;manage&quot;
+	&quot;integration&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>qf-release-bot</b>
 (F-058, a grant it holds):
 Raivana PDP: Deny (g1, g11) &middot; Cedar: Deny (g1, g11) &middot; OPA: Deny (g1, g11)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;integration&quot;, &quot;nhi_type&quot;: &quot;github_app&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 0, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;manage&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;source_code&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g13"><header><div class="t">g13 &middot;
@@ -637,12 +632,11 @@ when {
   (principal has nhi_type &amp;&amp; principal.nhi_type == &quot;deploy_key&quot;) &amp;&amp;
   (principal has role &amp;&amp; principal.role == &quot;service_account&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose nhi type is deploy key and role is service account to perform write, delete, execute on any resource.
-# Source: Deploy-key service accounts cannot write, delete or execute.
-g13 if {
+<div><div class="l">Rego (OPA)</div><pre># g13: Deploy-key service accounts cannot write, delete or execute.
+deny contains &quot;g13&quot; if {
 	input.action in {&quot;write&quot;, &quot;delete&quot;, &quot;execute&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;nhi_type&quot;], null), &quot;deploy_key&quot;)
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;service_account&quot;)
+	&quot;deploy_key&quot; in subject.nhi_type
+	&quot;service_account&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>quillfeather/payments-api: prod-deploy-2022</b>
 (F-060, a grant it holds):
 Raivana PDP: Deny (g1, g6, g13) &middot; Cedar: Deny (g1, g6, g13) &middot; OPA: Deny (g1, g6, g13)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;service_account&quot;, &quot;nhi_type&quot;: &quot;deploy_key&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 1672, &quot;idle_days&quot;: 3, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;pinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;source_code&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section><section class="rule" id="g14"><header><div class="t">g14 &middot;
@@ -661,12 +655,11 @@ when {
   (principal has nhi_type &amp;&amp; principal.nhi_type == &quot;mcp_server&quot;) &amp;&amp;
   (principal has role &amp;&amp; principal.role == &quot;ai_agent&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose nhi type is mcp server and role is ai agent to perform write, delete, execute on any resource.
-# Source: MCP-hosted AI agents cannot write, delete or execute.
-g14 if {
+<div><div class="l">Rego (OPA)</div><pre># g14: MCP-hosted AI agents cannot write, delete or execute.
+deny contains &quot;g14&quot; if {
 	input.action in {&quot;write&quot;, &quot;delete&quot;, &quot;execute&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;nhi_type&quot;], null), &quot;mcp_server&quot;)
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
+	&quot;mcp_server&quot; in subject.nhi_type
+	&quot;ai_agent&quot; in subject.role
 }</pre></div></div><div class="sub" style="margin-top:6px">Request from <b>filesystem</b>
 (F-061, a grant it holds):
 Raivana PDP: Deny (g1, g2, g9, g10, g14) &middot; Cedar: Deny (g1, g2, g9, g10, g14) &middot; OPA: Deny (g1, g2, g9, g10, g14)</div><pre>{&quot;subject&quot;: {&quot;kind&quot;: &quot;nhi&quot;, &quot;role&quot;: &quot;ai_agent&quot;, &quot;nhi_type&quot;: &quot;mcp_server&quot;, &quot;owner_status&quot;: &quot;unowned&quot;, &quot;credential_age_days&quot;: 0, &quot;idle_days&quot;: 0, &quot;credential_lifetime_days&quot;: 0, &quot;secret_storage&quot;: &quot;managed&quot;, &quot;package_pinning&quot;: &quot;unpinned&quot;}, &quot;action&quot;: &quot;write&quot;, &quot;resource&quot;: {&quot;type&quot;: &quot;filesystem&quot;, &quot;tier&quot;: &quot;production&quot;}}</pre></div></section>
@@ -729,13 +722,12 @@ when {
   (resource has type &amp;&amp; resource.type == &quot;customer&quot;) &amp;&amp;
   (resource has tier &amp;&amp; resource.tier == &quot;production&quot;)
 };</pre></div>
-<div><div class="l">Rego (OPA)</div><pre># DENY users whose role is ai agent to perform read on resources where type is customer and tier is production.
-# Source: AI agents cannot read customer records in production.
-r2 if {
-	input.action in {&quot;read&quot;}
-	_eq(object.get(input, [&quot;subject&quot;, &quot;role&quot;], null), &quot;ai_agent&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;type&quot;], null), &quot;customer&quot;)
-	_eq(object.get(input, [&quot;resource&quot;, &quot;tier&quot;], null), &quot;production&quot;)
+<div><div class="l">Rego (OPA)</div><pre># r2: AI agents cannot read customer records in production.
+deny contains &quot;r2&quot; if {
+	input.action == &quot;read&quot;
+	&quot;ai_agent&quot; in subject.role
+	&quot;customer&quot; in resource.type
+	&quot;production&quot; in resource.tier
 }</pre></div></div>
 <h3>Step 2: conflict &amp; redundancy analysis (<code>raivana check</code>)</h3>
 <table><thead><tr><th>Finding</th><th>Detail</th></tr></thead><tbody><tr><td><b>Conflict</b>

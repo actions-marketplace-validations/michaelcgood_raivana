@@ -434,7 +434,7 @@ def test_demo_audit_policy_to_code_proof(tmp_path):
     assert kinds["conflict"]["witness"]["resource"] == {"type": "customer", "tier": "production"}
     assert kinds["redundant"]["rules"] == ["r5", "r4"]
     ex = proof["example"]
-    assert ex["rule"] == "r2" and "forbid" in ex["cedar"] and ex["rego"].startswith("#") and "r2 if {" in ex["rego"]
+    assert ex["rule"] == "r2" and "forbid" in ex["cedar"] and ex["rego"].startswith("#") and 'deny contains "r2" if {' in ex["rego"]
     assert json.loads(ex["ir"])["effect"] == "Deny"
     for v in proof["verification"]:
         assert v["error"] is None and not v["mismatches"], v

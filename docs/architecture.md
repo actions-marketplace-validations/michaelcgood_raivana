@@ -67,5 +67,5 @@ flowchart LR
 |---|---|
 | XACML 3.0 | Equalities go into `<Target>` matches. Negations use `not(is-in)`, ordering uses `any-of`, and relations use `at-least-one-member-of`. The default effect becomes the enclosing PolicySet combining algorithm. |
 | Cedar | Every attribute access is guarded with `has`. Cedar is always forbid-overrides with default deny, so other algorithms are flagged in the output. |
-| Rego | Self-contained module with `decision`, `allow` and `reasons`. Helper functions handle list-valued attributes. All five combining algorithms are supported, including `first-applicable` through `else` chains. |
+| Rego | Self-contained module with `decision`, `allow` and `reasons`. Matching rule ids go into `deny` and `permit` partial sets. Each attribute is read as a set, so it can be one value or a list. All five combining algorithms are supported. Output passes `regal lint`. |
 | NGAC | Equalities become user and object attributes, Permit becomes an association and Deny becomes a prohibition. Environment conditions, numeric thresholds and negated subjects are reported for enforcement outside the graph (obligations / PEP). |

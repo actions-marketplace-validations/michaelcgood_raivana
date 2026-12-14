@@ -25,7 +25,7 @@ from .ir import Policy
 from .validate import check_policy
 
 console = Console()
-LEXERS = {"xacml": "xml", "cedar": "rust", "rego": "ruby", "ngac": "javascript", "json": "json"}
+LEXERS = {"xacml": "xml", "cedar": "rust", "rego": "rego", "ngac": "javascript", "json": "json"}
 GENERIC_STEMS = {"policy", "policies", "input", "text", "rules", "access", "access-policy", "access_policy"}
 EFFECT_STYLE = {"Permit": "bold green", "Deny": "bold red", "NotApplicable": "yellow"}
 
@@ -405,13 +405,15 @@ def explain(policy: str) -> None:
 @click.argument("policy")
 @click.option("-n", "--requests", "n", default=300, show_default=True, help="Number of random requests.")
 @click.option("--seed", default=7, show_default=True)
-def verify(policy: str, n: int, seed: int) -> None:
+@click.option("--target", type=click.Choice(["all", "rego", "cedar"]), default="all", show_default=True,
+              help="Engine to check against: rego = OPA only, cedar = Cedar only.")
+def verify(policy: str, n: int, seed: int, target: str) -> None:
     """Differentially verify generated Cedar/Rego against the reference PDP on random requests."""
     from .verify import verify as run_verify
 
     pol = _load_policy(policy)
     bad = False
-    for rep in run_verify(pol, n, seed):
+    for rep in run_verify(pol, n, seed, _targets(target)):
         if not rep.available or rep.skipped_reason:
             console.print(f"[dim]{rep.engine}: skipped - {rep.skipped_reason}[/]")
         elif rep.error:
@@ -757,6 +759,10 @@ def _nhi_report(findings_file: str, out: str | None, fmt: str, prepared_for: str
     return target
 
 
+def _targets(target: str) -> tuple[str, ...]:
+    return ("cedar", "rego") if target == "all" else (target,)
+
+
 def _print_guardrails(rem: dict[str, Any] | None, where: Path | None) -> None:
     """One panel showing the policy-to-code step: plain English -> Cedar/Rego -> verified block per finding."""
     if not rem:
@@ -765,9 +771,10 @@ def _print_guardrails(rem: dict[str, Any] | None, where: Path | None) -> None:
     c, total = rem["counts"], len(rem["findings"])
     engines = ", ".join(["Raivana PDP"] + [name for key, name in (("cedar", "Cedar"), ("rego", "OPA"))
                                            if rem["engines"][key] == "ok"])
+    langs = " + ".join(t.capitalize() for t in rem["targets"])
     conflicts = sum(a["kind"] == "conflict" for a in rem["analysis"])
     style = "green" if c["verified"] == total else "red"
-    lines = [f"[bold]{len(rem['rules'])}[/] plain-English guardrails compiled offline to Cedar + Rego  |  "
+    lines = [f"[bold]{len(rem['rules'])}[/] plain-English guardrails compiled offline to {langs}  |  "
              f"[{style}]{c['verified']}/{total}[/] high/critical findings verified blocked ({engines})  |  "
              f"{conflicts} conflicts"]
     for g in rem["rules"][:4]:
@@ -886,9 +893,11 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
               show_default=True, help="Exit 1 if any finding is at or above this severity (for CI).")
 @click.option("--no-guardrails", is_flag=True,
               help="Skip compiling remediation guardrails (Cedar/Rego) for high/critical findings.")
+@click.option("--target", type=click.Choice(["all", "rego", "cedar"]), default="all", show_default=True,
+              help="Guardrail language: rego = OPA only (no Cedar files or engine), cedar = Cedar only.")
 def audit(policy_file: str | None, inventory_file: str, out: str, engine: str, model: str | None,
           provider: str | None, dictionaries: tuple[str, ...], no_baseline: bool, as_of: str | None,
-          fail_on: str, no_guardrails: bool) -> None:
+          fail_on: str, no_guardrails: bool, target: str) -> None:
     """Check an NHI inventory against a written AI/NHI policy plus the baseline ruleset.
 
     \b
@@ -923,7 +932,7 @@ def audit(policy_file: str | None, inventory_file: str, out: str, engine: str, m
         from .nhi.proof import build_remediation
 
         code_dir = Path(path).parent / "remediation_policy"
-        rem = build_remediation(result, code_dir)
+        rem = build_remediation(result, code_dir, targets=_targets(target))
         if rem:
             (code_dir / "remediation_proof.json").write_text(json.dumps(rem, indent=2), encoding="utf-8")
         _print_guardrails(rem, code_dir if rem else None)
