@@ -635,7 +635,7 @@
     },
     {
       "id": "github:quillfeather:pat:5521",
-      "name": "cursor-agent-token",
+      "name": "agent-ide-token",
       "source": "github",
       "type": "personal_access_token",
       "role": "ai_agent",
@@ -1102,7 +1102,7 @@
       }
     },
     {
-      "id": "mcp:claude_desktop:user:stripe",
+      "id": "mcp:mcp_desktop_client:user:stripe",
       "name": "stripe",
       "source": "mcp",
       "type": "mcp_server",
@@ -1132,8 +1132,8 @@
         }
       ],
       "metadata": {
-        "client": "claude_desktop",
-        "config_path": "~/Library/Application Support/Claude/claude_desktop_config.json",
+        "client": "mcp_desktop_client",
+        "config_path": "~/.config/mcp-client/mcp-config.json",
         "config_scope": "user",
         "transport": "stdio",
         "command": "npx",
@@ -1163,7 +1163,7 @@
       }
     },
     {
-      "id": "mcp:claude_desktop:user:ledger-postgres",
+      "id": "mcp:mcp_desktop_client:user:ledger-postgres",
       "name": "ledger-postgres",
       "source": "mcp",
       "type": "mcp_server",
@@ -1201,8 +1201,8 @@
         }
       ],
       "metadata": {
-        "client": "claude_desktop",
-        "config_path": "~/Library/Application Support/Claude/claude_desktop_config.json",
+        "client": "mcp_desktop_client",
+        "config_path": "~/.config/mcp-client/mcp-config.json",
         "config_scope": "user",
         "transport": "stdio",
         "command": "npx",
@@ -1229,7 +1229,7 @@
       }
     },
     {
-      "id": "mcp:claude_desktop:user:filesystem",
+      "id": "mcp:mcp_desktop_client:user:filesystem",
       "name": "filesystem",
       "source": "mcp",
       "type": "mcp_server",
@@ -1252,15 +1252,15 @@
       "has_plaintext_secret": false,
       "secrets": [],
       "metadata": {
-        "client": "claude_desktop",
-        "config_path": "~/Library/Application Support/Claude/claude_desktop_config.json",
+        "client": "mcp_desktop_client",
+        "config_path": "~/.config/mcp-client/mcp-config.json",
         "config_scope": "user",
         "transport": "stdio",
         "command": "npx",
         "args": [
           "-y",
           "@modelcontextprotocol/server-filesystem",
-          "/var/folders/14/1zpcgc310ln0kndtv990vnq80000gn/T/raivana-demo-8yipq48z/home"
+          "/Users/dana"
         ],
         "url": "",
         "runner": "npx",
@@ -1282,7 +1282,7 @@
       }
     },
     {
-      "id": "mcp:claude_code:project:sentry",
+      "id": "mcp:agent_cli:project:sentry",
       "name": "sentry",
       "source": "mcp",
       "type": "mcp_server",
@@ -1305,7 +1305,7 @@
       "has_plaintext_secret": false,
       "secrets": [],
       "metadata": {
-        "client": "claude_code",
+        "client": "agent_cli",
         "config_path": "~/src/payments-api/.mcp.json",
         "config_scope": "project",
         "transport": "http",
@@ -1326,7 +1326,7 @@
       }
     },
     {
-      "id": "mcp:cursor:project:github",
+      "id": "mcp:agent_ide:project:github",
       "name": "github",
       "source": "mcp",
       "type": "mcp_server",
@@ -1356,8 +1356,8 @@
         }
       ],
       "metadata": {
-        "client": "cursor",
-        "config_path": "~/src/payments-api/.cursor/mcp.json",
+        "client": "agent_ide",
+        "config_path": "~/src/payments-api/.agent-ide/mcp-config.json",
         "config_scope": "project",
         "transport": "stdio",
         "command": "npx",
@@ -1386,7 +1386,7 @@
       }
     },
     {
-      "id": "mcp:vscode:project:shell-runner",
+      "id": "mcp:code_editor:project:shell-runner",
       "name": "shell-runner",
       "source": "mcp",
       "type": "mcp_server",
@@ -1409,8 +1409,8 @@
       "has_plaintext_secret": false,
       "secrets": [],
       "metadata": {
-        "client": "vscode",
-        "config_path": "~/src/payments-api/.vscode/mcp.json",
+        "client": "code_editor",
+        "config_path": "~/src/payments-api/.editor/mcp.json",
         "config_scope": "project",
         "transport": "stdio",
         "command": "uvx",

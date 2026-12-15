@@ -71,7 +71,7 @@ evaluates a request from that same identity. By default it compares Raivana's ow
 
 ```text
 F-012  github (MCP server)  CRITICAL  NHI2:2025 Secret Leakage  ASI03:2026 Identity and Privilege Abuse
-       github token stored in plaintext at env.GITHUB_PERSONAL_ACCESS_TOKEN in ~/src/payments-api/.cursor/mcp.json
+       github token stored in plaintext at env.GITHUB_PERSONAL_ACCESS_TOKEN in ~/src/payments-api/.agent-ide/mcp-config.json
        guardrail g4  "Plaintext-configured AI agents cannot access anything."
        request: github writes to source_code (a grant it holds)
        Raivana PDP: Deny  ·  Cedar: Deny  ·  OPA: Deny   (each names g1, g4, g9, g10, g14)   -> verified

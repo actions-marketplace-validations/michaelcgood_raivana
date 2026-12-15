@@ -20,6 +20,11 @@
 - **Homepage evaluation trace.** The first screen of the site now traces one request: a five-line `input.json`, the
   two compiled Rego rules it meets, each condition marked as met or not, and the decision from `opa eval`. The build
   fails if OPA and Raivana's evaluator disagree. The homepage example is now always compiled with the offline engine.
+- **Vendor-neutral demo data.** The Quillfeather demo inventory, the sample audit report and the published site no
+  longer name specific MCP clients: the demo's MCP servers live in generic configs (`mcp-config.json`, `.mcp.json`)
+  with neutral client labels, and the GitHub token formerly named after an IDE is now `agent-ide-token`. Finding IDs,
+  severities and counts are unchanged. The demo no longer embeds its build machine's temporary directory, so
+  regenerating it is reproducible. `raivana scan --mcp` still reads every real client config location.
 
 - **Fix: an unreadable "unless"/"except" clause no longer yields a broader rule.** The offline rules engine
   could match the main clause of a sentence such as *"AI agents can send messages to external destinations unless

@@ -3,9 +3,11 @@
     python examples/nhi_demo/build_demo_inventory.py
 
 Cloud identities (AWS, GitHub, Okta, Entra) are written out directly. The local MCP servers are produced by running
-the real MCP collector over throwaway config files in a temporary directory, so the demo shows exactly what
-`raivana scan --mcp` emits, redaction included. The fake secrets are assembled at runtime so no credential-shaped
-literal exists in this repository, and the fingerprint salt is fixed so the output is reproducible.
+the real MCP config parser over throwaway config files in a temporary directory, so the demo shows what
+`raivana scan --mcp` emits, redaction included. The demo passes the parser its own vendor-neutral config locations and
+client labels (see mcp_entities) instead of the scanner's table of real client paths, which `raivana scan` still uses.
+The fake secrets are assembled at runtime so no credential-shaped literal exists in this repository, and the
+fingerprint salt is fixed so the output is reproducible.
 """
 
 from __future__ import annotations
@@ -154,7 +156,7 @@ def cloud_entities() -> list[NHIEntity]:
                   permissions=[P("read", "repository", "quillfeather/docs-site", None, "deploy key (read)")],
                   credentials=[key("deploy_key", "88120", "2026-08-01T12:00:00", "2026-11-30T09:00:00")],
                   metadata={"repo": "quillfeather/docs-site", "read_only": True}),
-        NHIEntity(id="github:quillfeather:pat:5521", name="cursor-agent-token", source="github",
+        NHIEntity(id="github:quillfeather:pat:5521", name="agent-ide-token", source="github",
                   type=E.PERSONAL_ACCESS_TOKEN, role="ai_agent", owner="mchen",
                   created_at=d("2026-07-19T10:00:00"), last_used=d("2026-12-01T11:00:00"),
                   permissions=[P("write", "repository", "quillfeather/*", None, "contents:write", True)],
@@ -239,7 +241,7 @@ def mcp_entities(tmp: Path) -> list[NHIEntity]:
     gh_token = "gh" + "p_" + "Q" * 6 + "demo" * 7 + "8A"  # fake
     db_pw = "Ledger" + "Admin" + "!2024"  # fake
     configs = {
-        home / "Library/Application Support/Claude/claude_desktop_config.json": {"mcpServers": {
+        ("mcp_desktop_client", home / ".config/mcp-client/mcp-config.json", "mcpServers", "user"): {"mcpServers": {
             "stripe": {"command": "npx", "args": ["-y", "@stripe/mcp", "--tools=all"],
                        "env": {"STRIPE_SECRET_KEY": stripe_key}},
             "ledger-postgres": {"command": "npx", "args": [
@@ -247,29 +249,34 @@ def mcp_entities(tmp: Path) -> list[NHIEntity]:
                 f"postgresql://ledger_admin:{db_pw}@prod-ledger.cluster-c9x1.us-east-1.rds.amazonaws.com:5432/ledger"]},
             "filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(home)]},
         }},
-        proj / ".cursor/mcp.json": {"mcpServers": {
-            "github": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"],
-                       "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": gh_token}},
-        }},
-        proj / ".mcp.json": {"mcpServers": {
+        ("agent_cli", proj / ".mcp.json", "mcpServers", "project"): {"mcpServers": {
             "sentry": {"type": "http", "url": "https://mcp.sentry.dev/mcp",
                        "headers": {"Authorization": "Bearer ${SENTRY_AUTH_TOKEN}"}},
         }},
-        proj / ".vscode/mcp.json": {"servers": {
+        ("agent_ide", proj / ".agent-ide/mcp-config.json", "mcpServers", "project"): {"mcpServers": {
+            "github": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-github"],
+                       "env": {"GITHUB_PERSONAL_ACCESS_TOKEN": gh_token}},
+        }},
+        ("code_editor", proj / ".editor/mcp.json", "servers", "project"): {"servers": {
             "shell-runner": {"type": "stdio", "command": "uvx", "args": ["mcp-shell-server==1.0.3"]},
         }},
     }
-    for path, data in configs.items():
+    entities = []
+    for (client, path, key, scope), data in configs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    res = mcp.collect(project_dirs=(str(proj),), home=str(home))
-    for e in res.entities:  # present the throwaway project dir as the developer's checkout
+        loc = mcp.ConfigLocation(client, path, key, scope)
+        entities += mcp.parse_config(loc, mcp.load_config(path), home)
+    for e in entities:  # present the throwaway project dir as the developer's checkout
         for k in ("config_path", "config_scope"):
             v = str(e.metadata.get(k, ""))
             e.metadata[k] = v.replace(str(proj.resolve()), "~/src/payments-api").replace(str(proj), "~/src/payments-api")
+        # and the throwaway home directory as the developer's, so the output does not depend on the temp dir
+        e.metadata["args"] = [a.replace(str(home.resolve()), "/Users/dana").replace(str(home), "/Users/dana")
+                              for a in e.metadata.get("args", [])]
         e.metadata["host_label"] = "dana-mbp (engineering laptop)"
         e.id = e.id.replace(str(proj.resolve()), "~/src/payments-api")
-    return res.entities
+    return entities
 
 
 def main() -> None:
