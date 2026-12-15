@@ -17,6 +17,9 @@
 - `raivana audit`, `demo-audit` and `demo-trifecta` also write a sample `input.json` and an `opa test` module.
 - **OPA guide** at https://michaelcgood.github.io/raivana/opa/ with the input schema, a diagram and tested commands. The
   homepage explains NHI and engine choice, and shows highlighted Rego. CI lints all generated Rego with Regal.
+- **Homepage evaluation trace.** The first screen of the site now traces one request: a five-line `input.json`, the
+  two compiled Rego rules it meets, each condition marked as met or not, and the decision from `opa eval`. The build
+  fails if OPA and Raivana's evaluator disagree. The homepage example is now always compiled with the offline engine.
 
 - **Fix: an unreadable "unless"/"except" clause no longer yields a broader rule.** The offline rules engine
   could match the main clause of a sentence such as *"AI agents can send messages to external destinations unless

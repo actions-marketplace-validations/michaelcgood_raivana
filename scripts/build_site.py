@@ -245,13 +245,91 @@ def _opa_guide(out: Path, site_url: str) -> None:
               "and opa eval, and see the input schema.", header, body), encoding="utf-8")
 
 
-def _snippet(out: Path) -> str:
-    """The homepage example: a short policy compiled by the real CLI."""
+def _snippet(out: Path) -> tuple[str, dict]:
+    """The homepage example: a short policy compiled by the real CLI, with the offline engine, and its IR."""
     ex = out / "opa" / "files" / "example"
     ex.mkdir(parents=True)
     (ex / "policy.txt").write_text(SNIPPET_POLICY, encoding="utf-8")
-    _raivana("translate", "-f", str(ex / "policy.txt"), "--policy-id", "agent-access", "-F", "rego", "-o", str(ex))
-    return (ex / "agent-access.rego").read_text(encoding="utf-8")
+    result = _raivana("translate", "-f", str(ex / "policy.txt"), "--policy-id", "agent-access", "-F", "rego",
+                      "--engine", "rules", "--json", "-o", str(ex))
+    return (ex / "agent-access.rego").read_text(encoding="utf-8"), json.loads(result.stdout)["policy"]
+
+
+# The request traced in the homepage hero. Written as compact JSON so it fits the first screen; it is published as
+# opa/files/example/input.json and OPA evaluates that exact file.
+HERO_INPUT = """{
+  "subject":  {"role": "ai_agent"},
+  "action":   "delete",
+  "resource": {"type": "customer"}
+}
+"""
+
+
+def _hero_trace(out: Path, policy_ir: dict, rego: str) -> str:
+    """Input -> compiled Rego rules -> per-condition trace -> OPA's decision, for the first screen of the homepage.
+
+    The rules are cut verbatim from the generated module (which the build lints with Regal), the trace comes from
+    Raivana's evaluator, and the decision from `opa eval` on the published files. The build stops if they disagree.
+    """
+    from raivana.analysis import evaluate
+    from raivana.generators.rego import rule_block
+    from raivana.ir import Policy
+
+    e = html.escape
+    ex = out / "opa" / "files" / "example"
+    (ex / "input.json").write_text(HERO_INPUT, encoding="utf-8")
+    policy, request = Policy.model_validate(policy_ir), json.loads(HERO_INPUT)
+    pkg = "data." + re.search(r"^package (\S+)", rego, re.M)[1]
+
+    def opa(input_file: str) -> tuple[str, list[str]]:
+        q = _cmd("opa", "eval", "-f", "json", "-d", "agent-access.rego", "-i", input_file,
+                 f"{{\"decision\": {pkg}.decision, \"reasons\": {pkg}.reasons}}", cwd=ex)
+        v = json.loads(q)["result"][0]["expressions"][0]["value"]
+        return v["decision"], v["reasons"]
+
+    def check(req: dict, input_file: str, want: str) -> tuple[str, list[str]]:
+        mine = evaluate(policy, req)
+        got = opa(input_file)
+        if got != (mine.decision, mine.determining_rules) or got[0] != want:
+            raise SystemExit(f"homepage trace: OPA says {got}, Raivana says {mine.decision} {mine.determining_rules},"
+                             f" expected {want}")
+        return got
+
+    decision, reasons = check(request, "input.json", "Deny")
+    flipped = {**request, "action": "read"}
+    (ex / "_read.json").write_text(json.dumps(flipped), encoding="utf-8")
+    flip_decision, flip_reasons = check(flipped, "_read.json", "Permit")
+    (ex / "_read.json").unlink()
+
+    parts = []  # (position in the module, Rego block, trace row): shown in file order
+    for rule, t in zip(policy.rules, evaluate(policy, request).trace, strict=True):
+        block = rule_block(rego, rule.id)
+        if not block:
+            raise SystemExit(f"homepage trace: rule {rule.id} not found in agent-access.rego")
+        conds = ([("action in " + ", ".join(rule.actions) if len(rule.actions) > 1
+                   else f"action == {json.dumps(rule.actions[0])}", t.action_match)] if rule.actions else [])
+        conds += [(c.condition, c.result) for c in t.conditions]
+        marks = "".join(f'<li><span class="{"yes" if ok else "no"}">{"✓" if ok else "✗"}</span> <code>{e(c)}</code>'
+                        f'</li>' for c, ok in conds)
+        verdict = f'<b class="{"no" if t.effect == "Deny" else "yes"}">matches: {t.effect.lower()}</b>' \
+            if t.applicable else '<span class="note">no match</span>'
+        parts.append((rego.index(block), block,
+                      f'<div class="row"><code class="rid">{e(rule.id)}</code><ul>{marks}</ul>{verdict}</div>'))
+    parts.sort()
+    rules_src, rows = "\n\n".join(b for _, b, _ in parts), [r for _, _, r in parts]
+    tone = "bad" if decision == "Deny" else "ok"
+    return f"""<div class="trace" aria-label="How one request is evaluated">
+<div class="step"><span class="num">1</span>Input <a href="opa/files/example/input.json">input.json</a></div>
+<pre>{e(HERO_INPUT.strip())}</pre>
+<div class="step"><span class="num">2</span>Compiled Rego, unedited
+<a href="opa/files/example/agent-access.rego.html">agent-access.rego</a></div>
+{_highlight(rules_src)}
+<div class="step"><span class="num">3</span>Each rule, evaluated</div>
+<div class="rows">{"".join(rows)}</div>
+<div class="decision {tone}"><span>OPA decision</span><b>{e(decision)}</b><code>reasons: {e(json.dumps(reasons))}</code></div>
+<p class="note">With <code>"action": "read"</code> the decision is {e(flip_decision)} ({e(", ".join(flip_reasons))}).
+No LLM decides. <a href="opa/index.html#input">Input schema, diagram and full walkthrough</a></p>
+</div>"""
 
 
 def _link(href: str, label: str, note: str = "") -> str:
@@ -297,7 +375,8 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     # 3. the OPA guide, and a highlighted page for every Rego file
     sys.path.insert(0, str(ROOT / "src"))
     _opa_guide(out, site_url)
-    snippet = _snippet(out)
+    snippet, snippet_ir = _snippet(out)
+    trace = _hero_trace(out, snippet_ir, snippet)
     _text_copies(out / "opa")
     _rego_pages(out)
     if shutil.which("regal"):
@@ -317,7 +396,7 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
         "conflicts": proof["counts"].get("conflict", 0),
         "trifecta": {k: tri_json[k] for k in ("exfiltrated_without", "exfiltrated_with")},
     }
-    index = _index(stats, pdf, site_url, tri.stdout, snippet)
+    index = _index(stats, pdf, site_url, tri.stdout, snippet, trace)
     (out / "index.html").write_text(index, encoding="utf-8")
     for page in [out / "index.html", out / "opa" / "index.html", *out.rglob("*.rego.html")]:
         missing = [h for h in re.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', page.read_text(encoding="utf-8"))
@@ -355,10 +434,28 @@ p code,td:last-child{white-space:nowrap}td:last-child:not(:nth-child(4)){white-s
 pre .c{color:#93a1b8}pre b{color:#fff}.yes{color:var(--ok);font-weight:700}.no{color:var(--bad);font-weight:700}
 .hl pre{font-size:13px;line-height:1.5}.hl .c,.hl .c1{color:#93a1b8}.hl .k,.hl .kn,.hl .kr,.hl .kd,.hl .ow{color:#c9a3ff}
 .hl .s,.hl .s1,.hl .s2{color:#a5e075}.hl .m,.hl .mi,.hl .mf,.hl .kc{color:#f7b267}.hl .nf,.hl .nb,.hl .nn{color:#7cc7ff}
+header .in.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:40px;align-items:start;
+padding:40px 24px 36px}header .hero p{font-size:17px;margin:0 0 18px}header .hero p code{color:#fff}
+.trace{background:#fff;color:var(--ink);border-radius:12px;padding:6px 16px 14px;font-size:14px;
+box-shadow:0 12px 40px rgba(0,0,0,.35)}.trace pre,.trace .hl pre{margin:0;padding:8px 12px;font-size:12px;
+line-height:1.42;border-radius:8px}.trace .step{display:flex;align-items:center;gap:8px;margin:10px 0 6px;
+font-weight:700;font-size:13px}.trace .step a{margin-left:auto;font-weight:400;font-size:12.5px;white-space:nowrap}
+.trace .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);
+color:#fff;font-size:12px;flex:none}.trace .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;
+align-items:baseline;padding:4px 0;border-bottom:1px solid var(--line)}.trace .row:last-child{border:0}
+.trace ul{list-style:none;padding:0;margin:0}.trace li{margin:0;font-size:12.5px;overflow-wrap:anywhere}
+.trace .row>b,.trace .row>.note{font-size:12.5px;white-space:nowrap}.trace .rid{font-weight:700}
+.trace .decision{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:8px 0 0;padding:6px 12px;
+border-radius:8px;font-size:13px}.trace .decision b{font-size:18px}.trace .decision.bad{background:#fde7e5;
+color:var(--bad)}.trace .decision.ok{background:#e3f4ea;color:var(--ok)}.trace p.note{color:var(--muted);
+font-size:12.5px;margin:8px 0 0;max-width:none}.trace p.note code{color:var(--ink);white-space:normal}
+@media (max-width:900px){header .in.hero{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media (max-width:480px){header .in.hero{padding:28px 16px 24px}.trace{padding:4px 12px 12px}h1{font-size:34px}
+.trace .row{grid-template-columns:auto minmax(0,1fr)}.trace .row>b,.trace .row>.note{grid-column:2}}
 """
 
 
-def _index(s: dict, pdf: bool, site_url: str, transcript: str, snippet: str) -> str:
+def _index(s: dict, pdf: bool, site_url: str, transcript: str, snippet: str, trace: str) -> str:
     e = html.escape
     t = s["trifecta"]
     without, with_ = t["exfiltrated_without"], t["exfiltrated_with"]
@@ -412,15 +509,19 @@ def _index(s: dict, pdf: bool, site_url: str, transcript: str, snippet: str) -> 
 <style>{CSS}</style>
 </head>
 <body>
-<header><div class="in">
+<header><div class="in hero">
+<div>
 <h1>raivana</h1>
 <p>Raivana audits what your non-human identities can access. A non-human identity (NHI) is any account or credential
 used by software instead of a person: a service account, API key, OAuth app, deploy key, MCP server or AI agent.</p>
-<p>It compiles plain-English access rules to policy code for the engine you use, such as Open Policy Agent (OPA), and
-can check the result against it. Scans are read-only, and compiling and checking run offline.</p>
+<p>It compiles plain-English access rules to policy code for the engine you use, and can check the result against
+it. For Open Policy Agent (OPA), <code>--target rego</code> writes only Rego and checks it with OPA. No Cedar
+required. Scans are read-only, and compiling and checking run offline.</p>
 <a class="btn" href="opa/index.html">Use it with OPA</a>
-<a class="btn" href="sample_audit_report.html">Open the sample audit report</a>{pdf_btn}
+<a class="btn" href="sample_audit_report.html">Sample audit report</a>{pdf_btn}
 <a class="btn alt" href="{REPO_URL}">GitHub</a>
+</div>
+{trace}
 </div></header>
 <main>
 <h2 id="engines">Choose one policy engine</h2>

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import importlib.util
 import re
 import shutil
@@ -59,6 +60,26 @@ def test_every_relative_link_on_the_landing_page_resolves(site):
     assert len(links) > 15
     assert all((out / link).is_file() for link in links)
     assert "sample_audit_report.pdf" not in links  # only linked when the PDF was built
+
+
+def test_hero_traces_one_request_from_input_to_opa_decision(site):
+    out, _ = site
+    index = (out / "index.html").read_text(encoding="utf-8")
+    hero = index[index.index("<header>"):index.index("</header>")]
+    assert "A non-human identity (NHI) is" in hero and "--target rego" in hero and "No Cedar" in hero
+    trace = hero[hero.index('<div class="trace"'):]
+    # the input shown is the published file, and the rules shown are cut verbatim from the published module
+    example = out / "opa" / "files" / "example"
+    shown_input = re.search(r"<pre>(.*?)</pre>", trace, re.S)[1]
+    assert html.unescape(shown_input) == (example / "input.json").read_text(encoding="utf-8").strip()
+    rego = (example / "agent-access.rego").read_text(encoding="utf-8")
+    shown_rego = html.unescape(re.sub(r"<[^>]+>", "", re.search(r'<div class="hl">(.*?)</div>', trace, re.S)[1]))
+    blocks = shown_rego.strip().split("\n\n")
+    assert len(blocks) == 2 and all(f"\n{b}\n" in rego for b in blocks)
+    assert "matches: deny" in trace and "no match" in trace
+    assert "<b>Deny</b>" in trace and "reasons: [&quot;r2&quot;]" in trace and "decision is Permit (r1)" in trace
+    assert 'href="opa/index.html#input"' in trace
+    assert re.search(r'id="input"', (out / "opa" / "index.html").read_text(encoding="utf-8"))
 
 
 def test_policy_files_have_viewable_text_copies(site):
