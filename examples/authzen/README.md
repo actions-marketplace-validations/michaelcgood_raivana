@@ -57,7 +57,7 @@ It compiles to [`mcp-authzen.rego`](mcp-authzen.rego) (Rego v1, clean under `opa
 
 ```bash
 cd examples/authzen
-regal lint . && opa test . && opa eval -f pretty -d mcp-authzen.rego -i input.json data.raivana.mcp_authzen.decision
+regal lint . && opa test mcp-authzen.rego mcp-authzen_test.rego && opa eval -f pretty -d mcp-authzen.rego -i input.json data.raivana.mcp_authzen.decision
 ```
 
 Use your own policy and tool catalog with `--policy policy.txt --catalog catalog.json` (the bundled
