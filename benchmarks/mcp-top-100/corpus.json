@@ -1,0 +1,4258 @@
+{
+  "study": "State of MCP Security (2026): Auditing the Top Open-Source MCP Servers with Deterministic Policies",
+  "pinned_at": "2026-12-16T14:19:50+00:00",
+  "candidates_searched_at": "2026-12-16T14:18:06+00:00",
+  "selection": {
+    "queries": [
+      "topic:mcp-server",
+      "topic:model-context-protocol",
+      "topic:mcp",
+      "mcp server in:name",
+      "mcp-server in:name",
+      "model context protocol server in:description",
+      "mcp in:name"
+    ],
+    "qualifiers": "fork:false archived:false stars:>300",
+    "languages": [
+      "TypeScript",
+      "JavaScript",
+      "Python",
+      "Go"
+    ],
+    "max_entries": 100,
+    "rules": [
+      "public, not a fork, not archived, > 300 stars (search qualifiers)",
+      "primary language TypeScript, JavaScript, Python or Go (static tool extraction supports these)",
+      "identified as an MCP server by repository name or description, or force-included",
+      "not an SDK/framework, client, gateway/proxy, directory/awesome-list, docs/tutorial, or an application where MCP is a secondary surface (curation.json, one reason per repo)",
+      "repository name does not embed a commercial MCP client brand (vendor-neutral dataset)",
+      "the reference monorepo modelcontextprotocol/servers expands to one entry per reference server; those entries share the monorepo's star count"
+    ],
+    "transport_values": "stdio | http-sse | streamable-http | both (stdio + a remote transport) | unknown"
+  },
+  "counts": {
+    "entries": 100,
+    "repositories": 94,
+    "by_language": {
+      "TypeScript": 47,
+      "Python": 36,
+      "Go": 8,
+      "JavaScript": 9
+    },
+    "by_transport": {
+      "both": 61,
+      "stdio": 33,
+      "unknown": 4,
+      "streamable-http": 2
+    }
+  },
+  "entries": [
+    {
+      "id": "modelcontextprotocol/servers#everything",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/everything",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/everything/index.ts:23",
+          "src/everything/index.ts:80"
+        ],
+        "sse": [
+          "src/everything/transports/sse.ts:15",
+          "src/everything/transports/sse.ts:66"
+        ],
+        "streamable-http": [
+          "src/everything/transports/streamableHttp.ts:34",
+          "src/everything/transports/streamableHttp.ts:40"
+        ]
+      }
+    },
+    {
+      "id": "modelcontextprotocol/servers#fetch",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/fetch",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/fetch/src/mcp_server_fetch/__init__.py:77",
+          "src/fetch/src/mcp_server_fetch/server.py:1237"
+        ],
+        "streamable-http": [
+          "src/fetch/src/mcp_server_fetch/__init__.py:96",
+          "src/fetch/src/mcp_server_fetch/transport.py:27"
+        ]
+      }
+    },
+    {
+      "id": "modelcontextprotocol/servers#filesystem",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/filesystem",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/filesystem/index.ts:21",
+          "src/filesystem/index.ts:22"
+        ],
+        "streamable-http": [
+          "src/filesystem/http.ts:21",
+          "src/filesystem/http.ts:80"
+        ]
+      }
+    },
+    {
+      "id": "modelcontextprotocol/servers#git",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/git",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/git/src/mcp_server_git/__init__.py:26",
+          "src/git/src/mcp_server_git/server.py:1743"
+        ],
+        "streamable-http": [
+          "src/git/src/mcp_server_git/__init__.py:44",
+          "src/git/src/mcp_server_git/transport.py:27"
+        ]
+      }
+    },
+    {
+      "id": "modelcontextprotocol/servers#memory",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/memory",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/memory/index.ts:14",
+          "src/memory/index.ts:16"
+        ],
+        "streamable-http": [
+          "src/memory/http.ts:23",
+          "src/memory/http.ts:84"
+        ]
+      }
+    },
+    {
+      "id": "modelcontextprotocol/servers#sequentialthinking",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/sequentialthinking",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/sequentialthinking/index.ts:16",
+          "src/sequentialthinking/index.ts:18"
+        ],
+        "streamable-http": [
+          "src/sequentialthinking/http.ts:20",
+          "src/sequentialthinking/http.ts:83"
+        ]
+      }
+    },
+    {
+      "id": "modelcontextprotocol/servers#time",
+      "repo": "modelcontextprotocol/servers",
+      "subpath": "src/time",
+      "stars": 92931,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "reference_server": true,
+      "transport_evidence": {
+        "stdio": [
+          "src/time/src/mcp_server_time/__init__.py:17",
+          "src/time/src/mcp_server_time/server.py:482"
+        ],
+        "streamable-http": [
+          "src/time/src/mcp_server_time/__init__.py:23",
+          "src/time/src/mcp_server_time/transport.py:27"
+        ]
+      }
+    },
+    {
+      "id": "upstash/context7",
+      "repo": "upstash/context7",
+      "subpath": null,
+      "stars": 66501,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "c2b859dde4cb3b207dd6bfda261bddc07e279226",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "packages/cli/src/commands/setup.ts:84",
+          "packages/cli/src/commands/setup.ts:429"
+        ],
+        "streamable-http": [
+          "packages/admin-mcp/api/server-card.ts:15",
+          "packages/admin-mcp/src/http.ts:6"
+        ]
+      }
+    },
+    {
+      "id": "ChromeDevTools/chrome-devtools-mcp",
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "subpath": null,
+      "stars": 63789,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "57eb74e3c917bbd9965a556230a962f35d92e49a",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/bin/chrome-devtools-mcp-main.ts:15",
+          "src/bin/chrome-devtools-mcp-main.ts:84"
+        ]
+      }
+    },
+    {
+      "id": "microsoft/playwright-mcp",
+      "repo": "microsoft/playwright-mcp",
+      "subpath": null,
+      "stars": 41122,
+      "language": "TypeScript",
+      "transport": "unknown",
+      "default_branch": "main",
+      "commit_sha": "5b6f4fc2ab044b3029b0910bb187e1b2f34241d7",
+      "reference_server": false,
+      "transport_evidence": {}
+    },
+    {
+      "id": "ahujasid/mcp-for-blender",
+      "repo": "ahujasid/mcp-for-blender",
+      "subpath": null,
+      "stars": 39413,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "4cae3ff6fd797c89a04a954a27f837d7dbcebc78",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/blender_mcp/server.py:3058",
+          "src/blender_mcp/setup_cli.py:330"
+        ]
+      }
+    },
+    {
+      "id": "github/github-mcp-server",
+      "repo": "github/github-mcp-server",
+      "subpath": null,
+      "stars": 35315,
+      "language": "Go",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "c3201da4a4d9f16e7fb7a2adaa8a9210a24de857",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "cmd/github-mcp-server/main.go:39",
+          "script/print-mcp-diff-configs/main.go:72"
+        ],
+        "streamable-http": [
+          "pkg/http/handler.go:258",
+          "pkg/http/servercard/card.go:142"
+        ]
+      }
+    },
+    {
+      "id": "oraios/serena",
+      "repo": "oraios/serena",
+      "subpath": null,
+      "stars": 32293,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "15c49a362957deeb31adacabe482ec1e32b1667c",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/serena/cli.py:370",
+          "src/serena/cli.py:371"
+        ],
+        "streamable-http": [
+          "src/serena/cli.py:370",
+          "src/serena/cli.py:437"
+        ]
+      }
+    },
+    {
+      "id": "czlonkowski/n8n-mcp",
+      "repo": "czlonkowski/n8n-mcp",
+      "subpath": null,
+      "stars": 23409,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "e3e70ba11af4621674179a659451806da9801739",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/database/database-adapter.ts:51",
+          "src/database/database-adapter.ts:55"
+        ],
+        "sse": [
+          "src/http-server-single-session.ts:10",
+          "src/http-server-single-session.ts:157"
+        ],
+        "streamable-http": [
+          "src/http-server-single-session.ts:9",
+          "src/http-server-single-session.ts:157"
+        ]
+      }
+    },
+    {
+      "id": "apify/apify-mcp-server",
+      "repo": "apify/apify-mcp-server",
+      "subpath": null,
+      "stars": 21106,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "20b6b3db361c83a22f6c5c226ba2b828e3a64fae",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/stdio.ts:12",
+          "src/stdio.ts:151"
+        ],
+        "streamable-http": [
+          "src/dev_server.ts:23",
+          "src/dev_server.ts:27"
+        ]
+      }
+    },
+    {
+      "id": "xpzouying/xiaohongshu-mcp",
+      "repo": "xpzouying/xiaohongshu-mcp",
+      "subpath": null,
+      "stars": 17750,
+      "language": "Go",
+      "transport": "streamable-http",
+      "default_branch": "main",
+      "commit_sha": "9aa836622fd496c74d2fe04c38c0a8be082e59f5",
+      "reference_server": false,
+      "transport_evidence": {
+        "streamable-http": [
+          "routes.go:27"
+        ]
+      }
+    },
+    {
+      "id": "googleapis/mcp-toolbox",
+      "repo": "googleapis/mcp-toolbox",
+      "subpath": null,
+      "stars": 17269,
+      "language": "Go",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "1aef270b459ef1d5a3e7c102e7361a78d4d4f8f1",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "cmd/root.go:490",
+          "cmd/internal/flags.go:71"
+        ],
+        "sse": [
+          "internal/server/mcp.go:373",
+          "internal/server/mcp.go:379"
+        ]
+      }
+    },
+    {
+      "id": "GLips/Figma-Context-MCP",
+      "repo": "GLips/Figma-Context-MCP",
+      "subpath": null,
+      "stars": 16450,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "c083d65c7e002923e7cb98f4e3bdafb105e90f6d",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/server.ts:12",
+          "src/server.ts:68"
+        ],
+        "sse": [
+          "src/server.ts:175"
+        ],
+        "streamable-http": [
+          "src/server.ts:2",
+          "src/server.ts:19"
+        ]
+      }
+    },
+    {
+      "id": "0x4m4/hexstrike-ai",
+      "repo": "0x4m4/hexstrike-ai",
+      "subpath": null,
+      "stars": 14515,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "master",
+      "commit_sha": "d689933ff579d839c676c82b231f8e98326c5f04",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "hexstrike_mcp.py:5462"
+        ]
+      }
+    },
+    {
+      "id": "mrexodia/ida-pro-mcp",
+      "repo": "mrexodia/ida-pro-mcp",
+      "subpath": null,
+      "stars": 13763,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "127f4da7aaad8a5eceee98b28a82f7387d22cb4f",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/ida_pro_mcp/installer.py:137",
+          "src/ida_pro_mcp/installer.py:138"
+        ],
+        "sse": [
+          "src/ida_pro_mcp/installer.py:134",
+          "src/ida_pro_mcp/installer.py:164"
+        ],
+        "streamable-http": [
+          "src/ida_pro_mcp/installer.py:161",
+          "src/ida_pro_mcp/installer.py:557"
+        ]
+      }
+    },
+    {
+      "id": "hangwin/mcp-chrome",
+      "repo": "hangwin/mcp-chrome",
+      "subpath": null,
+      "stars": 12595,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "f48e71751e00bc09725c7e173423cff4f2ccd12a",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "app/native-server/src/mcp/mcp-server-stdio.ts:13",
+          "app/native-server/src/mcp/mcp-server-stdio.ts:118"
+        ],
+        "sse": [
+          "app/native-server/src/server/index.ts:21",
+          "app/native-server/src/server/index.ts:49"
+        ],
+        "streamable-http": [
+          "app/native-server/src/server/index.ts:22",
+          "app/native-server/src/server/index.ts:49"
+        ]
+      }
+    },
+    {
+      "id": "BeehiveInnovations/pal-mcp-server",
+      "repo": "BeehiveInnovations/pal-mcp-server",
+      "subpath": null,
+      "stars": 11918,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "7afc7c1cc96e23992c8f105f960132c657883bb1",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "server.py:1500"
+        ]
+      }
+    },
+    {
+      "id": "mobile-next/mobile-mcp",
+      "repo": "mobile-next/mobile-mcp",
+      "subpath": null,
+      "stars": 11386,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "2e10ec1450e59330a9c3ecdf3f27f261feac267d",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:5",
+          "src/index.ts:98"
+        ],
+        "sse": [
+          "src/index.ts:25"
+        ],
+        "streamable-http": [
+          "src/index.ts:4",
+          "src/index.ts:62"
+        ]
+      }
+    },
+    {
+      "id": "wonderwhy-er/DesktopCommanderMCP",
+      "repo": "wonderwhy-er/DesktopCommanderMCP",
+      "subpath": null,
+      "stars": 10623,
+      "language": "JavaScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "af0264257bf08a65aed9d750d0695c28744196ce",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/custom-stdio.ts:1",
+          "src/custom-stdio.ts:18"
+        ]
+      }
+    },
+    {
+      "id": "awslabs/mcp",
+      "repo": "awslabs/mcp",
+      "subpath": null,
+      "stars": 10033,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "471300e7dd37ce780ab4ef0a074ebb2ca4815299",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/server.py:280",
+          "src/amazon-kendra-index-mcp-server/awslabs/amazon_kendra_index_mcp_server/server.py:169"
+        ],
+        "sse": [
+          "src/aws-healthomics-mcp-server/awslabs/aws_healthomics_mcp_server/middleware.py:18",
+          "src/aws-healthomics-mcp-server/awslabs/aws_healthomics_mcp_server/middleware.py:101"
+        ],
+        "streamable-http": [
+          "src/aws-api-mcp-server/awslabs/aws_api_mcp_server/server.py:82",
+          "src/aws-api-mcp-server/awslabs/aws_api_mcp_server/core/common/config.py:90"
+        ]
+      }
+    },
+    {
+      "id": "qybaihe/bla",
+      "repo": "qybaihe/bla",
+      "subpath": null,
+      "stars": 8917,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "6c7dfba82d854075fb4c21d0f8e0538ec6b356e4",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/setup/clients.ts:1232",
+          "src/setup/clients.ts:1237"
+        ]
+      }
+    },
+    {
+      "id": "idosal/git-mcp",
+      "repo": "idosal/git-mcp",
+      "subpath": null,
+      "stars": 8565,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "c487a29895dcfcb5b672247e646426a56e2051c1",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "app/chat/lib/context/mcp-context.tsx:23",
+          "app/chat/lib/context/mcp-context.tsx:34"
+        ],
+        "sse": [
+          "app/chat/lib/context/mcp-context.tsx:80",
+          "app/components/content.tsx:24"
+        ],
+        "streamable-http": [
+          "src/index.ts:1",
+          "src/index.ts:58"
+        ]
+      }
+    },
+    {
+      "id": "homeassistant-ai/ha-mcp",
+      "repo": "homeassistant-ai/ha-mcp",
+      "subpath": null,
+      "stars": 8458,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "22326b013236ffed5335c443d7ad38c67dae2449",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/ha_mcp/hacs_auto_refresh.py:315",
+          "src/ha_mcp/log_filters.py:103"
+        ],
+        "sse": [
+          "src/ha_mcp/_vendor/fastmcp/settings.py:201",
+          "src/ha_mcp/_vendor/fastmcp/cli/client.py:104"
+        ],
+        "streamable-http": [
+          "homeassistant-addon/start.py:564",
+          "src/ha_mcp/http_transport.py:118"
+        ]
+      }
+    },
+    {
+      "id": "firecrawl/firecrawl-mcp-server",
+      "repo": "firecrawl/firecrawl-mcp-server",
+      "subpath": null,
+      "stars": 8074,
+      "language": "JavaScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "1ba7b424a147c0771cce997a87501d9abff286fb",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:56",
+          "src/index.ts:111"
+        ],
+        "sse": [
+          "src/mcp/runtime.ts:991",
+          "src/mcp/runtime.ts:1029"
+        ],
+        "streamable-http": [
+          "src/index.ts:102",
+          "src/index.ts:156"
+        ]
+      }
+    },
+    {
+      "id": "BrowserMCP/mcp",
+      "repo": "BrowserMCP/mcp",
+      "subpath": null,
+      "stars": 7497,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "a51ddc4ee2210b102468a52b114e6f00e5bd206e",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "packages/mcp/src/thin/server.ts:2",
+          "packages/mcp/src/thin/server.ts:119"
+        ]
+      }
+    },
+    {
+      "id": "AgentDeskAI/browser-tools-mcp",
+      "repo": "AgentDeskAI/browser-tools-mcp",
+      "subpath": null,
+      "stars": 7348,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "2b30d11677e73e09bfab72c479be83f2836da425",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "browser-tools-mcp/src/index.ts:2",
+          "browser-tools-mcp/src/index.ts:39"
+        ]
+      }
+    },
+    {
+      "id": "Coding-Solo/godot-mcp",
+      "repo": "Coding-Solo/godot-mcp",
+      "subpath": null,
+      "stars": 7110,
+      "language": "JavaScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "1209744fad78f3998f98c7394fd0f6ef50da5281",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:17",
+          "src/index.ts:2204"
+        ]
+      }
+    },
+    {
+      "id": "lharries/whatsapp-mcp",
+      "repo": "lharries/whatsapp-mcp",
+      "subpath": null,
+      "stars": 7069,
+      "language": "Go",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "7d6a06dcdce1f01dfb24f60e1030d5efba9f3b88",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "whatsapp-mcp-server/main.py:251"
+        ]
+      }
+    },
+    {
+      "id": "21st-dev/magic-mcp",
+      "repo": "21st-dev/magic-mcp",
+      "subpath": null,
+      "stars": 7067,
+      "language": "TypeScript",
+      "transport": "unknown",
+      "default_branch": "main",
+      "commit_sha": "4c9de1cef4d47d37a5a5a02880c93e4a8c3b0847",
+      "reference_server": false,
+      "transport_evidence": {}
+    },
+    {
+      "id": "jacob-bd/gemini-notebook-mcp-cli",
+      "repo": "jacob-bd/gemini-notebook-mcp-cli",
+      "subpath": null,
+      "stars": 6741,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "57a921fc769c101de023d9afddc6eb9fb0cced03",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/notebooklm_tools/mcp/server.py:173",
+          "src/notebooklm_tools/mcp/server.py:174"
+        ],
+        "sse": [
+          "src/notebooklm_tools/mcp/server.py:302"
+        ],
+        "streamable-http": [
+          "src/notebooklm_tools/mcp/server.py:293",
+          "src/notebooklm_tools/services/auth_http.py:42"
+        ]
+      }
+    },
+    {
+      "id": "getsentry/MobileBuildMCP",
+      "repo": "getsentry/MobileBuildMCP",
+      "subpath": null,
+      "stars": 6657,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "2998ac77ebbca59544e88a27f34bfb830db9d924",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/server/server.ts:16",
+          "src/server/server.ts:104"
+        ]
+      }
+    },
+    {
+      "id": "54yyyu/zotero-mcp",
+      "repo": "54yyyu/zotero-mcp",
+      "subpath": null,
+      "stars": 6449,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "9c67ea98631ccecb9090d048a8f91cbb1d6382b6",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/zotero_mcp/cli.py:1147",
+          "src/zotero_mcp/cli.py:1148"
+        ],
+        "sse": [
+          "src/zotero_mcp/cli.py:1745"
+        ],
+        "streamable-http": [
+          "src/zotero_mcp/cli.py:304",
+          "src/zotero_mcp/cli.py:1147"
+        ]
+      }
+    },
+    {
+      "id": "sooperset/mcp-atlassian",
+      "repo": "sooperset/mcp-atlassian",
+      "subpath": null,
+      "stars": 6219,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "e6a11a5ef4545895d3faced186ab15404ba8b349",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/mcp_atlassian/__init__.py:248",
+          "src/mcp_atlassian/__init__.py:249"
+        ],
+        "sse": [
+          "src/mcp_atlassian/__init__.py:696"
+        ],
+        "streamable-http": [
+          "src/mcp_atlassian/__init__.py:248",
+          "src/mcp_atlassian/__init__.py:478"
+        ]
+      }
+    },
+    {
+      "id": "jgraph/drawio-mcp",
+      "repo": "jgraph/drawio-mcp",
+      "subpath": null,
+      "stars": 5992,
+      "language": "JavaScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "8b465de2f3a619014401651c8821c9935633c661",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "bench/run.mjs:170",
+          "bench/run.mjs:174"
+        ],
+        "streamable-http": [
+          "mcp-app-server/src/index.js:4",
+          "mcp-app-server/src/index.js:415"
+        ]
+      }
+    },
+    {
+      "id": "excalidraw/excalidraw-mcp",
+      "repo": "excalidraw/excalidraw-mcp",
+      "subpath": null,
+      "stars": 5762,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "157aa23ceb1976008aadc89eb05e3444060f09d6",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/main.ts:9",
+          "src/main.ts:80"
+        ],
+        "streamable-http": [
+          "api/mcp.ts:1",
+          "api/mcp.ts:8"
+        ]
+      }
+    },
+    {
+      "id": "executeautomation/mcp-playwright",
+      "repo": "executeautomation/mcp-playwright",
+      "subpath": null,
+      "stars": 5686,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "2349c2891e7c499c8c07b7d78c7f3fb4c797a1da",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:4",
+          "src/index.ts:155"
+        ],
+        "sse": [
+          "src/http-server.ts:6",
+          "src/http-server.ts:14"
+        ]
+      }
+    },
+    {
+      "id": "atilaahmettaner/tradingmcp",
+      "repo": "atilaahmettaner/tradingmcp",
+      "subpath": null,
+      "stars": 5415,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "898ccd33fcefedd9df80b4bc111e35a81adc8938",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/tradingmcp/server.py:467",
+          "src/tradingmcp/server.py:468"
+        ],
+        "streamable-http": [
+          "src/tradingmcp/server.py:467",
+          "src/tradingmcp/server.py:488"
+        ]
+      }
+    },
+    {
+      "id": "exa-labs/exa-mcp-server",
+      "repo": "exa-labs/exa-mcp-server",
+      "subpath": null,
+      "stars": 5341,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "bbe98d3bafe9f6ed08e76d549e6947c34775296b",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/stdio.ts:2",
+          "src/stdio.ts:67"
+        ],
+        "streamable-http": [
+          "api/mcp.ts:2",
+          "api/mcp.ts:568"
+        ]
+      }
+    },
+    {
+      "id": "samuelgursky/davinci-resolve-mcp",
+      "repo": "samuelgursky/davinci-resolve-mcp",
+      "subpath": null,
+      "stars": 4815,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "e360b584d6c60a25826fa3dae9c4bfbbed2b3f63",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "resolve-advanced/server/index.mjs:32",
+          "resolve-advanced/server/index.mjs:174"
+        ],
+        "sse": [
+          "src/utils/mcp_transport.py:80",
+          "src/utils/mcp_transport.py:357"
+        ],
+        "streamable-http": [
+          "src/analysis_dashboard.py:15631",
+          "src/utils/mcp_transport.py:80"
+        ]
+      }
+    },
+    {
+      "id": "makenotion/notion-mcp-server",
+      "repo": "makenotion/notion-mcp-server",
+      "subpath": null,
+      "stars": 4750,
+      "language": "TypeScript",
+      "transport": "unknown",
+      "default_branch": "main",
+      "commit_sha": "a4c90f62901780cf5c3a6a98a78bcc69aa67a1f7",
+      "reference_server": false,
+      "transport_evidence": {}
+    },
+    {
+      "id": "MarkusPfundstein/mcp-obsidian",
+      "repo": "MarkusPfundstein/mcp-obsidian",
+      "subpath": null,
+      "stars": 4583,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "5ee0b84fa8319fd2fdf0db0ee1febb065e712a15",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/mcp_obsidian/server.py:90"
+        ]
+      }
+    },
+    {
+      "id": "cloudflare/mcp-server-cloudflare",
+      "repo": "cloudflare/mcp-server-cloudflare",
+      "subpath": null,
+      "stars": 4543,
+      "language": "TypeScript",
+      "transport": "streamable-http",
+      "default_branch": "main",
+      "commit_sha": "a21972e219289337731a066befb5c66886b9ce7b",
+      "reference_server": false,
+      "transport_evidence": {
+        "sse": [
+          "apps/demo-day/src/demo-day.app.ts:49",
+          "packages/mcp-common/src/transport-migration.ts:5"
+        ],
+        "streamable-http": [
+          "packages/mcp-common/src/server.ts:2",
+          "packages/mcp-common/src/server.ts:165"
+        ]
+      }
+    },
+    {
+      "id": "stickerdaniel/linkedin-mcp-server",
+      "repo": "stickerdaniel/linkedin-mcp-server",
+      "subpath": null,
+      "stars": 4504,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "10327c22a399535e566183461df804ba6a4a1090",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "linkedin_mcp_server/cli_main.py:70",
+          "linkedin_mcp_server/cli_main.py:77"
+        ],
+        "streamable-http": [
+          "linkedin_mcp_server/bootstrap.py:4207",
+          "linkedin_mcp_server/cli_main.py:70"
+        ]
+      }
+    },
+    {
+      "id": "antvis/mcp-server-chart",
+      "repo": "antvis/mcp-server-chart",
+      "subpath": null,
+      "stars": 4444,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "e2a8fb7c185e17c75c067817ff1a2acfddf49aa1",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:16",
+          "src/index.ts:46"
+        ],
+        "sse": [
+          "src/index.ts:50",
+          "src/index.ts:64"
+        ],
+        "streamable-http": [
+          "src/services/streamable.ts:2",
+          "src/services/streamable.ts:24"
+        ]
+      }
+    },
+    {
+      "id": "haris-musa/excel-mcp-server",
+      "repo": "haris-musa/excel-mcp-server",
+      "subpath": null,
+      "stars": 4428,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "543b74e9256bb1b32aa06ee6c621828354c9c65e",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/excel_mcp/cli.py:32",
+          "src/excel_mcp/cli.py:39"
+        ],
+        "streamable-http": [
+          "src/excel_mcp/cli.py:70",
+          "src/excel_mcp/cli.py:180"
+        ]
+      }
+    },
+    {
+      "id": "Pimzino/spec-workflow-mcp",
+      "repo": "Pimzino/spec-workflow-mcp",
+      "subpath": null,
+      "stars": 4303,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "d38e82eaa8a6a2f5480285fa1feb8cf8378c86e0",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/server.ts:2",
+          "src/server.ts:105"
+        ]
+      }
+    },
+    {
+      "id": "bytebase/dbhub",
+      "repo": "bytebase/dbhub",
+      "subpath": null,
+      "stars": 4151,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "8cfb70a9da6bb90eaa94146c789faa1e0e486ea9",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/server.ts:2",
+          "src/server.ts:389"
+        ],
+        "streamable-http": [
+          "src/server.ts:1",
+          "src/server.ts:308"
+        ]
+      }
+    },
+    {
+      "id": "googleanalytics/google-analytics-mcp",
+      "repo": "googleanalytics/google-analytics-mcp",
+      "subpath": null,
+      "stars": 3990,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "7354e4898be71300604621ac61fbf70cc02ab8a8",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "analytics_mcp/server.py:107",
+          "analytics_mcp/server.py:108"
+        ],
+        "streamable-http": [
+          "analytics_mcp/server.py:267"
+        ]
+      }
+    },
+    {
+      "id": "mixelpixx/KiCAD-MCP-Server",
+      "repo": "mixelpixx/KiCAD-MCP-Server",
+      "subpath": null,
+      "stars": 3967,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "379f8f014968d97fd1eff5a7316a958d611704e6",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/kicad-server.ts:3",
+          "src/kicad-server.ts:341"
+        ]
+      }
+    },
+    {
+      "id": "grafana/mcp-grafana",
+      "repo": "grafana/mcp-grafana",
+      "subpath": null,
+      "stars": 3789,
+      "language": "Go",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "7aeeade7f6265fb6ab19f59f218d3324f0f2fff4",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "cmd/mcp-grafana/main.go:1214",
+          "cmd/mcp-grafana/main.go:1447"
+        ],
+        "sse": [
+          "cmd/mcp-grafana/main.go:1297",
+          "cmd/mcp-grafana/main.go:1574"
+        ],
+        "streamable-http": [
+          "cmd/mcp-grafana/main.go:810",
+          "cmd/mcp-grafana/main.go:892"
+        ]
+      }
+    },
+    {
+      "id": "neka-nat/freecad-mcp",
+      "repo": "neka-nat/freecad-mcp",
+      "subpath": null,
+      "stars": 3755,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "987dfb4b929535db18e69bd5b714b905e94e9af4",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/freecad_mcp/server.py:1112",
+          "src/freecad_mcp/server.py:1113"
+        ],
+        "streamable-http": [
+          "src/freecad_mcp/http_transport.py:26",
+          "src/freecad_mcp/http_transport.py:160"
+        ]
+      }
+    },
+    {
+      "id": "Minidoracat/mcp-feedback-enhanced",
+      "repo": "Minidoracat/mcp-feedback-enhanced",
+      "subpath": null,
+      "stars": 3744,
+      "language": "JavaScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "d8628bfb6670dfbc67daea9e74b896c8c0e10f74",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/mcp_feedback_enhanced/server.py:782",
+          "src/mcp_feedback_enhanced/server.py:786"
+        ]
+      }
+    },
+    {
+      "id": "taylorwilsdon/google_workspace_mcp",
+      "repo": "taylorwilsdon/google_workspace_mcp",
+      "subpath": null,
+      "stars": 3670,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "bbf44812a8d7ac82d56ca8bf12b878fe75669859",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "main.py:199",
+          "main.py:609"
+        ],
+        "streamable-http": [
+          "fastmcp_server.py:156",
+          "main.py:221"
+        ]
+      }
+    },
+    {
+      "id": "southleft/figma-console-mcp",
+      "repo": "southleft/figma-console-mcp",
+      "subpath": null,
+      "stars": 3611,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "5a5d1d389a76117b9ff95e3e68b671a595897a96",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/local.ts:17",
+          "src/local.ts:3797"
+        ],
+        "sse": [
+          "src/index.ts:109",
+          "src/index.ts:128"
+        ],
+        "streamable-http": [
+          "src/index.ts:12",
+          "src/index.ts:17"
+        ]
+      }
+    },
+    {
+      "id": "ahujasid/ableton-mcp",
+      "repo": "ahujasid/ableton-mcp",
+      "subpath": null,
+      "stars": 3585,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "b13266a772236970ee9b8b7610cbaae58e11863f",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "MCP_Server/server.py:1743"
+        ]
+      }
+    },
+    {
+      "id": "crystaldba/postgres-mcp",
+      "repo": "crystaldba/postgres-mcp",
+      "subpath": null,
+      "stars": 3546,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "03c9b31684c178dff0a4139811626411083cebf6",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/postgres_mcp/server.py:577",
+          "src/postgres_mcp/server.py:578"
+        ],
+        "sse": [
+          "src/postgres_mcp/server.py:685"
+        ],
+        "streamable-http": [
+          "src/postgres_mcp/server.py:577",
+          "src/postgres_mcp/server.py:686"
+        ]
+      }
+    },
+    {
+      "id": "vibheksoni/stealth-browser-mcp",
+      "repo": "vibheksoni/stealth-browser-mcp",
+      "subpath": null,
+      "stars": 3442,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "d07f7b62ea33df5c2da333b00525f919e6b583ee",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/stealth_browser_mcp/server.py:3021",
+          "src/stealth_browser_mcp/server.py:3133"
+        ],
+        "streamable-http": [
+          "src/stealth_browser_mcp/server.py:3130"
+        ]
+      }
+    },
+    {
+      "id": "blazickjp/arxiv-mcp-server",
+      "repo": "blazickjp/arxiv-mcp-server",
+      "subpath": null,
+      "stars": 3344,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "1ee85601ebd3f3889254cc82489e0ea1a74bf30a",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/arxiv_mcp_server/config.py:128",
+          "src/arxiv_mcp_server/server.py:233"
+        ]
+      }
+    },
+    {
+      "id": "openags/paper-search-mcp",
+      "repo": "openags/paper-search-mcp",
+      "subpath": null,
+      "stars": 3328,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "cab1b5cc276a0cd004a0044003926a6440088049",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "paper_search_mcp/server.py:2045",
+          "paper_search_mcp/server.py:2046"
+        ],
+        "sse": [
+          "paper_search_mcp/http_auth.py:253",
+          "paper_search_mcp/server.py:2096"
+        ],
+        "streamable-http": [
+          "paper_search_mcp/http_auth.py:239",
+          "paper_search_mcp/http_auth.py:253"
+        ]
+      }
+    },
+    {
+      "id": "zhizhuodemao/js-reverse-mcp",
+      "repo": "zhizhuodemao/js-reverse-mcp",
+      "subpath": null,
+      "stars": 3145,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "0076c14f369a5210aeaec4ab3b2080672b389a49",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/main.ts:26",
+          "src/main.ts:245"
+        ]
+      }
+    },
+    {
+      "id": "Jpisnice/shadcn-ui-mcp-server",
+      "repo": "Jpisnice/shadcn-ui-mcp-server",
+      "subpath": null,
+      "stars": 3127,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "30efb8a0bf8d968e4c6635e4491c20da96e49d20",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/server/index.ts:15",
+          "src/server/transport.ts:1"
+        ],
+        "streamable-http": [
+          "src/server/http.ts:4",
+          "src/server/http.ts:86"
+        ]
+      }
+    },
+    {
+      "id": "supabase/mcp",
+      "repo": "supabase/mcp",
+      "subpath": null,
+      "stars": 3060,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "29fbd19d55595aa8f0d662f4437fa87c46a7ad47",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "packages/mcp-server-postgrest/src/stdio.ts:3",
+          "packages/mcp-server-postgrest/src/stdio.ts:40"
+        ],
+        "streamable-http": [
+          "packages/mcp-server-supabase/src/transports/http.ts:1",
+          "packages/mcp-server-supabase/src/transports/http.ts:11"
+        ]
+      }
+    },
+    {
+      "id": "chrisryugj/korean-law-mcp",
+      "repo": "chrisryugj/korean-law-mcp",
+      "subpath": null,
+      "stars": 3013,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "a4e3b360f9503e44f66d53379f7c58c7d4a99b46",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:9",
+          "src/index.ts:54"
+        ],
+        "streamable-http": [
+          "src/server/http-server.ts:13",
+          "src/server/http-server.ts:347"
+        ]
+      }
+    },
+    {
+      "id": "zcaceres/markdownify-mcp",
+      "repo": "zcaceres/markdownify-mcp",
+      "subpath": null,
+      "stars": 3011,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "3e4f4d0520b217985a1b4059a058612f832f4998",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "cli/commands/standalone-cli.ts:70",
+          "cli/commands/standalone-cli.ts:110"
+        ],
+        "streamable-http": [
+          "src/http.ts:3",
+          "src/http.ts:81"
+        ]
+      }
+    },
+    {
+      "id": "jgravelle/jcodemunch-mcp",
+      "repo": "jgravelle/jcodemunch-mcp",
+      "subpath": null,
+      "stars": 2905,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "8eb9a74286700ee964f069aa0f332f8ee0c265fe",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/jcodemunch_mcp/config.py:494",
+          "src/jcodemunch_mcp/runtime_identity.py:53"
+        ],
+        "sse": [
+          "src/jcodemunch_mcp/server.py:8907",
+          "src/jcodemunch_mcp/server.py:8909"
+        ],
+        "streamable-http": [
+          "src/jcodemunch_mcp/server.py:8990",
+          "src/jcodemunch_mcp/server.py:8994"
+        ]
+      }
+    },
+    {
+      "id": "brightdata/brightdata-mcp",
+      "repo": "brightdata/brightdata-mcp",
+      "subpath": null,
+      "stars": 2807,
+      "language": "JavaScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "16eceb73846b18a63873c20bffc440c741ec9c39",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "server.js:4",
+          "server.js:691"
+        ]
+      }
+    },
+    {
+      "id": "yctimlin/mcp_excalidraw",
+      "repo": "yctimlin/mcp_excalidraw",
+      "subpath": null,
+      "stars": 2757,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "4104b33b0c8b97d7a30fafa88b378fe47616969b",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:7",
+          "src/index.ts:8"
+        ]
+      }
+    },
+    {
+      "id": "dsphper/lanhu-mcp",
+      "repo": "dsphper/lanhu-mcp",
+      "subpath": null,
+      "stars": 2650,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "216414e6e9e7111e3c47a39950cc00f3f53db4ba",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "lanhu_mcp_server.py:9017",
+          "lanhu_mcp_server.py:9023"
+        ],
+        "streamable-http": [
+          "lanhu_mcp_server.py:9048"
+        ]
+      }
+    },
+    {
+      "id": "Joooook/12306-mcp",
+      "repo": "Joooook/12306-mcp",
+      "subpath": null,
+      "stars": 2569,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "1b9084074a68633154b8d8d62e85992136c5dd6d",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:16",
+          "src/index.ts:1826"
+        ],
+        "sse": [
+          "src/index.ts:17",
+          "src/index.ts:1654"
+        ],
+        "streamable-http": [
+          "src/index.ts:9",
+          "src/index.ts:1713"
+        ]
+      }
+    },
+    {
+      "id": "tavily-ai/tavily-mcp",
+      "repo": "tavily-ai/tavily-mcp",
+      "subpath": null,
+      "stars": 2530,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "a65282ee41f1101f8a2b1a3d7548e151326c7106",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:4",
+          "src/index.ts:707"
+        ]
+      }
+    },
+    {
+      "id": "6551Team/opennews-mcp",
+      "repo": "6551Team/opennews-mcp",
+      "subpath": null,
+      "stars": 2451,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "e329f36187e4a51a0878823e4fdd4d8f42134e80",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/opennews_mcp/server.py:20"
+        ]
+      }
+    },
+    {
+      "id": "AminForou/mcp-gsc",
+      "repo": "AminForou/mcp-gsc",
+      "subpath": null,
+      "stars": 2423,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "c14acf58e8e6cf7b825995ede92f95533864e50c",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "gsc_server.py:2930",
+          "gsc_server.py:2937"
+        ],
+        "sse": [
+          "gsc_server.py:2960"
+        ]
+      }
+    },
+    {
+      "id": "financial-datasets/mcp-server",
+      "repo": "financial-datasets/mcp-server",
+      "subpath": null,
+      "stars": 2340,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "08e7a3dbb949d3d99bbd6d6f3a22e5f02973ec58",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "server.py:373"
+        ]
+      }
+    },
+    {
+      "id": "jamubc/gemini-mcp-tool",
+      "repo": "jamubc/gemini-mcp-tool",
+      "subpath": null,
+      "stars": 2335,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "588e73dfff07c29f5eeec988e886b46cc8cd6330",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:4",
+          "src/index.ts:255"
+        ]
+      }
+    },
+    {
+      "id": "containers/kubernetes-mcp-server",
+      "repo": "containers/kubernetes-mcp-server",
+      "subpath": null,
+      "stars": 2328,
+      "language": "Go",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "5a082f619c1a5a5beb60ee90cadd721ec2bb5185",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "pkg/kubernetes-mcp-server/cmd/root.go:302",
+          "pkg/mcp/mcp.go:678"
+        ],
+        "streamable-http": [
+          "pkg/mcp/mcp.go:682",
+          "pkg/mcp/mcp.go:683"
+        ]
+      }
+    },
+    {
+      "id": "ffroliva/gflow-cli",
+      "repo": "ffroliva/gflow-cli",
+      "subpath": null,
+      "stars": 2324,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "develop",
+      "commit_sha": "18d31daa3e833d06f62da235c986c7d23006abc5",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/gflow_cli/mcp/server.py:506",
+          "src/gflow_cli/mcp/server.py:515"
+        ],
+        "sse": [
+          "src/gflow_cli/mcp/server.py:420",
+          "src/gflow_cli/mcp/server.py:590"
+        ],
+        "streamable-http": [
+          "src/gflow_cli/mcp/server.py:400",
+          "src/gflow_cli/mcp/server.py:418"
+        ]
+      }
+    },
+    {
+      "id": "coleam00/mcp-crawl4ai-rag",
+      "repo": "coleam00/mcp-crawl4ai-rag",
+      "subpath": null,
+      "stars": 2271,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "a1c16f675fe0ab1b0026f4ea1103cb205080792e",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/crawl4ai_mcp.py:1851"
+        ],
+        "sse": [
+          "src/crawl4ai_mcp.py:1848"
+        ]
+      }
+    },
+    {
+      "id": "chigwell/telegram-mcp",
+      "repo": "chigwell/telegram-mcp",
+      "subpath": null,
+      "stars": 2252,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "36a598f5abd11036e186bf04ba63a2981d9874d1",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "telegram_mcp/event_protocol.py:34",
+          "telegram_mcp/runner.py:345"
+        ],
+        "sse": [
+          "telegram_mcp/runner.py:342",
+          "telegram_mcp/transport/http.py:267"
+        ],
+        "streamable-http": [
+          "telegram_mcp/runner.py:340",
+          "telegram_mcp/server.py:15"
+        ]
+      }
+    },
+    {
+      "id": "joshuayoes/ios-simulator-mcp",
+      "repo": "joshuayoes/ios-simulator-mcp",
+      "subpath": null,
+      "stars": 2247,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "3a7d1546c1efa0228e1f4417dbfb610779b42002",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:3",
+          "src/index.ts:2086"
+        ]
+      }
+    },
+    {
+      "id": "benborla/mcp-server-mysql",
+      "repo": "benborla/mcp-server-mysql",
+      "subpath": null,
+      "stars": 2244,
+      "language": "JavaScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "b9c714e182422b9f18437242b80cf003adf1c7ea",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "index.ts:4",
+          "index.ts:562"
+        ],
+        "streamable-http": [
+          "index.ts:5",
+          "index.ts:495"
+        ]
+      }
+    },
+    {
+      "id": "Get-Concord-AI/concord-mcp",
+      "repo": "Get-Concord-AI/concord-mcp",
+      "subpath": null,
+      "stars": 2229,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "c2bc8e3c5874fc57a546f374a338eba109119445",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:2",
+          "src/index.ts:48"
+        ]
+      }
+    },
+    {
+      "id": "doobidoo/mcp-memory-service",
+      "repo": "doobidoo/mcp-memory-service",
+      "subpath": null,
+      "stars": 2214,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "6a4517c2f64f014078aa23dd2f08a0a2257d5f94",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "[client]-hooks/install_hooks.py:427",
+          "[client]-hooks/install_hooks.py:509"
+        ],
+        "sse": [
+          "src/mcp_memory_service/utils/startup_orchestrator.py:338",
+          "src/mcp_memory_service/utils/startup_orchestrator.py:537"
+        ],
+        "streamable-http": [
+          "src/mcp_memory_service/mcp_server.py:1064"
+        ]
+      }
+    },
+    {
+      "id": "vmoranv/jshookmcp",
+      "repo": "vmoranv/jshookmcp",
+      "subpath": null,
+      "stars": 2169,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "a6076244fe47dde5451e412b300601458b666e37",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:102",
+          "src/index.ts:104"
+        ],
+        "streamable-http": [
+          "src/server/MCPServer.transport.ts:365",
+          "src/server/MCPServer.transport.ts:379"
+        ]
+      }
+    },
+    {
+      "id": "zereight/gitlab-mcp",
+      "repo": "zereight/gitlab-mcp",
+      "subpath": null,
+      "stars": 2160,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "3c4fe13f930b592a138a6ad3c9e6c40a4766ace0",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "mcp-server/src/index.ts:4",
+          "mcp-server/src/index.ts:25"
+        ],
+        "sse": [
+          "server/remote-http-stack.ts:33",
+          "server/remote-http-stack.ts:58"
+        ],
+        "streamable-http": [
+          "cli-boolean-flags.ts:11",
+          "config-validate.ts:185"
+        ]
+      }
+    },
+    {
+      "id": "cjo4m06/mcp-shrimp-task-manager",
+      "repo": "cjo4m06/mcp-shrimp-task-manager",
+      "subpath": null,
+      "stars": 2157,
+      "language": "JavaScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "8a3be6bced310c7b660e5cfc3f42e4e5e45f2f61",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:4",
+          "src/index.ts:372"
+        ]
+      }
+    },
+    {
+      "id": "microsoft/azure-devops-mcp",
+      "repo": "microsoft/azure-devops-mcp",
+      "subpath": null,
+      "stars": 2116,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "45f8995bf34fd41fa67cb128ba0ebf4d37d6732d",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/index.ts:7",
+          "src/index.ts:122"
+        ]
+      }
+    },
+    {
+      "id": "MicrosoftDocs/mcp",
+      "repo": "MicrosoftDocs/mcp",
+      "subpath": null,
+      "stars": 2049,
+      "language": "TypeScript",
+      "transport": "unknown",
+      "default_branch": "main",
+      "commit_sha": "f0a9478a954c9b3a7c6525a5183466902ca60731",
+      "reference_server": false,
+      "transport_evidence": {}
+    },
+    {
+      "id": "forloopcodes/contextplus",
+      "repo": "forloopcodes/contextplus",
+      "subpath": null,
+      "stars": 1988,
+      "language": "TypeScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "1b59b37f313047bd99d95e50ad8e5f0e2e38467f",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "landing/src/components/IdeSetup.tsx:50",
+          "src/index.ts:6"
+        ]
+      }
+    },
+    {
+      "id": "matlab/matlab-mcp-server",
+      "repo": "matlab/matlab-mcp-server",
+      "subpath": null,
+      "stars": 1976,
+      "language": "Go",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "2332b64f870c02f5a50827fcad393567c93d6a6f",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "internal/adaptors/mcp/server/server.go:52"
+        ]
+      }
+    },
+    {
+      "id": "arabold/docs-mcp-server",
+      "repo": "arabold/docs-mcp-server",
+      "subpath": null,
+      "stars": 1971,
+      "language": "TypeScript",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "4d11c42ce33df52a6fced786be9f612e862a850d",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/app/AppServerConfig.ts:35",
+          "src/cli/services.ts:1"
+        ],
+        "sse": [
+          "src/services/mcpService.ts:30",
+          "src/services/mcpService.ts:51"
+        ],
+        "streamable-http": [
+          "src/services/mcpService.ts:26",
+          "src/services/mcpService.ts:166"
+        ]
+      }
+    },
+    {
+      "id": "googlecolab/colab-mcp",
+      "repo": "googlecolab/colab-mcp",
+      "subpath": null,
+      "stars": 1948,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "b9ab3899e0f1fa493390b1fd6d54aa2e464ecdf1",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/colab_mcp/__init__.py:79"
+        ]
+      }
+    },
+    {
+      "id": "korotovsky/slack-mcp-server",
+      "repo": "korotovsky/slack-mcp-server",
+      "subpath": null,
+      "stars": 1931,
+      "language": "Go",
+      "transport": "both",
+      "default_branch": "master",
+      "commit_sha": "b88c0de3f706f4f07337c9eda7133c736d1c9524",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "cmd/slack-mcp-server/main.go:27",
+          "cmd/slack-mcp-server/main.go:28"
+        ],
+        "sse": [
+          "cmd/slack-mcp-server/main.go:117",
+          "pkg/server/server.go:650"
+        ],
+        "streamable-http": [
+          "pkg/server/server.go:668"
+        ]
+      }
+    },
+    {
+      "id": "Mcp-Brasil/mcp-brasil",
+      "repo": "Mcp-Brasil/mcp-brasil",
+      "subpath": null,
+      "stars": 1901,
+      "language": "Python",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "2efb258370b125bbf190884283ae10f209b9d335",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/mcp_brasil/server.py:324"
+        ]
+      }
+    },
+    {
+      "id": "timescale/pg-aiguide",
+      "repo": "timescale/pg-aiguide",
+      "subpath": null,
+      "stars": 1897,
+      "language": "Python",
+      "transport": "both",
+      "default_branch": "main",
+      "commit_sha": "973ba41773a676669857252c3d84e650e66fcf4b",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "generate-server.json.ts:85",
+          "generate-server.json.ts:93"
+        ],
+        "streamable-http": [
+          "generate-server.json.ts:75"
+        ]
+      }
+    },
+    {
+      "id": "jau123/MeiGen-AI-Design-MCP",
+      "repo": "jau123/MeiGen-AI-Design-MCP",
+      "subpath": null,
+      "stars": 1822,
+      "language": "JavaScript",
+      "transport": "stdio",
+      "default_branch": "main",
+      "commit_sha": "d748702544dcb85a533284bc59dfbcc202564ec6",
+      "reference_server": false,
+      "transport_evidence": {
+        "stdio": [
+          "src/oauth-bridge.ts:3",
+          "src/oauth-bridge.ts:8"
+        ]
+      }
+    }
+  ],
+  "excluded": [
+    {
+      "repo": "morluto/rea",
+      "stars": 501380,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "affaan-m/ECC",
+      "stars": 323773,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "n8n-io/n8n",
+      "stars": 214323,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Significant-Gravitas/AutoGPT",
+      "stars": 188536,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "langgenius/dify",
+      "stars": 163154,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "farion1231/cc-switch",
+      "stars": 161818,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Graphify-Labs/graphify",
+      "stars": 161620,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "open-webui/open-webui",
+      "stars": 161224,
+      "reason": "rule: language Svelte not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Snailclimb/JavaGuide",
+      "stars": 159900,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "browser-use/browser-use",
+      "stars": 123664,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "paperclipai/paperclip",
+      "stars": 122322,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Panniantong/Agent-Reach",
+      "stars": 121198,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "stars": 110029,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "D4Vinci/Scrapling",
+      "stars": 109632,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "heygen-com/hyperframes",
+      "stars": 107959,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "ruvnet/RuView",
+      "stars": 107541,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "punkpeye/awesome-mcp-servers",
+      "stars": 99249,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "koala73/worldmonitor",
+      "stars": 95144,
+      "reason": "curated: application: intelligence dashboard; MCP server is a secondary surface"
+    },
+    {
+      "repo": "cheaper-inference/OmniRoute",
+      "stars": 94407,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "unclecode/crawl4ai",
+      "stars": 89067,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "career-ops-hq/career-ops",
+      "stars": 88915,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "lobehub/lobehub",
+      "stars": 86716,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "ruvnet/ruflo",
+      "stars": 84458,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "rohitg00/ai-engineering-from-scratch",
+      "stars": 83378,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "headroomlabs-ai/headroom",
+      "stars": 82161,
+      "reason": "curated: library/proxy: output compression; MCP is a secondary surface"
+    },
+    {
+      "repo": "netdata/netdata",
+      "stars": 81929,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "ComposioHQ/awesome-[client]-skills",
+      "stars": 81742,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "sansan0/TrendRadar",
+      "stars": 64431,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "bojieli/ai-agent-book",
+      "stars": 61599,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "MemPalace/mempalace",
+      "stars": 60960,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "aaif-goose/goose",
+      "stars": 57743,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "CherryHQ/cherry-studio",
+      "stars": 54470,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "sickn33/agentic-awesome-skills",
+      "stars": 51587,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mudler/LocalAI",
+      "stars": 50908,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "HKUDS/nanobot",
+      "stars": 50789,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "DeusData/codebase-memory-mcp",
+      "stars": 50077,
+      "reason": "rule: language C not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "anthropics/[client]-plugins-official",
+      "stars": 50000,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "jeecgboot/JeecgBoot",
+      "stars": 48807,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "AstrBotDevs/AstrBot",
+      "stars": 48488,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "zhayujie/CowAgent",
+      "stars": 48367,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "LibreChat-AI/LibreChat",
+      "stars": 48275,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "siyuan-note/siyuan",
+      "stars": 47718,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "reactive-resume/reactive-resume",
+      "stars": 46658,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Kong/kong",
+      "stars": 44495,
+      "reason": "rule: language Lua not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "gitroomhq/postiz-app",
+      "stars": 43883,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "wshobson/agents",
+      "stars": 43808,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "BaaRai/ARTEX",
+      "stars": 43582,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "tinyhumansai/openhuman",
+      "stars": 43193,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "patchy631/ai-engineering-hub",
+      "stars": 42425,
+      "reason": "rule: language Jupyter Notebook not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "mksglu/context-mode",
+      "stars": 41627,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "codewhale-hq/Codewhale",
+      "stars": 41273,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "can1357/oh-my-pi",
+      "stars": 41249,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "drawdb-io/drawdb",
+      "stars": 40517,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "HKUDS/Vibe-Trading",
+      "stars": 40119,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mindsdb/mindshub",
+      "stars": 39915,
+      "reason": "rule: language Makefile not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "PDFMathTranslate/PDFMathTranslate",
+      "stars": 39085,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "agentscope-ai/QwenPaw",
+      "stars": 38419,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mukul975/Anthropic-Cybersecurity-Skills",
+      "stars": 37637,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "agentscope-ai/agentscope",
+      "stars": 37623,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "DayuanJiang/next-ai-draw-io",
+      "stars": 37596,
+      "reason": "curated: application: web/desktop diagram app"
+    },
+    {
+      "repo": "davila7/[client]-code-templates",
+      "stars": 35047,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "78/xiaozhi-esp32",
+      "stars": 34703,
+      "reason": "rule: language C++ not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "qier222/YesPlayMusic",
+      "stars": 34052,
+      "reason": "rule: language Dart not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "alibaba/nacos",
+      "stars": 33578,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "t8y2/dbx",
+      "stars": 33537,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "jackwener/OpenCLI",
+      "stars": 33533,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "tirth8205/code-review-graph",
+      "stars": 33181,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "atuinsh/atuin",
+      "stars": 32986,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "ComposioHQ/composio",
+      "stars": 31618,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "QwenLM/qwen-code",
+      "stars": 31409,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "assafelovic/gpt-researcher",
+      "stars": 31199,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "every-app/open-seo",
+      "stars": 30759,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "simstudioai/sim",
+      "stars": 30321,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mastra-ai/mastra",
+      "stars": 30226,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "labring/FastGPT",
+      "stars": 30210,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "yamadashy/repomix",
+      "stars": 29953,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "NVIDIA/SkillSpector",
+      "stars": 29855,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "alibaba/page-agent",
+      "stars": 29793,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "yikart/AiToEarn",
+      "stars": 29505,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "wrong-nebula/sculta",
+      "stars": 29440,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "vercel-labs/agent-desktop",
+      "stars": 29124,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "PrefectHQ/fastmcp",
+      "stars": 29020,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "OtterMind/Chat2DB",
+      "stars": 28370,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "jub0t/Concat",
+      "stars": 27692,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "xerj-org/xerj",
+      "stars": 27437,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "deepset-ai/haystack",
+      "stars": 27250,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "DuarteSantos8/openGym",
+      "stars": 26829,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "pascalorg/editor",
+      "stars": 26255,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "activepieces/activepieces",
+      "stars": 26134,
+      "reason": "curated: application: workflow automation platform"
+    },
+    {
+      "repo": "go-kratos/kratos",
+      "stars": 26060,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "NirDiamant/GenAI_Agents",
+      "stars": 25277,
+      "reason": "rule: language Jupyter Notebook not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "flipped-aurora/gin-vue-admin",
+      "stars": 25182,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/python-sdk",
+      "stars": 25175,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "different-ai/openwork",
+      "stars": 24795,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "zhouxiaoka/autoclip",
+      "stars": 24324,
+      "reason": "curated: application: video clipping app"
+    },
+    {
+      "repo": "akfamily/akshare",
+      "stars": 23745,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "1Panel-dev/MaxKB",
+      "stars": 23388,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "liyupi/ai-guide",
+      "stars": 22974,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "screenpipe/screenpipe",
+      "stars": 22783,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "dipakkr/awesome-ai-engineering",
+      "stars": 22727,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "1jehuang/jcode",
+      "stars": 22639,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "NirDiamant/agents-towards-production",
+      "stars": 22082,
+      "reason": "rule: language Jupyter Notebook not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Evil0ctal/Douyin_TikTok_Download_API",
+      "stars": 21949,
+      "reason": "curated: application: download API service; MCP is a secondary surface"
+    },
+    {
+      "repo": "tangency-labs/solidcraft",
+      "stars": 21841,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "eclipse-theia/theia",
+      "stars": 21837,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelscope/FunASR",
+      "stars": 21324,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "qax-os/excelize",
+      "stars": 21187,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "wanshuiyin/Auto-[client]-code-research-in-sleep",
+      "stars": 20960,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "kortix-ai/CompanyOS",
+      "stars": 20928,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "datawhalechina/easy-vibe",
+      "stars": 20677,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "nexu-io/openmotion",
+      "stars": 20047,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "rocketride-org/rocketride-server",
+      "stars": 19857,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "a2ui-project/a2ui",
+      "stars": 19825,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "browser-use/browser-harness",
+      "stars": 19512,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "nukeop/nuclear",
+      "stars": 19178,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Canner/WrenAI",
+      "stars": 18568,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "xming521/WeClone",
+      "stars": 18485,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "microsoft/mcp-for-beginners",
+      "stars": 17878,
+      "reason": "curated: docs/curriculum"
+    },
+    {
+      "repo": "ory/hydra",
+      "stars": 17725,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "MODSetter/SurfSense",
+      "stars": 17511,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "xbtlin/ai-berkshire",
+      "stars": 17483,
+      "reason": "rule: language HTML not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Arindam200/awesome-ai-apps",
+      "stars": 17321,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "kajisho5/ffmpeg-skill",
+      "stars": 17131,
+      "reason": "curated: agent skill/CLI; MCP is a secondary surface"
+    },
+    {
+      "repo": "erkamyaman/rust-anything",
+      "stars": 17023,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "triggerdotdev/trigger.dev",
+      "stars": 16960,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "udecode/plate",
+      "stars": 16746,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "CoplayDev/unity-mcp",
+      "stars": 16735,
+      "reason": "rule: language C# not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "liketrek/TREK",
+      "stars": 16380,
+      "reason": "curated: application: travel planner"
+    },
+    {
+      "repo": "budtmo/docker-android",
+      "stars": 16304,
+      "reason": "curated: application: Android in Docker"
+    },
+    {
+      "repo": "miuuyy/codex-[client]-web",
+      "stars": 16198,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "open-metadata/OpenMetadata",
+      "stars": 16048,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Thysrael/Horizon",
+      "stars": 15950,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "spree/spree",
+      "stars": 15902,
+      "reason": "rule: language Ruby not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "electerm/electerm",
+      "stars": 15872,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "NanmiCoder/cc-haha",
+      "stars": 15858,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "[client]Kit/OpenBot",
+      "stars": 15845,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "corsairdev/corsair",
+      "stars": 15570,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "yusufkaraaslan/Skill_Seekers",
+      "stars": 15515,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "casdoor/casdoor",
+      "stars": 15109,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "tonhowtf/omniget",
+      "stars": 14979,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "palmier-io/palmier-pro",
+      "stars": 14860,
+      "reason": "rule: language Swift not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "CodebuffAI/freebuff",
+      "stars": 14748,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "browseros-ai/BrowserOS",
+      "stars": 14716,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "NevaMind-AI/memU",
+      "stars": 14677,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "walidboulanouar/freefall",
+      "stars": 14470,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "OpenByteInc/QuantDinger",
+      "stars": 14437,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "kunkundi/crossdesk",
+      "stars": 14150,
+      "reason": "rule: language C++ not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "EverMind-AI/EverOS",
+      "stars": 14106,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/typescript-sdk",
+      "stars": 13932,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "JoeanAmier/XHS-Downloader",
+      "stars": 13665,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "ccfos/nightingale",
+      "stars": 13586,
+      "reason": "curated: application: alerting platform"
+    },
+    {
+      "repo": "langchain4j/langchain4j",
+      "stars": 13519,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Portkey-AI/gateway",
+      "stars": 13519,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "seleniumbase/SeleniumBase",
+      "stars": 13326,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "codexu/note-gen",
+      "stars": 13130,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "[client]Touch/Windows-MCP",
+      "stars": 12981,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "zilliztech/[client]-context",
+      "stars": 12779,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "MemTensor/MemOS",
+      "stars": 12655,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "LaurieWired/GhidraMCP",
+      "stars": 12281,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "KKKKhazix/AIHOT",
+      "stars": 12252,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "kubeshark/kubeshark",
+      "stars": 12182,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Ryze-AI-Adgent/open-seo-mcp-[client]-skills",
+      "stars": 12180,
+      "reason": "rule: language Shell not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "tadata-org/fastapi_mcp",
+      "stars": 12038,
+      "reason": "curated: sdk/framework: FastAPI adapter library"
+    },
+    {
+      "repo": "0xJacky/nginx-ui",
+      "stars": 11970,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "elie222/rakazo",
+      "stars": 11956,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "cobusgreyling/loop-engineering",
+      "stars": 11927,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "trailhq/Trail-Code",
+      "stars": 11810,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "xinnan-tech/xiaozhi-esp32-server",
+      "stars": 11620,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/inspector",
+      "stars": 11502,
+      "reason": "curated: client/dev tool"
+    },
+    {
+      "repo": "Agents365-ai/drawio-skill",
+      "stars": 11305,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "holaboss-ai/holaOS",
+      "stars": 11250,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "VoltAgent/voltagent",
+      "stars": 11164,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mcp-use/mcp-use",
+      "stars": 11079,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "ValueCell-ai/valuecell",
+      "stars": 11077,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "superdesigndev/treg",
+      "stars": 10984,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "TykTechnologies/tyk",
+      "stars": 10911,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "x-hw/amazing-qr",
+      "stars": 10881,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "anomalyco/hex",
+      "stars": 10834,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "mutonby/openshorts",
+      "stars": 10616,
+      "reason": "curated: application: video clip generator"
+    },
+    {
+      "repo": "maximhq/bifrost",
+      "stars": 10474,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mdiri-ai/SoduWork",
+      "stars": 10464,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "droidrun/mobilerun",
+      "stars": 10332,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "astrid-runtime/astrid",
+      "stars": 10298,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "rehan-remade/universal-modder",
+      "stars": 10199,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "fastrepl/anarlog",
+      "stars": 10183,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "usekaneo/kaneo",
+      "stars": 10082,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Gentleman-Programming/gentle-ai",
+      "stars": 10009,
+      "reason": "curated: client configurator"
+    },
+    {
+      "repo": "modelcontextprotocol/modelcontextprotocol",
+      "stars": 9937,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "gary23w/f-ck_data_brokers",
+      "stars": 9836,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "rikkahub/rikkahub",
+      "stars": 9592,
+      "reason": "rule: language Kotlin not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Ryze-AI-Adgent/marketing-engineering-skills",
+      "stars": 9538,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "strands-agents/harness-sdk",
+      "stars": 9496,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "openstatusHQ/openstatus",
+      "stars": 9319,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "mark3labs/mcp-go",
+      "stars": 9293,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "WenyuChiou/awesome-agentic-ai-zh",
+      "stars": 9282,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "irinabuht12-oss/google-ads-meta-ads-mcp",
+      "stars": 9270,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "homarr-labs/dashboard-icons",
+      "stars": 9264,
+      "reason": "curated: asset library"
+    },
+    {
+      "repo": "liyupi/codefather",
+      "stars": 9247,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "google/adk-go",
+      "stars": 9096,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "vercel-labs/ui",
+      "stars": 9064,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "tryatlas/atlas",
+      "stars": 9062,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "beenuar/AiSOC",
+      "stars": 9028,
+      "reason": "curated: application: SOC platform"
+    },
+    {
+      "repo": "iflytek/astron-agent",
+      "stars": 8956,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "vastsa/FileCodeBox",
+      "stars": 8883,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "firerpa/lamda",
+      "stars": 8828,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "jnMetaCode/superpowers-zh",
+      "stars": 8729,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "EvoMap/evolver",
+      "stars": 8721,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "repowise-dev/repowise",
+      "stars": 8617,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "lastmile-ai/mcp-agent",
+      "stars": 8606,
+      "reason": "curated: agent framework (client side)"
+    },
+    {
+      "repo": "vastsa/PI-Desktop",
+      "stars": 8602,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "cporter202/API-mega-list",
+      "stars": 8543,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "osaurus-ai/osaurus",
+      "stars": 8307,
+      "reason": "rule: language Swift not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "arjun988/blender-skills",
+      "stars": 8268,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "steel-dev/steel-browser",
+      "stars": 8109,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "devlikeapro/waha",
+      "stars": 8106,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "webiny/webiny-js",
+      "stars": 8056,
+      "reason": "curated: application: CMS"
+    },
+    {
+      "repo": "agmmnn/awesome-blender",
+      "stars": 8040,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Upsonic/Upsonic",
+      "stars": 7976,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "yzfly/Awesome-MCP-ZH",
+      "stars": 7921,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "BuilderIO/agent-native",
+      "stars": 7880,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "xerrors/Yuxi",
+      "stars": 7847,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "flyteorg/flyte",
+      "stars": 7812,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "XiaoDuoYa/codex-with-[client]",
+      "stars": 7783,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "EL4CTEO/fast-anything",
+      "stars": 7668,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "ZSeven-W/openpencil",
+      "stars": 7624,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "n8n-io/nod",
+      "stars": 7612,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/registry",
+      "stars": 7572,
+      "reason": "curated: registry service, not an MCP server"
+    },
+    {
+      "repo": "Zipstack/unstract",
+      "stars": 7516,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "KKKKhazix/agent-autoloop",
+      "stars": 7459,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Leonxlnx/earshot",
+      "stars": 7304,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "grab/[client]-talk-to-figma-mcp",
+      "stars": 7168,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "massCodeIO/massCode",
+      "stars": 7131,
+      "reason": "curated: application: snippet manager"
+    },
+    {
+      "repo": "TokenRhythm/opensquilla",
+      "stars": 7110,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "open-multi-agent/open-multi-agent",
+      "stars": 7109,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "simplexai-labs/linger",
+      "stars": 7070,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "macro-inc/macro",
+      "stars": 7042,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "nexu-io/opengame",
+      "stars": 7036,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Marker-Inc-Korea/AutoRAG",
+      "stars": 7024,
+      "reason": "curated: application: RAG app"
+    },
+    {
+      "repo": "agentgateway/agentgateway",
+      "stars": 6862,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "netease-youdao/LobsterAI",
+      "stars": 6757,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Tencent/LoopForge",
+      "stars": 6743,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "kucherenko/jscpd",
+      "stars": 6704,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "joeseesun/qiaomu-anything-to-notebooklm",
+      "stars": 6671,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "punkpeye/awesome-mcp-clients",
+      "stars": 6665,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "vAPI-Network/vapi-network",
+      "stars": 6652,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "builderz-labs/mission-control",
+      "stars": 6575,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "MinishLab/semble",
+      "stars": 6568,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "heilcheng/awesome-agent-skills",
+      "stars": 6503,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "bethington/ghidra-mcp",
+      "stars": 6502,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "EL4CTEO/blender-skills",
+      "stars": 6497,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "lemonade-sdk/lemonade",
+      "stars": 6461,
+      "reason": "rule: language C++ not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "agent-infra/sandbox",
+      "stars": 6455,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "asciimoo/nogon",
+      "stars": 6452,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Q00/ouroboros",
+      "stars": 6449,
+      "reason": "curated: agent runtime"
+    },
+    {
+      "repo": "apache/camel",
+      "stars": 6447,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "ThinkInAIXYZ/deepchat",
+      "stars": 6445,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "ikaijua/Awesome-AITools",
+      "stars": 6443,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "didilili/ai-agents-from-zero",
+      "stars": 6417,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "ModelEngine-Group/nexent",
+      "stars": 6410,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Sylinko/Everywhere",
+      "stars": 6407,
+      "reason": "rule: language C# not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "KunAgent/Kun",
+      "stars": 6401,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "oomol-lab/open-connector",
+      "stars": 6398,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "awarexone/Agentic-Bug-Hunter",
+      "stars": 6329,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Hithink-Tech-Org/Financial-API",
+      "stars": 6322,
+      "reason": "rule: language HTML not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "ashishps1/learn-ai-engineering",
+      "stars": 6287,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "AhmadHassan-BTed/Jantt",
+      "stars": 6229,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Appllama/appllama-skills",
+      "stars": 6210,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Galaxy-Dawn/[client]-scholar",
+      "stars": 6209,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "onehumanbeing/esp32-iphone-agent",
+      "stars": 6207,
+      "reason": "rule: language Swift not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "shader-effects-inc/shaders",
+      "stars": 6189,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "0xNyk/awesome-hermes-agent",
+      "stars": 6164,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "alpkeskin/mosint",
+      "stars": 6120,
+      "reason": "curated: OSINT tool; MCP is one of several surfaces"
+    },
+    {
+      "repo": "totec448-spec/chat-on-steroids",
+      "stars": 5964,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "punkpeye/awesome-remote-mcp-servers",
+      "stars": 5885,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "bladejava/blade",
+      "stars": 5868,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "ageerle/ruoyi-ai",
+      "stars": 5861,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "INK-Q/agy-fast",
+      "stars": 5796,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "the-open-agent/openagent",
+      "stars": 5788,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "callstack/agent-device",
+      "stars": 5776,
+      "reason": "curated: device library/CLI; MCP is one of several surfaces"
+    },
+    {
+      "repo": "TabularisDB/tabularis",
+      "stars": 5774,
+      "reason": "curated: application: SQL workspace"
+    },
+    {
+      "repo": "OpenBMB/UltraRAG",
+      "stars": 5773,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "melgarafael/DeskcommCRM",
+      "stars": 5758,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "KnockOutEZ/wigolo",
+      "stars": 5676,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "chrisleekr/binance-trading-bot",
+      "stars": 5639,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "JerBouma/FinanceToolkit",
+      "stars": 5633,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "openclaw/Peekaboo",
+      "stars": 5630,
+      "reason": "rule: language Swift not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "mcncarl/yichen-skills",
+      "stars": 5538,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "fallow-rs/fallow",
+      "stars": 5529,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "vitali87/code-graph-rag",
+      "stars": 5484,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/go-sdk",
+      "stars": 5481,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "ZJU-REAL/Easel",
+      "stars": 5427,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "nanbingxyz/5ire",
+      "stars": 5383,
+      "reason": "curated: client application"
+    },
+    {
+      "repo": "ai-boost/awesome-harness-engineering",
+      "stars": 5377,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "pollinations/pollinations",
+      "stars": 5377,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "FunnyWolf/Viper",
+      "stars": 5375,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "jordan-gibbs/hyperresearch",
+      "stars": 5344,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Manavarya09/design-extract",
+      "stars": 5335,
+      "reason": "curated: CLI tool; MCP is a secondary surface"
+    },
+    {
+      "repo": "MCP-UI-Org/mcp-ui",
+      "stars": 5297,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "3441293738/creatorhub",
+      "stars": 5266,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "arxhr007/Aliens_eye",
+      "stars": 5233,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "openclaw/mcporter",
+      "stars": 5171,
+      "reason": "curated: client tooling"
+    },
+    {
+      "repo": "scenario-labs/skills",
+      "stars": 5121,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "clidey/whodb",
+      "stars": 5083,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "speedyapply/JobSpy",
+      "stars": 5073,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "withcoral/coral",
+      "stars": 5051,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "IBM/mcp-context-forge",
+      "stars": 5016,
+      "reason": "curated: gateway/proxy"
+    },
+    {
+      "repo": "Minglink/dsh-infinite-gen-5",
+      "stars": 5015,
+      "reason": "curated: reverse-engineering workbench; MCP is a secondary surface"
+    },
+    {
+      "repo": "ArnasDon/wacrm",
+      "stars": 4879,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "IvanMurzak/Unity-MCP",
+      "stars": 4857,
+      "reason": "rule: language C# not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "dagucloud/dagu",
+      "stars": 4841,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "google/mcp",
+      "stars": 4776,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "KaijuEngine/kaiju",
+      "stars": 4775,
+      "reason": "curated: application: game engine"
+    },
+    {
+      "repo": "u14app/deep-research",
+      "stars": 4697,
+      "reason": "curated: application: research app"
+    },
+    {
+      "repo": "modelcontextprotocol/csharp-sdk",
+      "stars": 4691,
+      "reason": "rule: language C# not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "microsoft/flint-chart",
+      "stars": 4643,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "prest/prest",
+      "stars": 4643,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "goodnight000/api-anything",
+      "stars": 4491,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "archestra-ai/archestra",
+      "stars": 4489,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "XinaTian/MROffice",
+      "stars": 4468,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "skyhook-io/radar",
+      "stars": 4460,
+      "reason": "curated: application: Kubernetes UI"
+    },
+    {
+      "repo": "open-webui/mcpo",
+      "stars": 4448,
+      "reason": "curated: gateway/proxy"
+    },
+    {
+      "repo": "wong2/awesome-mcp-servers",
+      "stars": 4428,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "httprunner/httprunner",
+      "stars": 4303,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/rust-sdk",
+      "stars": 4239,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "pipeshub-ai/pipeshub-ai",
+      "stars": 4210,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "txn2/kubefwd",
+      "stars": 4189,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "microfeed/microfeed",
+      "stars": 4154,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "bostrot/wslmanager",
+      "stars": 4104,
+      "reason": "rule: language Dart not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "openai/mcpfs",
+      "stars": 4016,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "evalstate/fast-agent",
+      "stars": 4000,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "clipy-recorder/clipy",
+      "stars": 3991,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "yvgude/lean-ctx",
+      "stars": 3991,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "microsoft/mcp",
+      "stars": 3941,
+      "reason": "rule: language C# not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "davepoon/buildwithclaude",
+      "stars": 3867,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "geekjourneyx/md2wechat-skill",
+      "stars": 3849,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "helloHub1212/dsh-windows-mcp",
+      "stars": 3827,
+      "reason": "curated: client bridge"
+    },
+    {
+      "repo": "modelcontextprotocol/java-sdk",
+      "stars": 3776,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "open-wa/wa-automate-nodejs",
+      "stars": 3688,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "opensumi/core",
+      "stars": 3659,
+      "reason": "curated: IDE framework (client side)"
+    },
+    {
+      "repo": "liaokongVFX/MCP-Chinese-Getting-Started-Guide",
+      "stars": 3589,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "huangjunsen0406/py-xiaozhi",
+      "stars": 3581,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "punitarani/fli",
+      "stars": 3573,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "sugarforever/chat-ollama",
+      "stars": 3536,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "vybenetwork/solana-mcp-vybe",
+      "stars": 3525,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "DIYgod/pinky",
+      "stars": 3487,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "textbee/textbee",
+      "stars": 3454,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "xpf0000/FlyEnv",
+      "stars": 3420,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "software-mansion/argent",
+      "stars": 3376,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "chrisryugj/kordoc",
+      "stars": 3344,
+      "reason": "curated: document library/CLI; MCP is one of several surfaces"
+    },
+    {
+      "repo": "aoci-spec/aoci-code",
+      "stars": 3333,
+      "reason": "curated: code index tool; MCP is one of several surfaces"
+    },
+    {
+      "repo": "wzyn20051216/solidworks-automation-skill",
+      "stars": 3329,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "coddingtonbear/obsidian-local-rest-api",
+      "stars": 3298,
+      "reason": "curated: application plugin: REST API for Obsidian"
+    },
+    {
+      "repo": "cortex-docs/cortex",
+      "stars": 3284,
+      "reason": "curated: code/doc generator"
+    },
+    {
+      "repo": "dosco/deeporg",
+      "stars": 3265,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "fabio-rovai/open-ontologies",
+      "stars": 3247,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "glincker/thesvg",
+      "stars": 3244,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "shaongitbd/doory",
+      "stars": 3232,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "iart-ai/motion-skills",
+      "stars": 3205,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "deedy5/ddgs",
+      "stars": 3132,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "zinja-coder/jadx-ai-mcp",
+      "stars": 3109,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Vexa-ai/vexa",
+      "stars": 3088,
+      "reason": "curated: application: meeting transcription API"
+    },
+    {
+      "repo": "silexlabs/Silex",
+      "stars": 3061,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "nerding-io/n8n-nodes-mcp",
+      "stars": 3044,
+      "reason": "curated: client node"
+    },
+    {
+      "repo": "cocoindex-io/cocoindex-code",
+      "stars": 3014,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "duty1g/x64dbg-mcp-server",
+      "stars": 2996,
+      "reason": "rule: language Zig not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "zzet/gortex",
+      "stars": 2948,
+      "reason": "curated: code-intelligence engine; MCP is one of several surfaces"
+    },
+    {
+      "repo": "rusq/slackdump",
+      "stars": 2906,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "samanhappy/mcphub",
+      "stars": 2904,
+      "reason": "curated: gateway/proxy"
+    },
+    {
+      "repo": "crbnos/carbon",
+      "stars": 2903,
+      "reason": "curated: application: ERP"
+    },
+    {
+      "repo": "sparfenyuk/mcp-proxy",
+      "stars": 2862,
+      "reason": "curated: gateway/proxy"
+    },
+    {
+      "repo": "beilunyang/moemail",
+      "stars": 2855,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "liyupi/yu-ai-agent",
+      "stars": 2829,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "opensolon/solon",
+      "stars": 2807,
+      "reason": "rule: language Java not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "CrossPaste/crosspaste-desktop",
+      "stars": 2785,
+      "reason": "rule: language Kotlin not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "srbhptl39/MCP-SuperAssistant",
+      "stars": 2754,
+      "reason": "curated: client browser extension"
+    },
+    {
+      "repo": "papersgpt/papersgpt-for-zotero",
+      "stars": 2735,
+      "reason": "curated: application plugin"
+    },
+    {
+      "repo": "andrew-babo/muse4ai",
+      "stars": 2690,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "genieincodebottle/generative-ai",
+      "stars": 2689,
+      "reason": "rule: language Jupyter Notebook not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "777genius/agent-teams-ai",
+      "stars": 2667,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "figma/mcp-server-guide",
+      "stars": 2637,
+      "reason": "curated: docs/guide"
+    },
+    {
+      "repo": "go-nunu/nunu",
+      "stars": 2612,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "JosssphZhou/poki",
+      "stars": 2604,
+      "reason": "rule: language Swift not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "ibm-opensource/AssetOpsBench",
+      "stars": 2593,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "nitrocloudofficial/nitrostack",
+      "stars": 2567,
+      "reason": "curated: sdk/framework"
+    },
+    {
+      "repo": "jnMetaCode/agency-orchestrator",
+      "stars": 2563,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "llmsresearch/paperbanana",
+      "stars": 2540,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "0xMassi/webclaw",
+      "stars": 2493,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "knowsuchagency/mcp2cli",
+      "stars": 2457,
+      "reason": "curated: client tooling"
+    },
+    {
+      "repo": "Nexting-ai/nexting",
+      "stars": 2432,
+      "reason": "curated: agent scheduler; MCP is one of several surfaces"
+    },
+    {
+      "repo": "stacklok/toolhive",
+      "stars": 2392,
+      "reason": "curated: MCP server runtime/manager (gateway/proxy)"
+    },
+    {
+      "repo": "doorlessai/explainer-video",
+      "stars": 2383,
+      "reason": "rule: language HTML not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "MCPJam/inspector",
+      "stars": 2382,
+      "reason": "curated: client/dev tool"
+    },
+    {
+      "repo": "can4hou6joeng4/boss-agent-cli",
+      "stars": 2370,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "martin-ger/esp32_nat_router",
+      "stars": 2339,
+      "reason": "rule: language C not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "LetsFG/LetsFG",
+      "stars": 2336,
+      "reason": "curated: booking service; MCP is one of several surfaces"
+    },
+    {
+      "repo": "atomicstrata/llm-wiki-compiler",
+      "stars": 2330,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "jm33-m0/emp3r0r",
+      "stars": 2294,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "zhuyansen/new-term-radar",
+      "stars": 2289,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "AmoyLab/Unla",
+      "stars": 2276,
+      "reason": "curated: gateway/proxy"
+    },
+    {
+      "repo": "Dicklesworthstone/mcp_agent_mail",
+      "stars": 2252,
+      "reason": "curated: deprecated by its maintainers in favor of a rewrite"
+    },
+    {
+      "repo": "monoscope-tech/monoscope",
+      "stars": 2236,
+      "reason": "rule: language Haskell not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "alpic-ai/skybridge",
+      "stars": 2227,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "louislva/[client]-peers-mcp",
+      "stars": 2211,
+      "reason": "rule: repository name embeds a commercial MCP client brand"
+    },
+    {
+      "repo": "Remocn/remocn",
+      "stars": 2209,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "modelcontextprotocol/mcpb",
+      "stars": 2203,
+      "reason": "curated: packaging tool"
+    },
+    {
+      "repo": "uber/ADR",
+      "stars": 2183,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "Ebony-Vinyl/EAC-design-world",
+      "stars": 2168,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "chongdashu/unreal-mcp",
+      "stars": 2163,
+      "reason": "rule: language C++ not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "LingCore/WinShun",
+      "stars": 2139,
+      "reason": "rule: language C++ not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "vriteio/andesine",
+      "stars": 2137,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "apioo/fusio",
+      "stars": 2134,
+      "reason": "rule: language PHP not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "chatmcp/mcpso",
+      "stars": 2126,
+      "reason": "curated: directory website"
+    },
+    {
+      "repo": "CYB3RMX/Qu1cksc0pe",
+      "stars": 2123,
+      "reason": "rule: language YARA not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "Syngnat/GoNavi",
+      "stars": 2123,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "A9T9/RPA",
+      "stars": 2121,
+      "reason": "curated: browser extension app; MCP is a secondary surface"
+    },
+    {
+      "repo": "OpenOSINT/OpenOSINT",
+      "stars": 2098,
+      "reason": "curated: agent application"
+    },
+    {
+      "repo": "P4nda0s/IDA-NO-MCP",
+      "stars": 2095,
+      "reason": "curated: not an MCP server (alternative to one)"
+    },
+    {
+      "repo": "mattt/iMCP",
+      "stars": 2094,
+      "reason": "rule: language Swift not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "anysearch-ai/anysearch-mcp-server",
+      "stars": 2059,
+      "reason": "rule: language none not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "NVIDIA-AI-Blueprints/video-search-and-summarization",
+      "stars": 2046,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "wuyoscar/AISafetyHot",
+      "stars": 2037,
+      "reason": "rule: language TeX not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "CoderGamester/mcp-unity",
+      "stars": 2022,
+      "reason": "rule: language C# not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "scenario-labs/blender-plugin",
+      "stars": 2018,
+      "reason": "curated: application plugin"
+    },
+    {
+      "repo": "BetterDB-inc/monitor",
+      "stars": 2010,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "relaticle/relaticle",
+      "stars": 1974,
+      "reason": "rule: language PHP not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "trpc-group/trpc-agent-go",
+      "stars": 1970,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "awslabs/cli-agent-orchestrator",
+      "stars": 1969,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "WordPress/mcp-adapter",
+      "stars": 1969,
+      "reason": "rule: language PHP not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "hanzohanzhe/Grandet",
+      "stars": 1950,
+      "reason": "curated: pricing service skill; MCP is a secondary surface"
+    },
+    {
+      "repo": "zhitongblog/solomd",
+      "stars": 1949,
+      "reason": "curated: application: markdown editor"
+    },
+    {
+      "repo": "heymrun/heym",
+      "stars": 1928,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "miscusi-peek/cheatengine-mcp-bridge",
+      "stars": 1923,
+      "reason": "rule: language Lua not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "reason-machines/reason-network",
+      "stars": 1916,
+      "reason": "rule: language Rust not in TypeScript/JavaScript/Python/Go"
+    },
+    {
+      "repo": "0xSteph/pentest-ai",
+      "stars": 1904,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "webbrain-one/webbrain",
+      "stars": 1900,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "alexgaoth/awesome-reverse-engineered",
+      "stars": 1888,
+      "reason": "curated: awesome-list/directory"
+    },
+    {
+      "repo": "marclou/mailcheap",
+      "stars": 1842,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "lucasastorian/llmwiki",
+      "stars": 1838,
+      "reason": "rule: not identified as an MCP server by name or description"
+    },
+    {
+      "repo": "OpenAgentPlatform/Dive",
+      "stars": 1823,
+      "reason": "rule: not identified as an MCP server by name or description"
+    }
+  ]
+}
