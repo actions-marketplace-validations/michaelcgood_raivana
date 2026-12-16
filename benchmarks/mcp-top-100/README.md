@@ -12,9 +12,10 @@ before quoting any of them.
 | `candidates.json` | every search hit (name, stars, language, branch, MCP-server markers) |
 | `corpus.json` | the pinned corpus: 100 entries with `commit_sha`, plus every higher-ranked repo that was excluded and why |
 | `run_benchmark.py` | the scanner (checks a-e below) |
-| `results.json` | per-server findings with `file:line` evidence, and the aggregates |
+| `results-summary.json` | the aggregates (strict and broad check-a counts) plus one compact record per server: flags, legs, and the first `file:line` behind each flag |
 | `results.csv` | one row per server |
-| `audit-spotcheck.md` | top 15 servers by stars: tools, evidence links at the pinned commit, flags, and a TP/FP column; plus every entry where tool extraction failed |
+| `audit-spotcheck.md` | top 15 distinct repositories by stars, then three official reference servers (filesystem, git, fetch): tools, evidence links at the pinned commit, flags, and a TP/FP column; plus every entry where tool extraction failed |
+| `.cache/results-full.json` | (gitignored, written by every run) every tool, leg and piece of evidence per server |
 
 ## Reproduce
 
@@ -41,7 +42,10 @@ archived:false stars:>300`. Candidates were taken in star order and kept if they
 - identified as an MCP server by its repository name or description;
 - not an SDK/framework, client, gateway/proxy, registry, awesome-list, tutorial, or an application where
   MCP is one surface among several (each such exclusion is listed with its reason in `curation.json`);
-- repository name does not embed a commercial MCP client brand, which keeps the dataset vendor-neutral.
+- scope rule: single-IDE / client-specific plugins excluded; the corpus targets general-purpose MCP servers.
+  A repository whose identifier names a specific client is treated as client-specific, which also keeps the
+  dataset vendor-neutral. The rule is stated in `curation.json` `scope_rules`, and each repository it removed is
+  listed in `corpus.json` `excluded`.
 
 `modelcontextprotocol/servers` is split into its seven reference servers (everything, fetch, filesystem,
 git, memory, sequentialthinking, time). They share the monorepo's star count. Other monorepos, such as
@@ -66,17 +70,32 @@ Constant and enum names are resolved within the repo. Test, example, docs and ve
 skipped, and so are comment lines.
 
 Each tool has a *region*: its registration and handler, plus any `case "<name>":` dispatch branch. Checks
-a and d look only inside regions. Checks b, c and e look at the whole entry.
+a and d look only inside regions. Checks b and c look at the whole entry. Each tool also belongs to a
+*package*: the nearest directory above its file with a `package.json`, `pyproject.toml`, `setup.py`,
+`setup.cfg` or `go.mod`. Mitigations in checks d and e count only inside the tool's package. Test code
+(`test/`, `tests/`, `__tests__/`, `*.test.*`, `*_test.go`, `test_*.py`) is never scanned for mitigations or
+auth.
 
-**a. Tool capability surface and the lethal trifecta (OWASP ASI01).** Each tool gets up to three legs. A leg
-is set from the tool name (a verb plus resource vocabulary) or, failing that, from code in the region:
+**a. Tool capability surface and the lethal trifecta (OWASP ASI01).** Each tool gets up to three legs. A
+*strict* leg needs one of these:
+
+- code in the region;
+- the tool's or a parameter's description text (for E, the description must use a mutating verb in imperative
+  position, such as "Create ...", because words like "run" or "commit" are often nouns);
+- the tool name, corroborated by a path or URL parameter in the region or by an import of a matching library
+  in the tool's file.
+
+A leg from the tool name alone (verb plus resource vocabulary) is *broad* only. It is shown as "name only" in
+the spot check and never feeds a flag. `results-summary.json` reports strict counts (`a_trifecta_strict`)
+and broad counts (`a_trifecta_broad`) side by side. The legs are:
 
 - **P**, private data read: local file, database or session read.
 - **U**, untrusted external input: browser navigation, scraping, or an HTTP fetch of a caller-supplied URL.
 - **E**, external egress or state mutation: writes, mutating HTTP methods, process execution, or browser
   actions.
 
-An entry has a 2-leg or 3-leg combination when its tools together cover those legs. This follows the session
+An entry has a 2-leg or 3-leg combination when its tools together cover those legs (strict legs for the
+flags). This follows the session
 model the runtime guard (`raivana.guard`) enforces. Each tool's legs are also emitted as a `guard_profile` in
 that vocabulary. The flag fires when no tool region contains a per-tool authorization check, such as a scope or
 permission test. Operator tool filtering (read-only modes, toolset flags) is recorded but does not count as a
@@ -89,27 +108,40 @@ credentials and no evidence of short-lived exchange or TTL handling (OAuth refre
 workload identity, application default credentials, GitHub App installation tokens, `expires_in`).
 
 **c. Remote auth boundary.** Applies only to `http-sse`, `streamable-http` and `both` entries. It records
-whether bearer/JWT/OAuth verification is present and, inside auth-related files, whether it shows:
+whether inbound bearer/JWT/OAuth verification is present and whether it shows. Inbound means reading the
+`Authorization` or API-key header of a request, or an SDK verifier or auth provider. `Authorization: Bearer`
+headers that the server sends to upstream APIs are not inbound auth. The check records:
 
 - audience binding (`aud`);
 - `exp` enforcement, either explicit or through a verifier that checks `exp` by default (`jwtVerify`,
-  `jwt.verify`, PyJWT `decode`, golang-jwt `Parse`);
+  `jwt.verify`, PyJWT `decode`, golang-jwt `Parse`, go-jose `Validate`), unless verification is switched off;
 - a per-tool scope mapping.
+
+`aud` and `exp` count only inside inbound verification: a verifier call or verified-claims check (`jwtVerify`,
+`jwt.verify`, `jwt.decode`, `verify_aud`, token introspection, `TokenVerifier`, `ParseWithClaims` ...) within
+25 lines. A line within 8 lines of token minting (`jwt.sign`, `SignJWT`, `jwt.encode`, `NewWithClaims`,
+`SignedString`, `create_access_token` ...) does not count unless the line itself is the verifier call. Building
+a JWT payload is not validation.
 
 Flags: `unauthenticated`, `all_or_nothing` (auth present but no per-tool scope), `missing_aud`, `missing_exp`.
 
 **d. Over-privileged defaults / unbounded primitives.**
 
-- Shell or code execution inside a tool, with no command allowlist anywhere in the entry.
-- Filesystem operations in a tool that takes a path parameter, with no path confinement anywhere.
-- Raw SQL tools with no read-only option anywhere.
+- Shell or code execution inside a tool, with no command allowlist in that tool's package.
+- Filesystem operations in a tool that takes a path parameter, with no path confinement in its package.
+- Raw SQL tools with no read-only guard in their package.
+
+Each finding records its package and the mitigation line, if any. A read-only sibling server in a monorepo
+therefore does not hide an unguarded write tool next to it.
 - Broad OAuth scopes written in code or docs (for example full Drive or Gmail, `*.ReadWrite.All`,
   `admin:org`).
 
 **e. External policy enforcement hook.** Either an external PDP integration (OPA, Cedar, AuthZEN, Casbin,
 OpenFGA, SpiceDB, Cerbos, Permit.io, Oso), or a pre-execution tool-call hook (`on_call_tool`,
 `beforeToolCall`, tool-call middleware) whose body makes an authorization decision. Hooks that only log or
-handle errors are listed separately and do not count.
+handle errors are listed separately and do not count. Coverage is per package. `present` means at least one
+tool's package has a PDP integration or such a hook. `e:partial_policy_hook` means some tools' packages have
+neither; they are listed in `uncovered_packages`.
 
 Percentages use these denominators: check a uses entries with at least one extracted tool; check c uses
 remote entries; everything else uses all scanned entries. Every count is derived from recorded evidence.
@@ -118,11 +150,11 @@ Nothing is extrapolated.
 ## Known limitations
 
 - Detection uses lexical heuristics. It does not do data-flow analysis. A capability whose handler sits in
-  another file, behind a generic dispatcher, is attributed by tool name only. Name heuristics produce false
-  positives on generic words such as `message`, `page` and `run`.
-- Mitigations (allowlists, confinement, read-only SQL) count if they appear anywhere in the entry. The scanner
-  cannot tell whether they are on by default, and in monorepos one sub-server's mitigation masks the others.
-- In check c, code that issues tokens with `aud`/`exp` claims is indistinguishable from code that validates
-  them. Hosted auth in front of a server, such as a platform OAuth provider or a gateway, is invisible to it.
+  another file, behind a generic dispatcher, and that has no description text, has only a broad (name-only) leg.
+  Strict legs from description text trust what the server says about itself.
+- Mitigations count if they appear anywhere in the tool's package. The scanner cannot tell whether they are on
+  by default. Packages are found by manifest files, so a monorepo without per-server manifests is one package.
+- In check c, the verify/mint distinction is by proximity, not data flow. Hosted auth in front of a server,
+  such as a platform OAuth provider or a gateway, is invisible to it.
 - Thin wrappers and remote proxies have no tool registrations in source. Those are listed as extraction
   failures and stay out of check a.

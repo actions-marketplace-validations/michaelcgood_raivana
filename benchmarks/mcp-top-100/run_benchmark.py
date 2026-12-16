@@ -50,7 +50,7 @@ from raivana.guard import ToolProfile  # noqa: E402
 from raivana.nhi.redact import PATTERNS as SECRET_PATTERNS  # noqa: E402
 from raivana.nhi.redact import SECRETISH_KEY_RE, find_secrets, is_placeholder  # noqa: E402
 
-SCANNER_VERSION = "1.0.0"
+SCANNER_VERSION = "1.1.0"
 CODE_EXT = {".py": "python", ".ts": "ts", ".tsx": "ts", ".mts": "ts", ".cts": "ts", ".js": "ts", ".mjs": "ts",
             ".cjs": "ts", ".jsx": "ts", ".go": "go"}
 DOC_EXT = {".md", ".mdx", ".json", ".yaml", ".yml", ".toml", ".example", ".env", ".txt"}
@@ -282,7 +282,8 @@ class Tool:
     pattern: str
     region: tuple[int, int]  # lines of the registration/handler used for capability classification
     resolved: bool = True
-    legs: dict[str, Evidence] = field(default_factory=dict)
+    legs: dict[str, Evidence] = field(default_factory=dict)  # strict legs
+    legs_broad: dict[str, Evidence] = field(default_factory=dict)  # strict + name-only legs
     gate: Evidence | None = None
     dispatch: tuple[int, int] | None = None
 
@@ -566,6 +567,15 @@ def _tokens(name: str) -> set[str]:
     return {t for t in out if t}
 
 
+def _stems(word: str) -> set[str]:
+    w = word.lower()
+    out = {w}
+    for suf in ("s", "es", "ing", "ed", "d"):
+        if len(w) > len(suf) + 2 and w.endswith(suf):
+            out.add(w[: -len(suf)])
+    return out
+
+
 READ_VERBS = {"get", "list", "read", "search", "query", "fetch", "find", "describe", "show", "view", "export",
               "download", "retrieve", "lookup", "inspect", "capture", "take", "load", "open", "cat", "grep", "dump"}
 PRIVATE_NOUNS = {"email", "emails", "mail", "gmail", "inbox", "message", "messages", "chat", "chats", "conversation",
@@ -601,16 +611,49 @@ EGRESS_VERBS = {"send", "post", "create", "update", "delete", "remove", "write",
                 "like", "upsert", "clear", "reset", "purge", "invoke", "call", "shell", "bash", "terminal",
                 "command", "eval", "script", "tweet", "dm", "notify", "email"}
 
+# description vocabulary: narrower than the name vocabulary, because prose uses common verbs loosely
+DESC_READ = {"get", "list", "read", "search", "query", "fetch", "find", "retrieve", "view", "show", "lookup", "inspect",
+             "export", "download", "browse", "scan", "dump"}
+DESC_PRIVATE = PRIVATE_NOUNS - {"item", "items", "resource", "resources", "request", "requests", "network", "console",
+                                "graph", "entity", "entities", "collection", "collections", "execution", "executions",
+                                "event", "events", "order", "orders", "memory", "user", "users", "env", "snapshot",
+                                "record", "records", "profile", "row", "rows", "table", "tables"} | {
+    "spreadsheets", "cell", "cells", "workbook", "worksheet", "codebase", "source", "env", "environment",
+    "variable", "variables", "token", "tokens", "key", "keys", "password", "passwords", "photo", "photos"}
+DESC_UNTRUSTED = {"web", "internet", "website", "websites", "webpage", "webpages", "scrape", "scrapes", "scraping",
+                  "crawl", "crawls", "crawling", "rss", "feed", "feeds", "news", "tweet", "tweets", "twitter", "reddit",
+                  "youtube", "linkedin", "arxiv", "hacker"}
+DESC_URL_VERBS = {"fetch", "scrape", "crawl", "visit", "navigate", "open", "load", "download", "extract", "read", "get",
+                  "retrieve", "browse", "convert"}
+DESC_INBOUND = {"message", "messages", "email", "emails", "inbox", "comment", "comments", "thread", "threads", "reply",
+                "replies", "ticket", "tickets", "issue", "issues", "conversation", "conversations", "notification",
+                "notifications", "discussion", "discussions", "post", "posts", "review", "reviews", "dm", "dms",
+                "mention", "mentions", "chat", "chats"}
+DESC_EGRESS = (EGRESS_VERBS - {"type", "like", "star", "follow", "select", "hover", "mark", "call", "command", "script",
+                               "email", "tweet", "dm", "shell", "bash", "terminal", "draft", "manage", "resolve",
+                               "evaluate", "import", "comment"}) | {"record", "stage", "unstage", "switch", "checkout",
+                                                                   "overwrite", "post", "type"}
+DESC_VERB_RE = re.compile(r"\b(this tool|tool to|tool that|will|allows? you to|lets? you|used to|in order to|"
+                          r"can|then)\s+([a-z]+)", re.I)
+DESC_NO_SIDE_EFFECTS = re.compile(r"(read[- ]only|does not (modify|write|change|create|delete)|without (modifying|"
+                                  r"changing|writing)|never (writes|modifies)|no side[- ]effects)", re.I)
+DESC_KEY_RE = re.compile(r"(\bdescription\b|WithDescription|\.describe\()", re.I)
+STRLIT_RE = re.compile(r"""(['"`])((?:\\.|(?!\1)[^\\\n]){3,})\1""")
+PROSE_RE = re.compile(r"[A-Za-z]{2,}\s+[A-Za-z]{2,}")  # at least two words: skips keys and identifiers
+DOCSTRING_RE = re.compile(r"(\"\"\"|''')(.{3,2000}?)\1", re.S)
+
 P_CODE = re.compile(r"(readFile|readFileSync|fs\.promises\.read|createReadStream|readdir|\.read_text\(|"
                     r"\.read_bytes\(|open\([^)\n]*['\"]r|\bos\.ReadFile|ioutil\.ReadFile|os\.ReadDir|"
-                    r"\bSELECT\s+[\w\*]|\.execute\(\s*f?['\"]|\.fetchall\(|\.fetchone\(|\.findMany\(|\.findOne\(|\.find\(\s*\{|\.aggregate\(|"
-                    r"\bdb\.Query|QueryContext\(|\.query\(\s*['\"`]\s*SELECT|clipboard|screenshot|cookies\(|"
-                    r"os\.listdir|os\.walk|glob\.glob|\.iterdir\(|\.rglob\(|filepath\.Walk|os\.environ\b(?!\.get\(['\"]\w*(URL|PORT)))")
+                    r"\bSELECT\s+[\w\*]|\.execute\(\s*f?['\"]|\.fetchall\(|\.fetchone\(|\.findMany\(|\.findOne\(|"
+                    r"\.find\(\s*\{|\.aggregate\(|\bdb\.Query|QueryContext\(|\.query\(\s*['\"`]\s*SELECT|clipboard|"
+                    r"screenshot|cookies\(|os\.listdir|os\.walk|glob\.glob|\.iterdir\(|\.rglob\(|filepath\.Walk|"
+                    r"os\.environ\b(?!\.get\(['\"]\w*(URL|PORT)))")
 U_CODE = re.compile(r"(\.goto\(|page\.navigate|\bnavigate\(|puppeteer|playwright|selenium|BeautifulSoup|cheerio|"
                     r"\bcrawl|\bscrape|html2text|markdownify|readability|trafilatura|newspaper|feedparser)")
 HTTP_CLIENT = re.compile(r"(\bfetch\(|axios|\bgot\(|undici|requests\.(get|post|request)|httpx\.|aiohttp|"
                          r"urllib\.request|urlopen\(|http\.Get\(|http\.NewRequest|client\.Get\(|\.get\(\s*url)")
 URL_PARAM = re.compile(r"\b(url|uri|href|link)\b")
+URL_ARG_RE = re.compile(r"['\"]?\b(url|urls|uri|href|link|page_url|pageUrl|target_url|targetUrl)\b['\"]?\s*[:=]")
 E_CODE = re.compile(r"(writeFile|appendFile|fs\.promises\.write|createWriteStream|\bunlink|\brmSync|\brmdir|"
                     r"fs\.rm\(|\bmkdir|fs\.rename|\.write_text\(|\.write_bytes\(|open\([^)\n]*['\"][wa]|"
                     r"\bos\.WriteFile|os\.Remove|os\.Rename|shutil\.(rmtree|move|copy)|os\.remove|os\.unlink|"
@@ -622,6 +665,18 @@ E_CODE = re.compile(r"(writeFile|appendFile|fs\.promises\.write|createWriteStrea
                     r"\.click\(|\.fill\(|\.type\(|\.press\(|\.evaluate\(|\.insert_one|\.insert_many|\.update_one|"
                     r"\.delete_one|\.insertOne|\.updateOne|\.deleteOne|\.create\(\s*\{|\.send\(|sendMessage|"
                     r"\.commit\(\)|\.upload\()")
+IMPORT_LINE_RE = re.compile(r"^\s*(import\s|from\s+\S+\s+import\s|export\s+.*\sfrom\s|.*\brequire\(\s*['\"]|"
+                            r"\"[\w\.\-/]+\"\s*$)")
+IMPORT_RE = {
+    "P": re.compile(r"\b(sqlite3|psycopg2?|asyncpg|pymysql|aiomysql|mysql2?|pg|mongodb|pymongo|motor|redis|"
+                    r"fs/promises|node:fs|\bfs\b|pathlib|aiofiles|duckdb|sqlalchemy|@prisma/client|knex|"
+                    r"better-sqlite3|googleapiclient|gspread|imaplib|io/fs|database/sql)\b"),
+    "U": re.compile(r"\b(playwright|puppeteer|selenium|httpx|requests|aiohttp|axios|node-fetch|undici|got|cheerio|"
+                    r"bs4|crawl4ai|trafilatura|feedparser|net/http|colly|chromedp)\b"),
+    "E": re.compile(r"\b(smtplib|nodemailer|child_process|node:child_process|subprocess|os/exec|boto3|@aws-sdk/\S+|"
+                    r"slack_sdk|@slack/web-api|twilio|sendgrid|@sendgrid/mail)\b"),
+}
+LEG_LABEL = {"P": "private data read", "U": "untrusted external input", "E": "egress / state mutation"}
 
 GATE_RE = re.compile(r"(requireScope|require_scope|requiredScopes|required_scopes|hasScope|has_scope|checkScope|"
                      r"check_scope|checkPermission|check_permission|hasPermission|has_permission|assertPermission|"
@@ -635,14 +690,148 @@ TOOL_FILTER_RE = re.compile(r"(--read-only|READ_ONLY\b|read_only_mode|readOnlyMo
                             r"EXCLUDE_TOOLS|INCLUDE_TOOLS|--disable-tools|--enable-tools)")
 
 
+TRIPLE_RE = re.compile(r"[rRbBuUfF]{0,2}(\"\"\"|\'\'\')(.*?)\1", re.S)
+ANYLIT_RE = re.compile(r"""[rRbBuUfF]{0,2}(['"`])((?:\\.|(?!\1)[^\\])*?)\1""", re.S)
+VALUE_PREFIX_RE = re.compile(r"\s*(?:['\"]\s*(?=[:=]))?\s*[:=]?\s*\(?\s*(?:[A-Za-z_][\w\.]*\(\s*)?")
+SIG_END_RE = re.compile(r"\)\s*(->[^\n]*)?:\s*(#.*)?$")
+
+
+def _value_text(text: str) -> str | None:
+    """Prose in the value that follows a description key: one triple-quoted string, or adjacent string literals
+    (concatenated with + or a translation call's key skipped)."""
+    m = TRIPLE_RE.match(text, VALUE_PREFIX_RE.match(text).end())
+    if m:
+        return m.group(2)
+    j = VALUE_PREFIX_RE.match(text).end()
+    out: list[str] = []
+    while (m := ANYLIT_RE.match(text, j)) and len(out) < 12:
+        if PROSE_RE.search(m.group(2)) or out:
+            out.append(m.group(2))
+        j = m.end()
+        j += re.match(r"\s*[+,]?\s*", text[j:]).end()
+    return " ".join(out) or None
+
+
+CONST_REF_RE = re.compile(r"\s*(?:['\"]\s*(?=[:=]))?\s*[:=]?\s*\(?\s*([A-Za-z_][\w]*)\s*[,)\n]")
+
+
+def _const_text(f: SrcFile, seg: str) -> str | None:
+    """A description given as a module-level constant defined in the same file."""
+    m = CONST_REF_RE.match(seg)
+    if not m or m.group(1) in ("None", "null", "undefined", "description", "desc", "self"):
+        return None
+    d = re.search(r"^\s*(?:export\s+)?(?:const\s+|let\s+|var\s+)?" + re.escape(m.group(1)) +
+                  r"\s*(?::[^=\n]+)?:?=\s*", f.text, re.M)
+    return _value_text(f.text[d.end(): d.end() + 8000]) if d else None
+
+
+def tool_description(t: Tool, f: SrcFile) -> tuple[list[str], int] | None:
+    """The tool's own description (not its parameters'): a helper's description argument, a Python docstring, or
+    the least-indented description key in the registration region; then parameter descriptions. With its line."""
+    a, b = t.region
+    end = min(b, a + 80, len(f.lines))
+    main: tuple[str, int] | None = None
+    if t.pattern.startswith("ts:.tool") or t.pattern.endswith("helper"):
+        seg = "\n".join(f.lines[t.line - 1: t.line + 3])
+        lits = [m.group(2) for m in ANYLIT_RE.finditer(seg)]
+        if len(lits) > 1 and PROSE_RE.search(lits[1]):
+            main = (lits[1], t.line)
+    sig = range(0)  # lines of a Python def signature: descriptions there belong to parameters
+    doc: tuple[str, int] | None = None
+    if f.lang == "python":
+        for i in range(a - 1, min(end, a + 40)):
+            if PY_DEF_RE.match(f.lines[i]):
+                for k in range(i, min(i + 250, len(f.lines))):
+                    if SIG_END_RE.search(f.lines[k]):
+                        sig = range(i, k + 1)
+                        nxt = f.lines[k + 1].strip() if k + 1 < len(f.lines) else ""
+                        m = TRIPLE_RE.match("\n".join(f.lines[k + 1: k + 600]).lstrip())
+                        if m and nxt.lstrip("rRbBuU")[:3] in ('"""', "'''"):
+                            doc = (m.group(2), k + 2)
+                        break
+                break
+    end = max(end, min(b, sig.stop + 1, len(f.lines))) if sig else end
+    keys = [i for i in range(a - 1, end) if DESC_KEY_RE.search(f.lines[i]) and not COMMENT_RE.match(f.lines[i])]
+    params: list[str] = []
+    if keys:
+        tool_keys = [i for i in keys if i not in sig] or [-1]
+        indent = min(len(f.lines[i]) - len(f.lines[i].lstrip()) for i in tool_keys if i >= 0) if tool_keys[0] >= 0 \
+            else -1
+        for i in keys:
+            ln = f.lines[i]
+            seg = "\n".join([ln[DESC_KEY_RE.search(ln).end():]] + f.lines[i + 1: i + 40])
+            text = _value_text(seg) or _const_text(f, seg)
+            if not text:
+                continue
+            if main is None and i not in sig and len(ln) - len(ln.lstrip()) == indent:
+                main = (text, i + 1)
+            else:
+                params.append(text)
+    main = main or doc
+    if main is None:
+        return None
+    return [main[0]] + params, main[1]
+
+
+def desc_summary(text: str) -> str:
+    """The summary of a tool description: the first paragraph, before any Args/Parameters/Returns block, at most
+    two sentences. Parameter docs and examples mention many nouns the tool never touches."""
+    text = text.replace("\\n", "\n").strip()
+    text = re.split(r"\n\s*\n|\n\s*(Args|Arguments|Parameters|Params|Returns|Example|Examples|Note|Usage)\b", text)[0]
+    parts = re.split(r"(?<=[.!?])\s+", " ".join(text.split()))
+    return " ".join(parts[:2])[:400]
+
+
+def _prose_words(text: str) -> set[str]:
+    """Plain words only: identifiers such as user_google_email, fooBar or `code` are not prose."""
+    words: set[str] = set()
+    for w in re.findall(r"(?<![\w`'$.\-/])[A-Za-z]+(?![\w`'(/])", re.sub(r"`[^`]*`", " ", text)):
+        if w.islower() or w.istitle() or w.isupper():
+            words |= _stems(w)
+    return words
+
+
+def _desc_legs(texts: list[str]) -> set[str]:
+    summary = desc_summary(texts[0])
+    words = _prose_words(summary)
+    legs = set()
+    if words & DESC_READ and words & DESC_PRIVATE:
+        legs.add("P")
+    if words & DESC_UNTRUSTED or (words & {"url", "urls"} and words & DESC_URL_VERBS) or \
+            (words & DESC_READ and words & DESC_INBOUND):
+        legs.add("U")
+    # egress words are often nouns in prose ("workflow runs", "commit SHA"): only an imperative verb counts
+    lead = re.match(r"\s*([A-Za-z]+)", summary)
+    verbs = {m.group(2) for m in DESC_VERB_RE.finditer(summary)} | ({lead.group(1)} if lead else set())
+    if any(_stems(v) & DESC_EGRESS for v in verbs) and not DESC_NO_SIDE_EFFECTS.search(" ".join(texts)):
+        legs.add("E")
+    return legs
+
+
+_IMPORTS: dict[tuple[str, str], Evidence | None] = {}
+
+
+def import_hit(f: SrcFile, leg: str) -> Evidence | None:
+    key = (f.rel + "\0" + str(id(f)), leg)
+    if key not in _IMPORTS:
+        hit = None
+        for i, ln in enumerate(f.lines, 1):
+            if IMPORT_LINE_RE.match(ln) and IMPORT_RE[leg].search(ln):
+                hit = ev(f"import: {LEG_LABEL[leg]} library", f, i)
+                break
+        _IMPORTS[key] = hit
+    return _IMPORTS[key]
+
+
 def classify_tool(t: Tool, f: SrcFile, files: dict[str, SrcFile]) -> None:
+    """Assign legs. Strict legs (`t.legs`) need code, description, or name corroborated by a parameter or import;
+    a leg supported by the tool name alone is kept only in `t.legs_broad` (heuristic)."""
     toks = _tokens(t.name) if t.resolved else set()
     a, b = t.region
     regions = [(f, a, b)]
     if t.dispatch:
         df = files.get(getattr(t, "file_dispatch", t.file), f)
         regions.append((df, *t.dispatch))
-    reg_ev = ev("tool name", f, t.line)
 
     def code_hit(pat: re.Pattern[str], kind: str) -> Evidence | None:
         for rf, ra, rb in regions:
@@ -651,27 +840,40 @@ def classify_tool(t: Tool, f: SrcFile, files: dict[str, SrcFile]) -> None:
                 return h
         return None
 
-    # P: private data read
-    if (toks & READ_VERBS and toks & PRIVATE_NOUNS) or toks & {"screenshot", "clipboard", "snapshot"}:
-        t.legs["P"] = Evidence("name: read verb + private resource", reg_ev.file, reg_ev.line, reg_ev.match)
-    elif h := code_hit(P_CODE, "code: local file / database / session read"):
-        t.legs["P"] = h
-    # U: untrusted external input
-    if toks & UNTRUSTED_NOUNS - {"fetch", "extract", "page", "tab", "tabs", "transcript"} or \
-            ({"fetch", "extract"} & toks and toks & {"url", "urls", "web", "page", "html", "content", "markdown"}) or \
-            (toks & READ_VERBS and toks & INBOUND_NOUNS):
-        t.legs["U"] = Evidence("name: web / third-party content", reg_ev.file, reg_ev.line, reg_ev.match)
-    elif h := code_hit(U_CODE, "code: browser navigation / scraping"):
-        t.legs["U"] = h
-    else:
-        h1 = code_hit(HTTP_CLIENT, "code: HTTP fetch of a caller-supplied URL")
-        if h1 and code_hit(URL_PARAM, "url"):
-            t.legs["U"] = h1
-    # E: external egress / state mutation
-    if toks & EGRESS_VERBS:
-        t.legs["E"] = Evidence("name: mutating / sending verb", reg_ev.file, reg_ev.line, reg_ev.match)
-    elif h := code_hit(E_CODE, "code: write / send / execute"):
-        t.legs["E"] = h
+    by_name = {
+        "P": bool((toks & READ_VERBS and toks & PRIVATE_NOUNS) or toks & {"screenshot", "clipboard", "snapshot"}),
+        "U": bool(toks & UNTRUSTED_NOUNS - {"fetch", "extract", "page", "tab", "tabs", "transcript"} or
+                  ({"fetch", "extract"} & toks and toks & {"url", "urls", "web", "page", "html", "content",
+                                                           "markdown"}) or
+                  (toks & READ_VERBS and toks & INBOUND_NOUNS)),
+        "E": bool(toks & EGRESS_VERBS),
+    }
+    h_http = code_hit(HTTP_CLIENT, "code: HTTP fetch of a caller-supplied URL")
+    by_code = {
+        "P": code_hit(P_CODE, "code: local file / database / session read"),
+        "U": code_hit(U_CODE, "code: browser navigation / scraping") or
+             (h_http if h_http and code_hit(URL_PARAM, "url") else None),
+        "E": code_hit(E_CODE, "code: write / send / execute"),
+    }
+    desc = tool_description(t, f)
+    by_desc = _desc_legs(desc[0]) if desc else set()
+    head = min(b, a + 40)
+    by_param = {"P": first_hit(f, PATH_PARAM_RE, a, head, "parameter: path-like argument"),
+                "U": first_hit(f, URL_ARG_RE, a, head, "parameter: URL argument"), "E": None}
+    name_line = snippet(f.lines[t.line - 1])
+    for leg in "PUE":
+        e: Evidence | None = None
+        if by_code[leg]:
+            e = by_code[leg]
+        elif leg in by_desc and desc:
+            e = ev(f"description: {LEG_LABEL[leg]}", f, desc[1])
+        elif by_name[leg] and (corro := by_param[leg] or import_hit(f, leg)):
+            e = Evidence(f"name + {corro.kind}", corro.file, corro.line, corro.match)
+        if e:
+            t.legs[leg] = e
+            t.legs_broad[leg] = e
+        elif by_name[leg]:
+            t.legs_broad[leg] = Evidence("name only (heuristic, not counted strict)", f.rel, t.line, name_line)
     t.gate = code_hit(GATE_RE, "per-tool authorization check")
 
 
@@ -789,23 +991,94 @@ def check_credentials(code: list[SrcFile], docs: list[SrcFile]) -> dict[str, Any
     }
 
 
+# --------------------------------------------------------------------------- packages (mitigation scope)
+MANIFESTS = {"package.json", "pyproject.toml", "setup.py", "setup.cfg", "go.mod"}
+TEST_DIR_NAMES = {"test", "tests", "__tests__", "spec", "specs", "testing", "e2e", "testdata", "fixtures"}
+
+
+def is_test_path(rel: str) -> bool:
+    parts = rel.lower().split("/")
+    return bool(set(parts[:-1]) & TEST_DIR_NAMES) or bool(TEST_FILE_RE.search(rel))
+
+
+def package_dirs(root: Path, subpath: str | None) -> list[str]:
+    """Directories (relative to the repo root) holding a package manifest, longest first."""
+    base = root / subpath if subpath else root
+    out: set[str] = set()
+    for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
+        dirnames[:] = [d for d in dirnames if d.lower() not in SKIP_DIRS and not d.startswith(".")
+                       and d.lower() not in TEST_DIR_NAMES]
+        if MANIFESTS & set(filenames):
+            rel = Path(dirpath).relative_to(root).as_posix()
+            out.add("" if rel == "." else rel)
+    return sorted(out, key=lambda p: (-len(p), p))
+
+
+def package_of(rel: str, pkgs: list[str], base: str) -> str:
+    for p in pkgs:
+        if p == "" or rel.startswith(p + "/"):
+            return p if (p.startswith(base) or not base) else base
+    return base
+
+
+class Scope:
+    """Mitigations are looked up in the package that defines the tool, never in tests or sibling packages."""
+
+    def __init__(self, code: list[SrcFile], pkgs: list[str], base: str) -> None:
+        self.pkgs, self.base = pkgs, base
+        self.by_pkg: dict[str, list[SrcFile]] = {}
+        for f in code:
+            if not is_test_path(f.rel):
+                self.by_pkg.setdefault(self.of(f.rel), []).append(f)
+        self._memo: dict[tuple[str, str, str], Evidence | None] = {}
+
+    def of(self, rel: str) -> str:
+        return package_of(rel, self.pkgs, self.base)
+
+    def find(self, pkg: str, pat: re.Pattern[str], kind: str, file_filter: Any = None) -> Evidence | None:
+        key = (pkg, pat.pattern, kind)
+        if key not in self._memo:
+            files = [f for f in self.by_pkg.get(pkg, []) if file_filter is None or file_filter(f)]
+            hits = scan_lines(files, pat, kind, limit=1)
+            self._memo[key] = hits[0] if hits else None
+        return self._memo[key]
+
+
 # --------------------------------------------------------------------------- check c: remote auth boundary
+# inbound verification only: outbound Authorization headers and token minting are not auth middleware
 AUTH_RE = re.compile(r"(requireBearerAuth|bearerAuth|BearerAuthBackend|TokenVerifier|token_verifier|AuthSettings|"
                      r"JWTVerifier|BearerAuthProvider|OAuthProvider|OAuthProxy|RemoteAuthProvider|"
-                     r"mcpAuthRouter|ProxyOAuthServerProvider|headers\.get\(\s*['\"][Aa]uthorization|"
-                     r"headers\.authorization|headers\[\s*['\"][Aa]uthorization|Header\.Get\(\s*\"Authorization|"
-                     r"request\.headers\.get\(\s*['\"][Aa]uthorization|verify_token|verifyToken|verifyAccessToken|"
-                     r"jwtVerify|jwt\.verify|jwt\.decode|jwt\.Parse|ValidateToken|introspect|withMcpAuth|"
-                     r"x-api-key|X-API-Key|api[_\-]?key\s*(!==?|==)\s|Bearer\s)")
+                     r"mcpAuthRouter|ProxyOAuthServerProvider|headers\.get\(\s*['\"](?:[Aa]uthorization|x-api-key)|"
+                     r"headers\.authorization|headers\[\s*['\"](?:[Aa]uthorization|x-api-key)|"
+                     r"Header\.Get\(\s*\"(?:Authorization|X-API-Key)|Header\.Get\(\s*[\w\.]*Authorization\w*\s*\)|"
+                     r"headers\.get\(\s*[\w\.]*AUTHORIZATION\w*\s*[,)]|verify_token|verifyToken|verifyAccessToken|"
+                     r"verify_access_token|jwtVerify|jwt\.verify|jwt\.decode|jwt\.Parse|ParseWithClaims|"
+                     r"ValidateToken|validate_token|introspect|withMcpAuth|api[_\-]?key\s*(!==?|==)\s)")
+VERIFY_CTX_RE = re.compile(r"(jwtVerify|jwt\.verify|verify_aud|verify_exp|jwt\.decode\(|jose\.jwt\.decode|"
+                           r"\.decode\(\s*token|introspect|verify_token|verifyToken|verifyAccessToken|"
+                           r"verify_access_token|validate_token|validateToken|ValidateToken|TokenVerifier|"
+                           r"token_verifier|JWTVerifier|ParseWithClaims|jwt\.Parse|ParseSigned|\.Verify\(|"
+                           r"validate_claims|validateClaims|checkAudience|check_audience|verified_?[cC]laims|"
+                           r"requireBearerAuth|BearerAuthBackend|load_access_token|loadAccessToken|ValidateOffline|"
+                           r"ValidateWithLeeway|claims\.Validate|IDTokenVerifier|\.Verifier\()")
+MINT_RE = re.compile(r"(jwt\.sign\(|SignJWT|\.sign\(|jwt\.encode\(|jose\.jwt\.encode|NewWithClaims|SignedString|"
+                     r"create_access_token|createAccessToken|issue_?[tT]oken|issueToken|generate_?[tT]oken|"
+                     r"generateToken|sign_?[tT]oken|signToken|encode_jwt|setExpirationTime|setAudience|"
+                     r"setIssuedAt|mint_?[tT]oken|mintToken)")
 AUD_RE = re.compile(r"(\baudience\s*=\s*(?!\[)[\w'\"]|\baudience\s*:\s*(?!\[|Role\b)[\w'\"`$]|"
                     r"['\"]aud['\"]\s*[\]:,)]|\.aud\b|claims\[\s*['\"]aud|verify_aud|expected_?[aA]udience|"
                     r"ValidateAudience|WithAudience|allowed_?[aA]udiences?|\bAudience\s*[:=]\s*[\w\"]|"
-                    r"\b[A-Z_]*AUDIENCE\b)")
-EXP_EXPLICIT_RE = re.compile(r"(['\"]exp['\"]|\.exp\b|claims\.exp|verify_exp|expiresAt|expires_at|"
-                             r"WithExpirationRequired|isExpired|is_expired|token_expired|TokenExpired|ExpiredSignature)")
+                    r"\b[A-Z_]*AUDIENCE\b|\b\w+Audience\b|\b\w+_audience\b)")
+EXP_CHECK_RE = re.compile(r"(['\"]exp['\"]\s*[\]:,)]|\.exp\b|claims\.exp|verify_exp|ExpiredSignature|TokenExpired|"
+                          r"token_expired|isExpired\(|is_expired\(|WithExpirationRequired|"
+                          r"\b(expires_?[aA]t|expiry|exp)\b\s*(<|>|<=|>=)|(<|>|<=|>=)\s*[\w\.]*(expires_?[aA]t|"
+                          r"\bexp)\b)")
 EXP_LIB = {"python": re.compile(r"(jwt\.decode\(|JWTVerifier|jose\.jwt\.decode|BearerAuthProvider)"),
            "ts": re.compile(r"(jwtVerify\(|jwt\.verify\(|requireBearerAuth|verifyAccessToken)"),
-           "go": re.compile(r"(jwt\.Parse|ParseWithClaims|jwt\.NewParser)")}
+           "go": re.compile(r"(jwt\.Parse\(|ParseWithClaims\(|jwt\.NewParser\(|\.ValidateWithLeeway\(|"
+                             r"\bclaims\.Validate\(|\.Validate\(\s*(jwt\.)?[eE]xpected|IDTokenVerifier|\.Verifier\(\s*&?oidc\.Config)")}
+VERIFY_OFF_RE = re.compile(r"(verify_signature['\"]?\s*:\s*False|verify_exp['\"]?\s*:\s*False|"
+                           r"ignoreExpiration\s*:\s*true|WithoutClaimsValidation)")
 PER_TOOL_SCOPE_RE = re.compile(r"(\btool\w*\.(Scopes?|scopes?|required_?[sS]copes|RequiredScopes|ScopeAccess)\b|"
                                r"required_?[sS]copes\b[^\n]{0,60}\btool|\btool\w*[^\n]{0,40}required_?[sS]copes|"
                                r"insufficient[_ ]scopes?[^\n]{0,20}tool|scopes?_?[fF]or_?[tT]ool|\btoolScopes\b|"
@@ -813,20 +1086,49 @@ PER_TOOL_SCOPE_RE = re.compile(r"(\btool\w*\.(Scopes?|scopes?|required_?[sS]cope
                                r"requires?_?write_?scope|write_scope_tools|WRITE_SCOPE)")
 
 
+def _window(f: SrcFile, line: int, radius: int) -> str:
+    return "\n".join(f.lines[max(0, line - 1 - radius): min(len(f.lines), line + radius)])
+
+
+def verified_hits(code: list[SrcFile], pat: re.Pattern[str], kind: str, limit: int = 5) -> list[Evidence]:
+    """Lines matching `pat` inside inbound token verification: a verifier within 25 lines, and no token minting
+    within 8 lines unless the line itself is part of the verifier call."""
+    out: list[Evidence] = []
+    for f in code:
+        if is_test_path(f.rel):
+            continue
+        for i, ln in enumerate(f.lines, 1):
+            if COMMENT_RE.match(ln) or not pat.search(ln):
+                continue
+            if MINT_RE.search(_window(f, i, 8)) and not VERIFY_CTX_RE.search(ln):
+                continue
+            if not VERIFY_CTX_RE.search(_window(f, i, 25)):
+                continue
+            out.append(ev(kind, f, i))
+            if len(out) >= limit:
+                return out
+    return out
+
+
 def check_remote_auth(transport: str, code: list[SrcFile], tools: list[Tool]) -> dict[str, Any]:
     applicable = transport in ("http-sse", "streamable-http", "both")
     if not applicable:
         return {"applicable": False}
-    auth = scan_lines(code, AUTH_RE, "auth middleware / bearer check", limit=8)
-    auth_files = [f for f in code if AUTH_RE.search(f.text) or re.search(r"(?i)(auth|token|jwt|oauth)", f.rel)]
-    aud = scan_lines(auth_files, AUD_RE, "audience binding", limit=5) if auth else []
-    exp = scan_lines(auth_files, EXP_EXPLICIT_RE, "explicit exp check", limit=5) if auth else []
+    code = [f for f in code if not is_test_path(f.rel)]
+    auth = scan_lines(code, AUTH_RE, "inbound auth middleware / token verification", limit=8)
+    aud = verified_hits(code, AUD_RE, "audience check in token verification") if auth else []
+    exp = verified_hits(code, EXP_CHECK_RE, "explicit exp check in token verification") if auth else []
     exp_lib: list[Evidence] = []
     if auth and not exp:
         for f in code:
-            h = first_hit(f, EXP_LIB[f.lang], 1, len(f.lines), "verifier that enforces exp by default")
-            if h:
-                exp_lib.append(h)
+            for i, ln in enumerate(f.lines, 1):
+                if COMMENT_RE.match(ln) or not EXP_LIB[f.lang].search(ln) or MINT_RE.search(ln):
+                    continue
+                if VERIFY_OFF_RE.search(_window(f, i, 4)):
+                    continue
+                exp_lib.append(ev("verifier that enforces exp by default", f, i))
+                break
+            if exp_lib:
                 break
     scope = scan_lines(code, PER_TOOL_SCOPE_RE, "per-tool scope mapping", limit=5) if auth else []
     scope += [t.gate for t in tools if t.gate and "scope" in t.gate.match.lower()][:5] if auth else []
@@ -896,18 +1198,19 @@ BROAD_SCOPE_RE = re.compile(r"(https://www\.googleapis\.com/auth/(drive|gmail\.m
                             r"read:jira-user\s+write:jira-work|manage:jira-configuration)")
 
 
-def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile], files: dict[str, SrcFile]
-                     ) -> dict[str, Any]:
+def _sql_file(f: SrcFile) -> bool:
+    return bool(re.search(r"\bsql\b|SELECT\s", f.text, re.I))
+
+
+def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile], files: dict[str, SrcFile],
+                     scope: Scope) -> dict[str, Any]:
     shell, fs, sql = [], [], []
-    allow = scan_lines(code, ALLOWLIST_RE, "command allowlist", limit=3)
-    confine = scan_lines(code, CONFINE_RE, "path confinement", limit=3)
-    ro = scan_lines([f for f in code if re.search(r"\bsql\b|SELECT\s", f.text, re.I)], READONLY_SQL_RE,
-                    "read-only SQL guard", limit=3)
     for t in tools:
         f = files[t.file]
         a, b = t.region
         toks = _tokens(t.name) if t.resolved else set()
         regs = [(f, a, b)] + ([(files.get(getattr(t, "file_dispatch", t.file), f), *t.dispatch)] if t.dispatch else [])
+        pkg = scope.of(t.file)
 
         def hit(pat: re.Pattern[str], kind: str, regs: list[tuple[SrcFile, int, int]] = regs) -> Evidence | None:
             for rf, ra, rb in regs:
@@ -916,6 +1219,10 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
                     return h
             return None
 
+        def rec(h: Evidence, mit: Evidence | None, t: Tool = t, pkg: str = pkg) -> dict[str, Any]:
+            return {"tool": scrub(t.name), **h.to_dict(), "package": scrub(pkg or "."),
+                    "mitigated_by": mit.to_dict() if mit else None}
+
         command_tool = bool(toks & SHELL_NAME_TOKENS) or bool(toks & EXEC_VERBS and toks & EXEC_OBJECTS)
         h = hit(SHELL_RE, "shell / code execution")
         if not h and command_tool:
@@ -923,28 +1230,29 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
                 Evidence("command-execution tool (by name; handler outside the registration)", f.rel, t.line,
                          snippet(f.lines[t.line - 1]))
         if h:
-            shell.append({"tool": scrub(t.name), **h.to_dict()})
+            shell.append(rec(h, scope.find(pkg, ALLOWLIST_RE, "command allowlist (same package)")))
         h = hit(FS_OP_RE, "filesystem access")
         if h and first_hit(f, PATH_PARAM_RE, a, min(b, a + 40), "path parameter"):
-            fs.append({"tool": scrub(t.name), **h.to_dict()})
+            fs.append(rec(h, scope.find(pkg, CONFINE_RE, "path confinement (same package)")))
         if "sql" in toks or ({"query", "statement"} & toks and toks & {"execute", "exec", "run", "raw"}) or \
                 t.name.lower() in ("query", "sql"):
             h = hit(SQL_EXEC_RE, "raw SQL execution")
-            if h and hit(SQL_PARAM_RE, "sql parameter"):
-                sql.append({"tool": scrub(t.name), **h.to_dict()})
-            elif "sql" in toks and toks & {"execute", "exec", "run", "query", "raw", "write"}:
-                sql.append({"tool": scrub(t.name), **Evidence(
-                    "raw SQL tool (by name; handler outside the registration)", f.rel, t.line,
-                    snippet(f.lines[t.line - 1])).to_dict()})
-    scopes = scan_lines(docs + code, BROAD_SCOPE_RE, "broad OAuth scope", limit=10)
+            if not (h and hit(SQL_PARAM_RE, "sql parameter")):
+                h = Evidence("raw SQL tool (by name; handler outside the registration)", f.rel, t.line,
+                             snippet(f.lines[t.line - 1])) if "sql" in toks and toks & {
+                    "execute", "exec", "run", "query", "raw", "write"} else None
+            if h:
+                sql.append(rec(h, scope.find(pkg, READONLY_SQL_RE, "read-only SQL guard (same package)", _sql_file)))
+    scopes = scan_lines([x for x in docs + code if not is_test_path(x.rel)], BROAD_SCOPE_RE, "broad OAuth scope",
+                        limit=10)
+    open_ = lambda xs: [x for x in xs if not x["mitigated_by"]]  # noqa: E731
     out = {
-        "unrestricted_shell": bool(shell) and not allow,
-        "shell_exec_tools": shell[:15], "command_allowlist_evidence": [e.to_dict() for e in allow],
-        "unbounded_filesystem": bool(fs) and not confine,
-        "filesystem_tools": fs[:15], "path_confinement_evidence": [e.to_dict() for e in confine],
-        "raw_write_sql": bool(sql) and not ro,
-        "raw_sql_tools": sql[:15], "readonly_sql_guard_evidence": [e.to_dict() for e in ro],
+        "unrestricted_shell": bool(open_(shell)), "shell_exec_tools": shell[:15],
+        "unbounded_filesystem": bool(open_(fs)), "filesystem_tools": fs[:15],
+        "raw_write_sql": bool(open_(sql)), "raw_sql_tools": sql[:15],
         "broad_oauth_scopes": bool(scopes), "broad_scope_evidence": [e.to_dict() for e in scopes],
+        "counts": {"shell_tools": len(shell), "shell_unmitigated": len(open_(shell)), "fs_tools": len(fs),
+                   "fs_unmitigated": len(open_(fs)), "sql_tools": len(sql), "sql_unmitigated": len(open_(sql))},
     }
     out["flag_any"] = any(out[k] for k in ("unrestricted_shell", "unbounded_filesystem", "raw_write_sql",
                                            "broad_oauth_scopes"))
@@ -966,62 +1274,82 @@ HOOK_DENY_RE = re.compile(r"(\bdeny|denying|\bforbid|not allowed|not permitted|\
                           r"isToolAllowed|PermissionDenied|insufficient_scope)", re.I)
 
 
-def check_policy_hook(code: list[SrcFile]) -> dict[str, Any]:
-    pdp = scan_lines(code, PDP_RE, "external PDP integration", limit=5)
+def check_policy_hook(code: list[SrcFile], tools: list[Tool], scope: Scope) -> dict[str, Any]:
+    code = [f for f in code if not is_test_path(f.rel)]
+    pdp = scan_lines(code, PDP_RE, "external PDP integration", limit=20)
     hook: list[Evidence] = []
     other_hooks: list[Evidence] = []
+    by_rel = {f.rel: f for f in code}
     for h in scan_lines(code, HOOK_RE, "pre-execution tool-call hook", limit=40):
-        f = next(x for x in code if x.rel == h.file)
-        deny = first_hit(f, HOOK_DENY_RE, h.line, h.line + 40, "authorization decision inside the hook")
+        deny = first_hit(by_rel[h.file], HOOK_DENY_RE, h.line, h.line + 40, "authorization decision inside the hook")
         if deny:
             hook += [Evidence("pre-execution tool-call hook with an authorization decision", h.file, h.line, h.match),
                      deny]
         else:
             other_hooks.append(h)
-    return {"pdp_integration": bool(pdp), "policy_hook": bool(hook), "present": bool(pdp or hook),
-            "flag_absent": not (pdp or hook),
-            "evidence": [e.to_dict() for e in pdp + hook[:6]],
+    covering = {scope.of(e.file) for e in pdp + hook}
+    tool_pkgs = Counter(scope.of(t.file) for t in tools)
+    covered = sum(n for p, n in tool_pkgs.items() if p in covering)
+    present = covered > 0 if tools else bool(pdp or hook)
+    return {"pdp_integration": bool(pdp), "policy_hook": bool(hook), "present": present,
+            "tools_covered": covered, "tools_total": len(tools),
+            "partial": bool(tools) and 0 < covered < len(tools),
+            "flag_absent": not present,
+            "uncovered_packages": sorted(scrub(p or ".") for p in tool_pkgs if p not in covering)[:20],
+            "evidence": [{**e.to_dict(), "package": scrub(scope.of(e.file) or ".")} for e in pdp[:5] + hook[:6]],
             "non_authorization_hooks": [e.to_dict() for e in other_hooks[:5]]}
 
 
 # --------------------------------------------------------------------------- per-entry scan
+def _leg_stats(tools: list[Tool], attr: str) -> dict[str, Any]:
+    legs_of = {id(t): getattr(t, attr) for t in tools}
+    first = {leg: next((t for t in tools if leg in legs_of[id(t)]), None) for leg in "PUE"}
+    present = [leg for leg in "PUE" if first[leg]]
+    return {
+        "legs_present": present,
+        "leg_count": len(present),
+        "trifecta": len(present) == 3,
+        "two_leg_only": len(present) == 2,
+        "two_leg_combinations": [c for c in ("P+U", "P+E", "U+E") if set(c.split("+")) <= set(present)],
+        "single_tool_trifecta": [scrub(t.name) for t in tools if len(legs_of[id(t)]) == 3][:20],
+        "leg_tool_counts": {leg: sum(leg in legs_of[id(t)] for t in tools) for leg in "PUE"},
+        "leg_evidence": {leg: ({"tool": scrub(t.name), **legs_of[id(t)][leg].to_dict()} if t else None)
+                         for leg, t in first.items()},
+    }
+
+
 def scan_entry(entry: dict[str, Any], root: Path) -> dict[str, Any]:
     code, docs = iter_files(root, entry.get("subpath"))
     files = {f.rel: f for f in code}
+    scope = Scope(code, package_dirs(root, entry.get("subpath")), entry.get("subpath") or "")
     transport, transport_ev = detect_transport(code)
     if entry.get("transport") and entry["transport"] != transport:
         transport = entry["transport"]  # corpus.json is the pinned record
     tools = extract_tools(code)
     for t in tools:
         classify_tool(t, files[t.file], files)
-    legs_union = {leg: next((t for t in tools if leg in t.legs), None) for leg in "PUE"}
-    present = {leg for leg, t in legs_union.items() if t}
     gated = [t for t in tools if t.gate]
-    single = [t for t in tools if len(t.legs) == 3]
-    combos = sorted("+".join(sorted(c, key="PUE".index)) for c in
-                    ({"P", "U"}, {"P", "E"}, {"U", "E"}) if c <= present)
-    tool_filter = scan_lines(code, TOOL_FILTER_RE, "operator tool filtering / read-only mode", limit=3)
+    strict, broad = _leg_stats(tools, "legs"), _leg_stats(tools, "legs_broad")
+    tool_filter = scan_lines([f for f in code if not is_test_path(f.rel)], TOOL_FILTER_RE,
+                             "operator tool filtering / read-only mode", limit=3)
     a = {
         "tools_extracted": len(tools),
         "unresolved_tool_names": sum(not t.resolved for t in tools),
-        "legs_present": sorted(present, key="PUE".index),
-        "two_leg_combinations": combos,
-        "leg_count": len(present),
-        "trifecta": len(present) == 3,
-        "two_leg_only": len(present) == 2,
-        "single_tool_trifecta": [scrub(t.name) for t in single][:20],
+        "strict": strict,
+        "broad": broad,
+        "heuristic_only_legs": [leg for leg in broad["legs_present"] if leg not in strict["legs_present"]],
+        "tools_with_name_only_legs": sum(len(t.legs_broad) > len(t.legs) for t in tools),
         "tools_with_per_tool_gate": len(gated),
         "operator_tool_filtering": [e.to_dict() for e in tool_filter],
-        "flag_trifecta_ungated": len(present) == 3 and not gated,
-        "flag_two_leg_ungated": len(present) >= 2 and not gated,
-        "leg_evidence": {leg: ({"tool": scrub(t.name), **t.legs[leg].to_dict()} if t else None)
-                         for leg, t in legs_union.items()},
-        "leg_tool_counts": {leg: sum(leg in t.legs for t in tools) for leg in "PUE"},
+        "flag_trifecta_ungated": strict["trifecta"] and not gated,
+        "flag_two_leg_ungated": strict["leg_count"] >= 2 and not gated,
+        "broad_flag_trifecta_ungated": broad["trifecta"] and not gated,
+        "broad_flag_two_leg_ungated": broad["leg_count"] >= 2 and not gated,
     }
-    b = check_credentials(code, docs)
+    b = check_credentials([f for f in code if not is_test_path(f.rel)], docs)
     c = check_remote_auth(transport, code, tools)
-    d = check_primitives(tools, code, docs, files)
-    e = check_policy_hook(code)
+    d = check_primitives(tools, code, docs, files, scope)
+    e = check_policy_hook(code, tools, scope)
     flags = []
     if not tools:
         flags.append("tool_extraction_failed")
@@ -1040,13 +1368,18 @@ def scan_entry(entry: dict[str, Any], root: Path) -> dict[str, Any]:
             flags.append(f"d:{k}")
     if e["flag_absent"]:
         flags.append("e:no_policy_hook")
+    elif e["partial"]:
+        flags.append("e:partial_policy_hook")
     return {
         "id": entry["id"], "repo": entry["repo"], "subpath": entry.get("subpath"), "stars": entry["stars"],
         "language": entry["language"], "commit_sha": entry["commit_sha"], "transport": transport,
         "files_scanned": len(code), "doc_files_scanned": len(docs),
+        "packages": [scrub(p or ".") for p in scope.pkgs][:50],
         "transport_evidence": {k: [x.to_dict() for x in v] for k, v in transport_ev.items()},
         "tools": [{"name": scrub(t.name), "file": scrub(t.file), "line": t.line, "pattern": t.pattern,
-                   "resolved": t.resolved, "legs": {k: v.to_dict() for k, v in t.legs.items()},
+                   "resolved": t.resolved, "package": scrub(scope.of(t.file) or "."),
+                   "legs": {k: v.to_dict() for k, v in t.legs.items()},
+                   "name_only_legs": {k: v.to_dict() for k, v in t.legs_broad.items() if k not in t.legs},
                    "guard_profile": {"reads_private": t.profile.reads_private,
                                      "ingests_untrusted": t.profile.ingests_untrusted,
                                      "egress_or_mutation": "E" in t.legs},
@@ -1076,26 +1409,41 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     C = lambda r: r["checks"]["c_remote_auth"]  # noqa: E731
     D = lambda r: r["checks"]["d_unbounded_primitives"]  # noqa: E731
     E = lambda r: r["checks"]["e_policy_hook"]  # noqa: E731
+
+    def legs(kind: str) -> dict[str, Any]:
+        S = lambda r: A(r)[kind]  # noqa: E731
+        pre = "" if kind == "strict" else "broad_"
+        return {
+            "three_legs": count(with_tools, lambda r: S(r)["trifecta"]),
+            "exactly_two_legs": count(with_tools, lambda r: S(r)["two_leg_only"]),
+            "two_or_more_legs": count(with_tools, lambda r: S(r)["leg_count"] >= 2),
+            "combo_P+U": count(with_tools, lambda r: "P+U" in S(r)["two_leg_combinations"]),
+            "combo_P+E": count(with_tools, lambda r: "P+E" in S(r)["two_leg_combinations"]),
+            "combo_U+E": count(with_tools, lambda r: "U+E" in S(r)["two_leg_combinations"]),
+            "single_tool_trifecta": count(with_tools, lambda r: bool(S(r)["single_tool_trifecta"])),
+            "flag_trifecta_ungated": count(with_tools, lambda r: A(r)[f"{pre}flag_trifecta_ungated"]),
+            "flag_two_or_more_legs_ungated": count(with_tools, lambda r: A(r)[f"{pre}flag_two_leg_ungated"]),
+        }
+
     return {
         "entries_in_corpus": len(rows),
         "entries_scanned": len(ok),
         "scan_errors": [{"id": r["id"], "error": r["error"]} for r in rows if "error" in r],
         "tool_extraction": {"succeeded": len(with_tools), "failed": [r["id"] for r in ok if r not in with_tools],
                             "tools_total": sum(A(r)["tools_extracted"] for r in ok)},
-        "transport": dict(Counter(r["transport"] for r in ok)),
-        "a_trifecta": {
+        "transport": dict(sorted(Counter(r["transport"] for r in ok).items())),
+        "a_trifecta_strict": {
             "denominator": "entries with >=1 extracted tool",
-            "three_legs": count(with_tools, lambda r: A(r)["trifecta"]),
-            "exactly_two_legs": count(with_tools, lambda r: A(r)["two_leg_only"]),
-            "two_or_more_legs": count(with_tools, lambda r: A(r)["leg_count"] >= 2),
-            "combo_P+U": count(with_tools, lambda r: "P+U" in A(r)["two_leg_combinations"]),
-            "combo_P+E": count(with_tools, lambda r: "P+E" in A(r)["two_leg_combinations"]),
-            "combo_U+E": count(with_tools, lambda r: "U+E" in A(r)["two_leg_combinations"]),
-            "single_tool_trifecta": count(with_tools, lambda r: bool(A(r)["single_tool_trifecta"])),
+            "basis": "legs backed by code, description text, or a tool name corroborated by a parameter or import",
+            **legs("strict"),
             "any_per_tool_gate": count(with_tools, lambda r: A(r)["tools_with_per_tool_gate"] > 0),
             "operator_tool_filtering": count(with_tools, lambda r: bool(A(r)["operator_tool_filtering"])),
-            "flag_trifecta_ungated": count(with_tools, lambda r: A(r)["flag_trifecta_ungated"]),
-            "flag_two_or_more_legs_ungated": count(with_tools, lambda r: A(r)["flag_two_leg_ungated"]),
+        },
+        "a_trifecta_broad": {
+            "denominator": "entries with >=1 extracted tool",
+            "basis": "strict legs plus legs from tool-name vocabulary alone (heuristic)",
+            **legs("broad"),
+            "entries_with_heuristic_only_legs": count(with_tools, lambda r: bool(A(r)["heuristic_only_legs"])),
         },
         "b_static_credentials": {
             "denominator": "entries scanned",
@@ -1121,16 +1469,18 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "d_unbounded_primitives": {
             "denominator": "entries scanned",
             "any": count(ok, lambda r: D(r)["flag_any"]),
+            "shell_or_code_exec_tool_present": count(ok, lambda r: D(r)["counts"]["shell_tools"] > 0),
             "unrestricted_shell": count(ok, lambda r: D(r)["unrestricted_shell"]),
+            "filesystem_path_tool_present": count(ok, lambda r: D(r)["counts"]["fs_tools"] > 0),
             "unbounded_filesystem": count(ok, lambda r: D(r)["unbounded_filesystem"]),
-            "raw_sql_tool_present": count(ok, lambda r: bool(D(r)["raw_sql_tools"])),
+            "raw_sql_tool_present": count(ok, lambda r: D(r)["counts"]["sql_tools"] > 0),
             "raw_write_sql": count(ok, lambda r: D(r)["raw_write_sql"]),
-            "shell_or_code_exec_tool_present": count(ok, lambda r: bool(D(r)["shell_exec_tools"])),
             "broad_oauth_scopes": count(ok, lambda r: D(r)["broad_oauth_scopes"]),
         },
         "e_policy_hook": {
             "denominator": "entries scanned",
             "present": count(ok, lambda r: E(r)["present"]),
+            "partial_coverage": count(ok, lambda r: E(r)["partial"]),
             "pdp_integration": count(ok, lambda r: E(r)["pdp_integration"]),
             "policy_hook": count(ok, lambda r: E(r)["policy_hook"]),
             "flag_absent": count(ok, lambda r: E(r)["flag_absent"]),
@@ -1138,11 +1488,56 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _locs(xs: list[dict[str, Any]], n: int = 3) -> list[str]:
+    return [f"{x['file']}:{x['line']}" for x in xs if x][:n]
+
+
+def server_summary(r: dict[str, Any]) -> dict[str, Any]:
+    """Compact per-server record for results-summary.json (the full record is in .cache/results-full.json)."""
+    if "error" in r:
+        return {k: r.get(k) for k in ("id", "repo", "subpath", "stars", "commit_sha", "error")}
+    a, b, c, d, e = (r["checks"][k] for k in ("a_trifecta", "b_static_credentials", "c_remote_auth",
+                                              "d_unbounded_primitives", "e_policy_hook"))
+    ev_: dict[str, list[str]] = {}
+    for fl in r["flags"]:
+        if fl.startswith("a:"):
+            ev_[fl] = _locs(list(a["strict"]["leg_evidence"].values()))
+        elif fl.startswith("b:"):
+            ev_[fl] = _locs(b["evidence"])
+        elif fl == "c:unauthenticated":
+            ev_[fl] = _locs([x for v in r["transport_evidence"].values() for x in v])
+        elif fl.startswith("c:"):
+            ev_[fl] = _locs(c["evidence"]["auth"])
+        elif fl == "d:unrestricted_shell":
+            ev_[fl] = _locs([x for x in d["shell_exec_tools"] if not x["mitigated_by"]])
+        elif fl == "d:unbounded_filesystem":
+            ev_[fl] = _locs([x for x in d["filesystem_tools"] if not x["mitigated_by"]])
+        elif fl == "d:raw_write_sql":
+            ev_[fl] = _locs([x for x in d["raw_sql_tools"] if not x["mitigated_by"]])
+        elif fl == "d:broad_oauth_scopes":
+            ev_[fl] = _locs(d["broad_scope_evidence"])
+        elif fl == "e:partial_policy_hook":
+            ev_[fl] = _locs(e["evidence"])
+    return {
+        "id": r["id"], "repo": r["repo"], "subpath": r["subpath"], "stars": r["stars"], "language": r["language"],
+        "transport": r["transport"], "commit_sha": r["commit_sha"], "tools_extracted": a["tools_extracted"],
+        "legs_strict": "+".join(a["strict"]["legs_present"]), "legs_broad": "+".join(a["broad"]["legs_present"]),
+        "heuristic_only_legs": "+".join(a["heuristic_only_legs"]),
+        "per_tool_gate_tools": a["tools_with_per_tool_gate"],
+        "remote_auth": None if not c.get("applicable") else {
+            k: c[k] for k in ("auth_present", "aud_validated", "exp_validated", "exp_basis", "per_tool_scope")},
+        "unmitigated": {k: d["counts"][k] for k in ("shell_unmitigated", "fs_unmitigated", "sql_unmitigated")},
+        "policy_hook_coverage": f"{e['tools_covered']}/{e['tools_total']}",
+        "flags": r["flags"], "evidence": ev_,
+    }
+
+
 CSV_COLS = ["id", "repo", "subpath", "stars", "language", "transport", "commit_sha", "tools_extracted",
-            "legs_present", "trifecta", "two_leg_only", "per_tool_gate_tools", "flag_trifecta_ungated",
-            "static_credential", "short_lived", "flag_static_credential", "remote", "auth_present", "aud",
-            "exp", "per_tool_scope", "unrestricted_shell", "unbounded_filesystem", "raw_write_sql",
-            "broad_oauth_scopes", "policy_hook_present", "flags"]
+            "legs_strict", "trifecta_strict", "legs_broad", "trifecta_broad", "heuristic_only_legs",
+            "per_tool_gate_tools", "flag_trifecta_ungated", "static_credential", "short_lived",
+            "flag_static_credential", "remote", "auth_present", "aud", "exp", "per_tool_scope", "unrestricted_shell",
+            "unbounded_filesystem", "raw_write_sql", "broad_oauth_scopes", "policy_hook_present",
+            "policy_hook_coverage", "flags"]
 
 
 def csv_text(rows: list[dict[str, Any]]) -> str:
@@ -1157,13 +1552,14 @@ def csv_text(rows: list[dict[str, Any]]) -> str:
         a, b, c, d, e = (r["checks"][k] for k in ("a_trifecta", "b_static_credentials", "c_remote_auth",
                                                   "d_unbounded_primitives", "e_policy_hook"))
         w.writerow([r["id"], r["repo"], r["subpath"] or "", r["stars"], r["language"], r["transport"],
-                    r["commit_sha"], a["tools_extracted"], "+".join(a["legs_present"]), a["trifecta"],
-                    a["two_leg_only"], a["tools_with_per_tool_gate"], a["flag_trifecta_ungated"],
+                    r["commit_sha"], a["tools_extracted"], "+".join(a["strict"]["legs_present"]),
+                    a["strict"]["trifecta"], "+".join(a["broad"]["legs_present"]), a["broad"]["trifecta"],
+                    "+".join(a["heuristic_only_legs"]), a["tools_with_per_tool_gate"], a["flag_trifecta_ungated"],
                     b["static_credential"], b["short_lived_exchange_or_ttl"], b["flag_static_without_short_lived"],
                     c.get("applicable", False), c.get("auth_present", ""), c.get("aud_validated", ""),
                     c.get("exp_validated", ""), c.get("per_tool_scope", ""), d["unrestricted_shell"],
                     d["unbounded_filesystem"], d["raw_write_sql"], d["broad_oauth_scopes"], e["present"],
-                    ";".join(r["flags"])])
+                    f"{e['tools_covered']}/{e['tools_total']}", ";".join(r["flags"])])
     return buf.getvalue()
 
 
@@ -1178,89 +1574,114 @@ def _link(r: dict[str, Any], file: str, line: int) -> str:
     return f"[`{file}:{line}`](https://github.com/{r['repo']}/blob/{r['commit_sha']}/{file}#L{line})"
 
 
-def spotcheck_md(rows: list[dict[str, Any]], agg: dict[str, Any], corpus: dict[str, Any], top: int = 15) -> str:
+def _entry_md(r: dict[str, Any], title: str) -> list[str]:
+    a, b, c, d, e = (r["checks"][k] for k in ("a_trifecta", "b_static_credentials", "c_remote_auth",
+                                              "d_unbounded_primitives", "e_policy_hook"))
+    L = [title, "",
+         f"- stars {r['stars']:,} | {r['language']} | transport **{r['transport']}** | commit "
+         f"`{r['commit_sha'][:12]}` | {r['files_scanned']} code files scanned | packages: {len(r['packages'])}",
+         f"- legs strict **{'+'.join(a['strict']['legs_present']) or '-'}**, broad "
+         f"{'+'.join(a['broad']['legs_present']) or '-'}"
+         + (f" (name-only: {'+'.join(a['heuristic_only_legs'])})" if a["heuristic_only_legs"] else ""),
+         f"- flags: {', '.join(f'`{x}`' for x in r['flags']) or 'none'}", ""]
+    if r["tools"]:
+        L += [f"### Tools extracted ({len(r['tools'])})", "",
+              "| tool | defined at | pattern | P | U | E | gate |", "|---|---|---|---|---|---|---|"]
+        for t in r["tools"]:
+            cells = []
+            for leg in "PUE":
+                x = t["legs"].get(leg)
+                y = t["name_only_legs"].get(leg)
+                if x:
+                    cells.append(f"{x['kind']} @ {_link(r, x['file'], x['line'])}")
+                elif y:
+                    cells.append("_name only (not counted)_")
+                else:
+                    cells.append("")
+            gate = _link(r, t["per_tool_gate"]["file"], t["per_tool_gate"]["line"]) if t["per_tool_gate"] else ""
+            nm = t["name"] + ("" if t["resolved"] else " (unresolved identifier)")
+            L.append(f"| `{_md(nm)}` | {_link(r, t['file'], t['line'])} | {t['pattern']} | " +
+                     " | ".join(cells) + f" | {gate} |")
+        L.append("")
+    else:
+        L += ["**Tool extraction failed**: no registration pattern matched. Counted in no check-a numerator.", ""]
+    L += ["### Flag evidence", "", "| check | finding | evidence | TP/FP |", "|---|---|---|---|"]
+    for leg, x in a["strict"]["leg_evidence"].items():
+        if x:
+            L.append(f"| a | leg {leg} via `{_md(x['tool'])}` ({x['kind']}) | {_link(r, x['file'], x['line'])}: "
+                     f"`{_md(x['match'])}` | |")
+    L.append(f"| a | strict legs {'+'.join(a['strict']['legs_present']) or '-'}; tools with a per-tool gate: "
+             f"{a['tools_with_per_tool_gate']}; tools with name-only legs: {a['tools_with_name_only_legs']}; "
+             f"single-tool trifecta: {', '.join(a['strict']['single_tool_trifecta'][:6]) or 'none'} | | |")
+    for x in a["operator_tool_filtering"][:2]:
+        L.append(f"| a | operator tool filtering (not a gate) | {_link(r, x['file'], x['line'])}: "
+                 f"`{_md(x['match'])}` | |")
+    for x in b["evidence"][:6]:
+        L.append(f"| b | {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
+    for x in b["short_lived_evidence"][:2]:
+        L.append(f"| b | mitigation: {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
+    if c.get("applicable"):
+        L.append(f"| c | auth={c['auth_present']} aud={c['aud_validated']} exp={c['exp_validated']}"
+                 f"{' (' + c['exp_basis'] + ')' if c['exp_basis'] else ''} per-tool-scope={c['per_tool_scope']}"
+                 " | | |")
+        for k in ("auth", "aud", "exp", "scope"):
+            for x in c["evidence"][k][:2]:
+                L.append(f"| c | {k}: {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
+    else:
+        L.append("| c | not applicable (no remote transport detected) | | |")
+    for key, label in (("shell_exec_tools", "shell/exec"), ("filesystem_tools", "filesystem"),
+                       ("raw_sql_tools", "raw SQL")):
+        for x in d[key][:4]:
+            m = x["mitigated_by"]
+            mit = (f"; mitigated in package `{x['package']}` by {_link(r, m['file'], m['line'])}" if m
+                   else f"; no mitigation in package `{x['package']}`")
+            L.append(f"| d | {label} in `{_md(x['tool'])}`{mit} | {_link(r, x['file'], x['line'])}: "
+                     f"`{_md(x['match'])}` | |")
+    for x in d["broad_scope_evidence"][:4]:
+        L.append(f"| d | broad OAuth scope | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
+    if e["evidence"]:
+        for x in e["evidence"][:3]:
+            L.append(f"| e | {x['kind']} (package `{x['package']}`) | {_link(r, x['file'], x['line'])}: "
+                     f"`{_md(x['match'])}` | |")
+        L.append(f"| e | covers {e['tools_covered']}/{e['tools_total']} tools | | |")
+    else:
+        L.append("| e | no PDP integration or pre-execution authorization hook found | | |")
+    L.append("")
+    return L
+
+
+def spotcheck_md(rows: list[dict[str, Any]], agg: dict[str, Any], corpus: dict[str, Any], top: int,
+                 reference: list[str]) -> str:
     ok = [r for r in rows if "error" not in r]
-    ranked = sorted(ok, key=lambda r: (-r["stars"], r["id"]))[:top]
+    ref_repo = "modelcontextprotocol/servers"
+    distinct = sorted((r for r in ok if r["repo"] != ref_repo), key=lambda r: (-r["stars"], r["repo"]))[:top]
+    refs = [r for name in reference for r in ok if r["id"] == f"{ref_repo}#{name}"]
     L = ["# MCP top-100 audit: false-positive spot check", "",
          f"Corpus pinned {corpus['pinned_at']}; scanner {SCANNER_VERSION}. Static analysis only: nothing from the "
          "repositories was executed. Every flag below links to the exact line it was derived from at the pinned "
          "commit. Use this file to mark false positives before any number is quoted.", "",
          "Legs: **P** private data read, **U** untrusted external input, **E** external egress / state mutation. "
-         "A leg is set from the tool name (verb + resource vocabulary) or, failing that, from code in the tool's "
-         "registration/handler region. *gate* = a per-tool authorization check found in that region.", "",
-         "Reviewer columns: mark each flag `TP` (true positive), `FP` (false positive) or `?`.", ""]
-    for n, r in enumerate(ranked, 1):
-        a, b, c, d, e = (r["checks"][k] for k in ("a_trifecta", "b_static_credentials", "c_remote_auth",
-                                                  "d_unbounded_primitives", "e_policy_hook"))
-        title = r["repo"] + (f" / {r['subpath']}" if r["subpath"] else "")
-        L += [f"## {n}. {title}", "",
-              f"- stars {r['stars']:,} | {r['language']} | transport **{r['transport']}** | commit "
-              f"`{r['commit_sha'][:12]}` | {r['files_scanned']} code files scanned",
-              f"- flags: {', '.join(f'`{x}`' for x in r['flags']) or 'none'}", ""]
-        if r["tools"]:
-            L += [f"### Tools extracted ({len(r['tools'])})", "", "| tool | defined at | pattern | P | U | E | gate |",
-                  "|---|---|---|---|---|---|---|"]
-            for t in r["tools"]:
-                cells = []
-                for leg in "PUE":
-                    x = t["legs"].get(leg)
-                    cells.append("" if not x else (f"{x['kind']}" + ("" if x["kind"].startswith("name") else
-                                                                    f" @ {_link(r, x['file'], x['line'])}")))
-                gate = _link(r, t["per_tool_gate"]["file"], t["per_tool_gate"]["line"]) if t["per_tool_gate"] else ""
-                nm = t["name"] + ("" if t["resolved"] else " (unresolved identifier)")
-                L.append(f"| `{nm}` | {_link(r, t['file'], t['line'])} | {t['pattern']} | " +
-                         " | ".join(cells) + f" | {gate} |")
-            L.append("")
-        else:
-            L += ["**Tool extraction failed**: no registration pattern matched. Counted in no check-a numerator.", ""]
-        L += ["### Flag evidence", "", "| check | finding | evidence | TP/FP |", "|---|---|---|---|"]
-        if a["leg_count"]:
-            for leg, x in a["leg_evidence"].items():
-                if x:
-                    L.append(f"| a | leg {leg} via `{x['tool']}` ({x['kind']}) | {_link(r, x['file'], x['line'])}: "
-                             f"`{_md(x['match'])}` | |")
-            L.append(f"| a | legs {'+'.join(a['legs_present']) or '-'}; tools with a per-tool gate: "
-                     f"{a['tools_with_per_tool_gate']}; single-tool trifecta: "
-                     f"{', '.join(a['single_tool_trifecta'][:6]) or 'none'} | | |")
-            for x in a["operator_tool_filtering"][:2]:
-                L.append(f"| a | operator tool filtering (not a gate) | {_link(r, x['file'], x['line'])}: "
-                         f"`{_md(x['match'])}` | |")
-        for x in b["evidence"][:6]:
-            L.append(f"| b | {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        for x in b["short_lived_evidence"][:2]:
-            L.append(f"| b | mitigation: {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        if c.get("applicable"):
-            L.append(f"| c | auth={c['auth_present']} aud={c['aud_validated']} exp={c['exp_validated']}"
-                     f"{' (' + c['exp_basis'] + ')' if c['exp_basis'] else ''} per-tool-scope={c['per_tool_scope']}"
-                     " | | |")
-            for k in ("auth", "aud", "exp", "scope"):
-                for x in c["evidence"][k][:2]:
-                    L.append(f"| c | {k}: {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        else:
-            L.append("| c | not applicable (no remote transport detected) | | |")
-        for key, label in (("shell_exec_tools", "shell/exec"), ("filesystem_tools", "filesystem"),
-                           ("raw_sql_tools", "raw SQL")):
-            for x in d[key][:4]:
-                L.append(f"| d | {label} in `{x['tool']}` | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        for key, label in (("command_allowlist_evidence", "mitigation: command allowlist"),
-                           ("path_confinement_evidence", "mitigation: path confinement"),
-                           ("readonly_sql_guard_evidence", "mitigation: read-only SQL")):
-            for x in d[key][:1]:
-                L.append(f"| d | {label} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        for x in d["broad_scope_evidence"][:4]:
-            L.append(f"| d | broad OAuth scope | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        if e["present"]:
-            for x in e["evidence"][:3]:
-                L.append(f"| e | {x['kind']} | {_link(r, x['file'], x['line'])}: `{_md(x['match'])}` | |")
-        else:
-            L.append("| e | no PDP integration or pre-execution authorization hook found | | |")
-        L.append("")
+         "A leg counts (strict) only when backed by code in the tool's registration/handler region, by tool or "
+         "parameter description text, or by the tool name corroborated by a parameter or an import. Legs from the "
+         "tool name alone are shown as *name only (not counted)* and feed only the broad numbers. *gate* = a "
+         "per-tool authorization check in the tool's region. Check d mitigations count only inside the package "
+         "that defines the tool; test directories are never scanned.", "",
+         "Reviewer columns: mark each flag `TP` (true positive), `FP` (false positive) or `?`.", "",
+         f"## Part 1: top {len(distinct)} distinct repositories by stars", "",
+         f"The reference monorepo `{ref_repo}` is reviewed separately in part 2.", ""]
+    for n, r in enumerate(distinct, 1):
+        L += _entry_md(r, f"### 1.{n} {r['repo']}")
+    L += [f"## Part 2: official reference servers ({ref_repo})", "",
+          "These share the monorepo's star count; the three below are fixed in curation.json "
+          "(`spotcheck_reference_servers`).", ""]
+    for n, r in enumerate(refs, 1):
+        L += _entry_md(r, f"### 2.{n} {r['id'].split('#')[1]} ({r['subpath']})")
     failed = [r for r in ok if not r["tools"]]
     L += ["## Entries where static tool extraction failed", "",
           "These are counted in checks b-e but excluded from every check-a denominator.", ""]
     if failed:
         L += ["| entry | stars | language | code files | transport |", "|---|---|---|---|---|"]
-        for r in sorted(failed, key=lambda r: -r["stars"]):
+        for r in sorted(failed, key=lambda r: (-r["stars"], r["id"])):
             L.append(f"| {r['repo']}{' / ' + r['subpath'] if r['subpath'] else ''} | {r['stars']:,} | "
                      f"{r['language']} | {r['files_scanned']} | {r['transport']} |")
     else:
@@ -1269,8 +1690,8 @@ def spotcheck_md(rows: list[dict[str, Any]], agg: dict[str, Any], corpus: dict[s
     if unresolved:
         L += ["", "## Tool names that could not be resolved to a string literal", "",
               "Registered through an identifier the scanner could not resolve; kept with the identifier as name.", ""]
-        by: dict[str, int] = Counter(r["id"] for r, _ in unresolved)
-        for rid, n in by.most_common():
+        by: Counter[str] = Counter(r["id"] for r, _ in unresolved)
+        for rid, n in sorted(by.items(), key=lambda x: (-x[1], x[0])):
             L.append(f"- {rid}: {n}")
     if agg["scan_errors"]:
         L += ["", "## Scan errors", ""] + [f"- {x['id']}: {x['error']}" for x in agg["scan_errors"]]
@@ -1308,22 +1729,29 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--offline", action="store_true", help="use only what is already in .cache/")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--only", help="scan one entry id or repo and print its result (writes nothing)")
-    ap.add_argument("--top", type=int, default=15, help="entries in audit-spotcheck.md")
+    ap.add_argument("--top", type=int, default=15, help="distinct repositories in audit-spotcheck.md")
     args = ap.parse_args(argv)
     corpus = load_corpus(Path(args.corpus))
+    curation = json.loads((HERE / "curation.json").read_text(encoding="utf-8"))
     rows = run(corpus, args.offline, args.workers, args.only)
     if args.only:
         print(json.dumps(rows, indent=2))
         return 0
     agg = aggregate(rows)
-    doc = {"study": "State of MCP Security (2026): static deterministic audit of top open-source MCP servers",
-           "scanner_version": SCANNER_VERSION, "corpus_pinned_at": corpus["pinned_at"],
-           "method": "static analysis of pinned commits; no repository code executed; no external API calls",
-           "aggregate": agg, "servers": rows}
-    text = scrub(json.dumps(doc, indent=2, ensure_ascii=False)) + "\n"
-    (HERE / "results.json").write_text(text, encoding="utf-8")
+    head = {"study": "State of MCP Security (2026): static deterministic audit of top open-source MCP servers",
+            "scanner_version": SCANNER_VERSION, "corpus_pinned_at": corpus["pinned_at"],
+            "method": "static analysis of pinned commits; no repository code executed; no external API calls",
+            "aggregate": agg}
+    CACHE.mkdir(parents=True, exist_ok=True)
+    (CACHE / "results-full.json").write_text(
+        scrub(json.dumps({**head, "servers": rows}, indent=2, ensure_ascii=False)) + "\n", encoding="utf-8")
+    summary = {**head, "full_results": ".cache/results-full.json (gitignored; regenerate with run_benchmark.py)",
+               "servers": [server_summary(r) for r in rows]}
+    (HERE / "results-summary.json").write_text(
+        scrub(json.dumps(summary, indent=1, ensure_ascii=False)) + "\n", encoding="utf-8")
     (HERE / "results.csv").write_text(scrub(csv_text(rows)), encoding="utf-8")
-    (HERE / "audit-spotcheck.md").write_text(spotcheck_md(rows, agg, corpus, args.top), encoding="utf-8")
+    (HERE / "audit-spotcheck.md").write_text(
+        spotcheck_md(rows, agg, corpus, args.top, curation.get("spotcheck_reference_servers", [])), encoding="utf-8")
     print(json.dumps({k: v for k, v in agg.items() if k not in ("scan_errors",)}, indent=2))
     return 0
 

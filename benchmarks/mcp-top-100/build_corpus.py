@@ -9,8 +9,9 @@ Needs an authenticated `gh` CLI (read-only GitHub API calls). Steps:
    stars, and keep the union as candidates.json (name, stars, language, default branch, and whether the name or
    description identifies the repository as an MCP server; descriptions themselves are not stored).
 2. Select in star order: language in curation.json `languages`; the repository name contains "mcp" or its
-   description calls it an MCP server (or it is in `force_include`); not in `exclude` (each with a reason); and its
-   name does not embed a commercial MCP client brand (kept vendor-neutral). The reference monorepo expands into one
+   description calls it an MCP server (or it is in `force_include`); not in `exclude` (each with a reason); and not a
+   single-IDE / client-specific plugin or companion, which includes any repository whose identifier names a specific
+   client (curation.json `scope_rules`: the corpus targets general-purpose MCP servers). The reference monorepo expands into one
    entry per reference server. Stop at `max_entries`.
 3. Pin `commit_sha` = the head of the default branch right now, then shallow-fetch that commit into .cache/ and
    detect the transport statically (run_benchmark.detect_transport). Nothing from the repositories is executed.
@@ -78,7 +79,8 @@ def select(cands: list[dict[str, Any]], cur: dict[str, Any]) -> tuple[list[dict[
         elif c["repo"] in cur["exclude"]:
             why = "curated: " + cur["exclude"][c["repo"]]
         elif rb.names_blocked_client(c["repo"]) or "[client]" in c["repo"]:
-            why = "rule: repository name embeds a commercial MCP client brand"
+            why = ("scope: single-IDE / client-specific plugin or companion (repository identifier names a specific "
+                   "client); corpus targets general-purpose MCP servers")
         elif not (c["repo"] in cur["force_include"] or c["name_has_mcp"] or c["description_says_mcp_server"]):
             why = "rule: not identified as an MCP server by name or description"
         if why:
@@ -164,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
                 "identified as an MCP server by repository name or description, or force-included",
                 "not an SDK/framework, client, gateway/proxy, directory/awesome-list, docs/tutorial, or an "
                 "application where MCP is a secondary surface (curation.json, one reason per repo)",
-                "repository name does not embed a commercial MCP client brand (vendor-neutral dataset)",
+                cur["scope_rules"][0] + " (a repository whose identifier names a specific client is treated as client-specific)",
                 "the reference monorepo modelcontextprotocol/servers expands to one entry per reference server; "
                 "those entries share the monorepo's star count",
             ],

@@ -25,7 +25,7 @@
       "primary language TypeScript, JavaScript, Python or Go (static tool extraction supports these)",
       "identified as an MCP server by repository name or description, or force-included",
       "not an SDK/framework, client, gateway/proxy, directory/awesome-list, docs/tutorial, or an application where MCP is a secondary surface (curation.json, one reason per repo)",
-      "repository name does not embed a commercial MCP client brand (vendor-neutral dataset)",
+      "Single-IDE / client-specific plugins excluded; corpus targets general-purpose MCP servers (a repository whose identifier names a specific client is treated as client-specific)",
       "the reference monorepo modelcontextprotocol/servers expands to one entry per reference server; those entries share the monorepo's star count"
     ],
     "transport_values": "stdio | http-sse | streamable-http | both (stdio + a remote transport) | unknown"
@@ -2192,7 +2192,7 @@
     {
       "repo": "ComposioHQ/awesome-[client]-skills",
       "stars": 81742,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "sansan0/TrendRadar",
@@ -2242,7 +2242,7 @@
     {
       "repo": "anthropics/[client]-plugins-official",
       "stars": 50000,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "jeecgboot/JeecgBoot",
@@ -2362,7 +2362,7 @@
     {
       "repo": "davila7/[client]-code-templates",
       "stars": 35047,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "78/xiaozhi-esp32",
@@ -2597,7 +2597,7 @@
     {
       "repo": "wanshuiyin/Auto-[client]-code-research-in-sleep",
       "stars": 20960,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "kortix-ai/CompanyOS",
@@ -2707,7 +2707,7 @@
     {
       "repo": "miuuyy/codex-[client]-web",
       "stars": 16198,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "open-metadata/OpenMetadata",
@@ -2737,7 +2737,7 @@
     {
       "repo": "[client]Kit/OpenBot",
       "stars": 15845,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "corsairdev/corsair",
@@ -2837,12 +2837,12 @@
     {
       "repo": "[client]Touch/Windows-MCP",
       "stars": 12981,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "zilliztech/[client]-context",
       "stars": 12779,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "MemTensor/MemOS",
@@ -3172,7 +3172,7 @@
     {
       "repo": "XiaoDuoYa/codex-with-[client]",
       "stars": 7783,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "EL4CTEO/fast-anything",
@@ -3212,7 +3212,7 @@
     {
       "repo": "grab/[client]-talk-to-figma-mcp",
       "stars": 7168,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "massCodeIO/massCode",
@@ -3397,7 +3397,7 @@
     {
       "repo": "Galaxy-Dawn/[client]-scholar",
       "stars": 6209,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "onehumanbeing/esp32-iphone-agent",
@@ -4072,7 +4072,7 @@
     {
       "repo": "louislva/[client]-peers-mcp",
       "stars": 2211,
-      "reason": "rule: repository name embeds a commercial MCP client brand"
+      "reason": "scope: single-IDE / client-specific plugin or companion (repository identifier names a specific client); corpus targets general-purpose MCP servers"
     },
     {
       "repo": "Remocn/remocn",

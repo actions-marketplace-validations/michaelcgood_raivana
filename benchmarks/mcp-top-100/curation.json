@@ -1,5 +1,9 @@
 {
   "about": "Manual curation decisions applied on top of the automatic inclusion rules in build_corpus.py. Every candidate that ranks above the last included repo and is not in the corpus appears here, or is dropped by an automatic rule that is recorded in corpus.json.",
+  "scope_rules": [
+    "Single-IDE / client-specific plugins excluded; corpus targets general-purpose MCP servers",
+    "Applied by build_corpus.py: a repository whose identifier names a specific client is treated as client-specific and listed in corpus.json `excluded` with this scope rule as its reason; repositories that are single-IDE plugins under a neutral name are listed in `exclude` below."
+  ],
   "languages": [
     "TypeScript",
     "JavaScript",
@@ -110,5 +114,11 @@
     "coddingtonbear/obsidian-local-rest-api": "application plugin: REST API for Obsidian",
     "stacklok/toolhive": "MCP server runtime/manager (gateway/proxy)",
     "alexgaoth/awesome-reverse-engineered": "awesome-list/directory"
-  }
+  },
+  "spotcheck_reference_servers": [
+    "filesystem",
+    "git",
+    "fetch"
+  ],
+  "spotcheck_reference_servers_note": "Reference servers reviewed in part 2 of audit-spotcheck.md: the three with real side effects on local or remote data (filesystem, git, fetch). 'everything' is a protocol conformance test server and the others have no file, network or repository access."
 }

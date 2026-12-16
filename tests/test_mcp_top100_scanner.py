@@ -111,7 +111,7 @@ def test_python_server_all_checks(rb, tmp_path):
     assert names == {"read_file", "fetch_url", "send_email", "run_command"}  # test dirs skipped, name= honoured
     assert r["transport"] == "streamable-http"
     a = r["checks"]["a_trifecta"]
-    assert a["legs_present"] == ["P", "U", "E"] and a["flag_trifecta_ungated"]
+    assert a["strict"]["legs_present"] == ["P", "U", "E"] and a["flag_trifecta_ungated"]
     every = {t["name"]: set(t["legs"]) for t in r["tools"]}
     assert "P" in every["read_file"] and "U" in every["fetch_url"] and "E" in every["send_email"]
     b = r["checks"]["b_static_credentials"]
@@ -133,7 +133,10 @@ def test_ts_and_go_extraction_resolve_constants(rb, tmp_path):
     assert set(names) == {"list_notes", "create_note", "get_issue", "delete_branch"}
     assert all(t["resolved"] for t in r["tools"])
     assert r["transport"] == "stdio" and not r["checks"]["c_remote_auth"]["applicable"]
-    assert "E" in names["create_note"]["legs"] and "E" in names["delete_branch"]["legs"]
+    assert "E" in names["create_note"]["legs"]  # code: fetch with method POST
+    assert "P" in names["get_issue"]["legs"]  # description text "read an issue"
+    # "delete" in the name alone, with no description, parameter or code evidence, is only a broad (heuristic) leg
+    assert "E" not in names["delete_branch"]["legs"] and "E" in names["delete_branch"]["name_only_legs"]
     assert "NOTES_TOKEN" in r["checks"]["b_static_credentials"]["secret_env_vars"]
 
 
@@ -169,16 +172,132 @@ def test_no_tools_is_reported_as_extraction_failure(rb, tmp_path):
     assert r["tools"] == [] and "tool_extraction_failed" in r["flags"]
 
 
+def test_name_only_legs_are_tracked_as_broad_not_strict(rb, tmp_path):
+    src = TS_SERVER.replace('server.tool("create_note"', 'server.tool("get_messages", {}, async () => ({ content: [] }));\n'
+                            'server.tool("create_note"')
+    r = rb.scan_entry(_entry(), _repo(tmp_path, {"src/index.ts": src}))
+    t = {x["name"]: x for x in r["tools"]}["get_messages"]
+    assert t["legs"] == {} and set(t["name_only_legs"]) == {"P", "U"}
+    a = r["checks"]["a_trifecta"]
+    assert a["strict"]["legs_present"] == ["E"] and a["broad"]["legs_present"] == ["P", "U", "E"]
+    assert a["heuristic_only_legs"] == ["P", "U"] and not a["flag_two_leg_ungated"]
+    assert a["broad_flag_trifecta_ungated"]
+
+
+AUTH_MINT_ONLY = """
+import jwt from "jsonwebtoken";
+export function issueSessionToken(user: string) {
+  const payload = { sub: user, "aud": "mcp-clients", "exp": Math.floor(Date.now() / 1000) + 3600 };
+  return jwt.sign(payload, process.env.SIGNING_KEY);
+}
+export function requireAuth(req, res, next) {
+  if (!req.headers.authorization) return res.status(401).end();
+  next();
+}
+"""
+
+AUTH_VERIFY = """
+import { jwtVerify } from "jose";
+export async function requireAuth(req, res, next) {
+  const token = (req.headers.authorization || "").replace("Bearer ", "");
+  const { payload } = await jwtVerify(token, JWKS, { audience: "https://mcp.example", issuer: ISSUER });
+  if (payload.exp * 1000 < Date.now()) return res.status(401).end();
+  next();
+}
+"""
+
+
+def test_token_minting_is_not_audience_or_expiry_validation(rb, tmp_path):
+    remote = TS_SERVER.replace("StdioServerTransport", "StreamableHTTPServerTransport")
+    minted = rb.scan_entry(_entry("streamable-http"),
+                           _repo(tmp_path / "mint", {"src/index.ts": remote, "src/auth.ts": AUTH_MINT_ONLY}))
+    c = minted["checks"]["c_remote_auth"]
+    assert c["auth_present"] and not c["aud_validated"] and not c["exp_validated"]  # jwt.sign payload only
+    assert "c:missing_aud" in minted["flags"] and "c:missing_exp" in minted["flags"]
+    verified = rb.scan_entry(_entry("streamable-http"),
+                             _repo(tmp_path / "verify", {"src/index.ts": remote, "src/auth.ts": AUTH_VERIFY}))
+    c = verified["checks"]["c_remote_auth"]
+    assert c["aud_validated"] and c["exp_validated"] and c["exp_basis"] == "explicit"
+    assert all(x["file"] == "src/auth.ts" for x in c["evidence"]["aud"] + c["evidence"]["exp"])
+
+
+RO_SERVER = '''
+from mcp.server.fastmcp import FastMCP
+import sqlite3
+mcp = FastMCP("ro")
+conn = sqlite3.connect("db")
+
+
+@mcp.tool()
+def run_query(query: str) -> list:
+    """Run a read-only SQL query."""
+    if not query.lower().startswith("select"):
+        raise ValueError("only SELECT")
+    return conn.execute(query).fetchall()
+
+
+class Policy:
+    async def on_call_tool(self, context, call_next):
+        if context.message.name not in self.allowed_tools:
+            raise PermissionError("denied by policy")
+        return await call_next(context)
+'''
+
+RW_SERVER = '''
+import subprocess
+from mcp.server.fastmcp import FastMCP
+import sqlite3
+mcp = FastMCP("rw")
+conn = sqlite3.connect("db")
+
+
+@mcp.tool()
+def execute_sql(sql: str) -> list:
+    """Execute any SQL statement."""
+    return conn.execute(sql).fetchall()
+
+
+@mcp.tool()
+def run_command(command: str) -> str:
+    return subprocess.run(command, shell=True, capture_output=True, text=True).stdout
+'''
+
+
+def test_mitigations_are_scoped_to_the_tool_package_and_ignore_tests(rb, tmp_path):
+    root = _repo(tmp_path, {
+        "src/ro-server/pyproject.toml": "[project]\nname = 'ro'\n", "src/ro-server/server.py": RO_SERVER,
+        "src/rw-server/pyproject.toml": "[project]\nname = 'rw'\n", "src/rw-server/server.py": RW_SERVER,
+        # an allowlist that exists only in test code must not mitigate the shell tool
+        "src/rw-server/test_guard.py": "ALLOWED_COMMANDS = {'ls'}\n",
+        "src/rw-server/__tests__/guard.py": "ALLOWED_COMMANDS = {'ls'}\n",
+    })
+    r = rb.scan_entry(_entry(), root)
+    d = r["checks"]["d_unbounded_primitives"]
+    sql = {x["tool"]: x for x in d["raw_sql_tools"]}
+    assert sql["run_query"]["package"] == "src/ro-server" and sql["run_query"]["mitigated_by"]
+    assert sql["execute_sql"]["package"] == "src/rw-server" and sql["execute_sql"]["mitigated_by"] is None
+    assert d["raw_write_sql"] and "d:raw_write_sql" in r["flags"]  # the read-only sibling does not mask it
+    assert d["unrestricted_shell"] and d["shell_exec_tools"][0]["mitigated_by"] is None
+    e = r["checks"]["e_policy_hook"]
+    assert e["tools_covered"] == 1 and e["tools_total"] == 3 and e["partial"]
+    assert e["uncovered_packages"] == ["src/rw-server"] and "e:partial_policy_hook" in r["flags"]
+
+
 def test_committed_outputs_are_consistent():
-    """results.json aggregates are recomputable from its per-server rows, and the CSV has one row per entry."""
+    """results-summary.json aggregates are recomputable from its per-server rows; the CSV has one row per entry."""
     corpus = json.loads((BENCH / "corpus.json").read_text(encoding="utf-8"))
-    res = json.loads((BENCH / "results.json").read_text(encoding="utf-8"))
+    path = BENCH / "results-summary.json"
+    assert path.stat().st_size < 300_000 and not (BENCH / "results.json").exists()
+    res = json.loads(path.read_text(encoding="utf-8"))
     assert 75 <= len(corpus["entries"]) <= 100
     assert all(len(e["commit_sha"]) == 40 for e in corpus["entries"])
     assert [s["id"] for s in res["servers"]] == [e["id"] for e in corpus["entries"]]
     rows = list(csv.DictReader(io.StringIO((BENCH / "results.csv").read_text(encoding="utf-8"))))
-    assert len(rows) == len(corpus["entries"])
-    with_tools = [s for s in res["servers"] if s["checks"]["a_trifecta"]["tools_extracted"]]
-    tri = res["aggregate"]["a_trifecta"]["three_legs"]
-    assert tri["of"] == len(with_tools)
-    assert tri["n"] == sum(s["checks"]["a_trifecta"]["trifecta"] for s in with_tools)
+    assert [r["id"] for r in rows] == [e["id"] for e in corpus["entries"]]
+    with_tools = [s for s in res["servers"] if s.get("tools_extracted")]
+    for kind in ("strict", "broad"):
+        tri = res["aggregate"][f"a_trifecta_{kind}"]["three_legs"]
+        assert tri["of"] == len(with_tools)
+        assert tri["n"] == sum(s[f"legs_{kind}"] == "P+U+E" for s in with_tools)
+    assert res["aggregate"]["a_trifecta_strict"]["three_legs"]["n"] <= res["aggregate"]["a_trifecta_broad"][
+        "three_legs"]["n"]
