@@ -258,8 +258,12 @@ def test_engine_disagreement_fails_closed():
 
 # ---------------------------------------------------------------- the Rego files
 @needs_opa
-def test_committed_rego_passes_opa():
-    rego = [str(p) for p in sorted(AUTHZEN.glob("*.rego"))]
+def test_committed_rego_passes_opa(tmp_path):
+    # LF copies: a Windows checkout may have CRLF line endings, which `opa fmt` reports as a diff
+    rego = []
+    for p in sorted(AUTHZEN.glob("*.rego")):
+        (tmp_path / p.name).write_bytes(p.read_bytes().replace(b"\r\n", b"\n"))
+        rego.append(str(tmp_path / p.name))
     for args in (["check", "--strict"], ["test"], ["fmt", "--diff", "--fail"]):
         proc = subprocess.run(["opa", *args, *rego], capture_output=True, text=True)
         assert proc.returncode == 0, (args, proc.stdout, proc.stderr)
