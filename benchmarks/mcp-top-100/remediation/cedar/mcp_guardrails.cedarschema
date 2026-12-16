@@ -1,0 +1,52 @@
+// MCP tool-call guardrails: Cedar schema.
+// The gateway (policy enforcement point) builds the request. Cedar cannot parse a JWT or SQL, so the gateway
+// verifies the bearer token's signature, decodes its claims, and classifies the call's arguments before asking
+// for a decision. Every field below is filled from those verified results, never from the agent's own claims.
+namespace Mcp {
+  // The person or workload the agent acts for (the token's sub).
+  entity User;
+
+  // One MCP tool. Attributes come from the gateway's tool inventory, not from the server's self-description.
+  entity Tool = {
+    required_scope: String,      // scope a token must carry to call this tool
+    reads_private: Bool,         // lethal-trifecta leg P
+    ingests_untrusted: Bool,     // lethal-trifecta leg U
+    egress: Bool,                // lethal-trifecta leg E
+    kind: String,                // "shell", "sql", "filesystem" or "none"
+    allowed_commands: Set<String>,
+  };
+
+  type Token = {
+    verified: Bool,              // signature checked by the gateway against the issuer's JWKS
+    iss: String,
+    aud: Set<String>,            // aud claim, normalized to a set
+    exp?: Long,                  // seconds since the epoch; absent when the token has no exp
+    acr?: String,                // authentication context class of the session
+    scopes: Set<String>,         // scope (space-separated) or scp claim, normalized to a set
+  };
+
+  type Session = {
+    private_data_read: Bool,     // an earlier call in this session read private data
+    untrusted_input_seen: Bool,  // an earlier call in this session ingested untrusted content
+  };
+
+  type Arguments = {
+    command?: String,            // argv[0] of a shell tool call
+    shell_syntax?: Bool,         // the command line contains shell syntax (; | & $ ` > < newline ...)
+    sql_statement_kind?: String, // lower-case first keyword of the parsed statement
+    sql_statement_count?: Long,  // number of statements in the call
+    path?: String,               // normalized absolute path of a filesystem tool call
+  };
+
+  action "tools/call" appliesTo {
+    principal: [User],
+    resource: [Tool],
+    context: {
+      agent: String,             // the OAuth client acting for the user (client_id)
+      now: Long,                 // seconds since the epoch, from the gateway clock
+      token: Token,
+      session: Session,
+      args: Arguments,
+    }
+  };
+}

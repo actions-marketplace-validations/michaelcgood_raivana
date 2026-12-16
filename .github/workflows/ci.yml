@@ -102,6 +102,13 @@ jobs:
           regal lint --format github examples opa-only trifecta
           opa check --strict examples/*/*.rego
           opa fmt --diff --fail examples opa-only trifecta
+      - name: MCP top-100 remediation Rego pack (Regal, opa check --strict, opa fmt, opa test)
+        working-directory: benchmarks/mcp-top-100/remediation/rego
+        run: |
+          regal lint --format github mcp
+          opa check --strict mcp
+          opa fmt --diff --fail mcp
+          opa test -v mcp
       - name: Install everything
         run: python -m pip install -e ".[dev]"
       - name: Rego quality tests and the site build (lints every published Rego file)

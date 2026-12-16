@@ -1,6 +1,6 @@
 {
  "study": "State of MCP Security (2026): static deterministic audit of top open-source MCP servers",
- "scanner_version": "1.1.0",
+ "scanner_version": "1.2.0",
  "corpus_pinned_at": "2026-12-16T14:19:50+00:00",
  "method": "static analysis of pinned commits; no repository code executed; no external API calls",
  "aggregate": {
@@ -17,7 +17,7 @@
     "googlecolab/colab-mcp",
     "jau123/MeiGen-AI-Design-MCP"
    ],
-   "tools_total": 5138
+   "tools_total": 5066
   },
   "transport": {
    "both": 61,
@@ -59,9 +59,9 @@
     "pct": 58.5
    },
    "single_tool_trifecta": {
-    "n": 11,
+    "n": 10,
     "of": 94,
-    "pct": 11.7
+    "pct": 10.6
    },
    "flag_trifecta_ungated": {
     "n": 45,
@@ -218,9 +218,9 @@
   "d_unbounded_primitives": {
    "denominator": "entries scanned",
    "any": {
-    "n": 23,
+    "n": 24,
     "of": 100,
-    "pct": 23.0
+    "pct": 24.0
    },
    "shell_or_code_exec_tool_present": {
     "n": 8,
@@ -248,14 +248,14 @@
     "pct": 4.0
    },
    "raw_write_sql": {
-    "n": 0,
+    "n": 2,
     "of": 100,
-    "pct": 0.0
+    "pct": 2.0
    },
    "broad_oauth_scopes": {
-    "n": 13,
+    "n": 12,
     "of": 100,
-    "pct": 13.0
+    "pct": 12.0
    }
   },
   "e_policy_hook": {
@@ -330,7 +330,8 @@
      "src/everything/index.ts:80",
      "src/everything/transports/stdio.ts:21"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "modelcontextprotocol/servers#fetch",
@@ -368,7 +369,8 @@
      "src/fetch/src/mcp_server_fetch/server.py:1237",
      "src/fetch/src/mcp_server_fetch/transport.py:27"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "modelcontextprotocol/servers#filesystem",
@@ -412,6 +414,9 @@
      "src/filesystem/index.ts:22",
      "src/filesystem/index.ts:24"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/filesystem/path-validation.ts:111"
    }
   },
   {
@@ -448,14 +453,15 @@
    "evidence": {
     "a:two_leg_ungated": [
      "src/git/src/mcp_server_git/server.py:1426",
-     "src/git/src/mcp_server_git/server.py:1476"
+     "src/git/src/mcp_server_git/server.py:1489"
     ],
     "c:unauthenticated": [
      "src/git/src/mcp_server_git/__init__.py:26",
      "src/git/src/mcp_server_git/server.py:1743",
      "src/git/src/mcp_server_git/transport.py:27"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "modelcontextprotocol/servers#memory",
@@ -499,7 +505,8 @@
      "src/memory/index.ts:16",
      "src/memory/index.ts:2377"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "modelcontextprotocol/servers#sequentialthinking",
@@ -537,7 +544,8 @@
      "src/sequentialthinking/index.ts:18",
      "src/sequentialthinking/index.ts:162"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "modelcontextprotocol/servers#time",
@@ -575,7 +583,8 @@
      "src/time/src/mcp_server_time/server.py:482",
      "src/time/src/mcp_server_time/transport.py:27"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "upstash/context7",
@@ -619,6 +628,10 @@
      "packages/admin-mcp/src/http.ts:6",
      "packages/admin-mcp/src/http.ts:45"
     ]
+   },
+   "control_evidence": {
+    "aud": "packages/mcp/src/lib/jwt.ts:153",
+    "exp": "packages/mcp/src/lib/jwt.ts:147"
    }
   },
   {
@@ -655,7 +668,8 @@
     "b:static_credential_no_short_lived": [
      "src/tools/performance.ts:375"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "microsoft/playwright-mcp",
@@ -681,7 +695,8 @@
     "tool_extraction_failed",
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "ahujasid/mcp-for-blender",
@@ -717,7 +732,8 @@
     "d:unrestricted_shell": [
      "src/blender_mcp/server.py:910"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "github/github-mcp-server",
@@ -771,6 +787,9 @@
      "pkg/scopes/scopes.go:32",
      "pkg/scopes/scopes.go:40"
     ]
+   },
+   "control_evidence": {
+    "per_tool_scope": "cmd/github-mcp-server/generate_docs.go:253"
    }
   },
   {
@@ -833,7 +852,8 @@
      "src/serena/tools/cmd_tools.py:27",
      "src/serena/tools/repl_tools.py:12"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "czlonkowski/n8n-mcp",
@@ -884,6 +904,9 @@
     "d:broad_oauth_scopes": [
      "CHANGELOG.md:696"
     ]
+   },
+   "control_evidence": {
+    "exp": "src/utils/auth.ts:61"
    }
   },
   {
@@ -934,7 +957,8 @@
     "c:missing_exp": [
      "src/dev_server.ts:62"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "xpzouying/xiaohongshu-mcp",
@@ -974,7 +998,8 @@
     "c:unauthenticated": [
      "routes.go:27"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "googleapis/mcp-toolbox",
@@ -1012,6 +1037,11 @@
      "internal/sources/sources.go:28",
      "internal/sources/util.go:197"
     ]
+   },
+   "control_evidence": {
+    "aud": "internal/auth/generic/generic.go:355",
+    "exp": "internal/auth/generic/generic.go:495",
+    "per_tool_scope": "internal/server/mcp/util/auth.go:28"
    }
   },
   {
@@ -1056,7 +1086,8 @@
     "c:missing_exp": [
      "src/server.ts:242"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "0x4m4/hexstrike-ai",
@@ -1093,7 +1124,8 @@
      "hexstrike_mcp.py:968",
      "hexstrike_mcp.py:3968"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "mrexodia/ida-pro-mcp",
@@ -1141,6 +1173,9 @@
      "src/ida_pro_mcp/idalib_server.py:103",
      "src/ida_pro_mcp/ida_mcp/api_python.py:251"
     ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "src/ida_pro_mcp/ida_mcp/api_core.py:1025"
    }
   },
   {
@@ -1178,14 +1213,15 @@
     "a:trifecta_ungated": [
      "packages/shared/src/tools.ts:163",
      "packages/shared/src/tools.ts:196",
-     "packages/shared/src/tools.ts:99"
+     "packages/shared/src/tools.ts:491"
     ],
     "c:unauthenticated": [
      "app/native-server/src/mcp/mcp-server-stdio.ts:13",
      "app/native-server/src/mcp/mcp-server-stdio.ts:118",
      "app/native-server/src/server/index.ts:21"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "BeehiveInnovations/pal-mcp-server",
@@ -1210,7 +1246,8 @@
    "flags": [
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "mobile-next/mobile-mcp",
@@ -1264,7 +1301,8 @@
     "c:missing_exp": [
      "src/index.ts:46"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "wonderwhy-er/DesktopCommanderMCP",
@@ -1296,7 +1334,8 @@
      "src/server.ts:287",
      "src/server.ts:331"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "awslabs/mcp",
@@ -1344,6 +1383,11 @@
     "d:broad_oauth_scopes": [
      "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:387"
     ]
+   },
+   "control_evidence": {
+    "aud": "src/aws-api-mcp-server/awslabs/aws_api_mcp_server/core/common/config.py:165",
+    "exp": "src/aws-api-mcp-server/awslabs/aws_api_mcp_server/core/common/auth.py:17",
+    "sql_read_only_enforced": "src/amazon-keyspaces-mcp-server/awslabs/amazon_keyspaces_mcp_server/client.py:334"
    }
   },
   {
@@ -1381,7 +1425,8 @@
      "docs/cli-and-mcp.md:105",
      "src/mcp/server.ts:3194"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "idosal/git-mcp",
@@ -1429,7 +1474,8 @@
      "app/chat/lib/context/mcp-context.tsx:34",
      "app/routes/api.chat.ts:18"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "homeassistant-ai/ha-mcp",
@@ -1439,7 +1485,7 @@
    "language": "Python",
    "transport": "both",
    "commit_sha": "22326b013236ffed5335c443d7ad38c67dae2449",
-   "tools_extracted": 163,
+   "tools_extracted": 91,
    "legs_strict": "P+U+E",
    "legs_broad": "P+U+E",
    "heuristic_only_legs": "",
@@ -1456,15 +1502,14 @@
     "fs_unmitigated": 0,
     "sql_unmitigated": 0
    },
-   "policy_hook_coverage": "163/163",
+   "policy_hook_coverage": "91/91",
    "flags": [
     "a:trifecta_ungated",
-    "c:all_or_nothing",
-    "d:broad_oauth_scopes"
+    "c:all_or_nothing"
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/ha_mcp/_vendor/fastmcp/apps/file_upload.py:379",
+     "src/ha_mcp/tools/tools_assist_pipeline.py:395",
      "src/ha_mcp/tools/tools_assist_pipeline.py:395",
      "custom_components/ha_mcp_tools/llm_api.py:482"
     ],
@@ -1472,10 +1517,13 @@
      "custom_components/ha_mcp_tools/mcp_webhook.py:72",
      "custom_components/ha_mcp_tools/mcp_webhook.py:237",
      "custom_components/ha_mcp_tools/mcp_webhook.py:296"
-    ],
-    "d:broad_oauth_scopes": [
-     "src/ha_mcp/_vendor/fastmcp/server/middleware/authorization.py:19"
     ]
+   },
+   "control_evidence": {
+    "aud": "src/ha_mcp/cloudflare_access.py:55",
+    "exp": "src/ha_mcp/auth/provider.py:975",
+    "policy_hook": "src/ha_mcp/policy/middleware.py:104",
+    "path_confinement": "custom_components/ha_mcp_tools/readonly_webhook.py:107"
    }
   },
   {
@@ -1524,6 +1572,10 @@
     "d:unbounded_filesystem": [
      "src/server.ts:4034"
     ]
+   },
+   "control_evidence": {
+    "aud": "src/service/auth.ts:298",
+    "exp": "src/service/introspection-cache.ts:94"
    }
   },
   {
@@ -1559,7 +1611,8 @@
     "b:static_credential_no_short_lived": [
      "packages/mcp/eval/run.eval.ts:643"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "AgentDeskAI/browser-tools-mcp",
@@ -1590,7 +1643,8 @@
      "browser-tools-mcp/src/mcp/server.ts:371",
      "browser-tools-mcp/src/mcp/server.ts:226"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Coding-Solo/godot-mcp",
@@ -1621,7 +1675,8 @@
      "src/index.ts:731",
      "src/index.ts:686"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "lharries/whatsapp-mcp",
@@ -1653,7 +1708,8 @@
      "whatsapp-mcp-server/main.py:44",
      "whatsapp-mcp-server/main.py:162"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "21st-dev/magic-mcp",
@@ -1686,7 +1742,8 @@
      "src/index.ts:58",
      "src/index.ts:59"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "jacob-bd/gemini-notebook-mcp-cli",
@@ -1730,7 +1787,8 @@
      "src/notebooklm_tools/mcp/server.py:174",
      "src/notebooklm_tools/mcp/server.py:245"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "getsentry/MobileBuildMCP",
@@ -1762,7 +1820,8 @@
      "src/mcp/tools/session-management/session_clear_defaults.ts:144",
      "src/utils/renderers/domain-result-text.ts:147"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "54yyyu/zotero-mcp",
@@ -1824,6 +1883,9 @@
      "src/zotero_mcp/_http_auth.py:27",
      "src/zotero_mcp/_http_auth.py:34"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/zotero_mcp/skill_install.py:114"
    }
   },
   {
@@ -1874,6 +1936,9 @@
      "src/mcp_atlassian/servers/main.py:53",
      "src/mcp_atlassian/servers/main.py:66"
     ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "src/mcp_atlassian/servers/confluence.py:3244"
    }
   },
   {
@@ -1940,7 +2005,8 @@
      "mcp-tool-server/src/index.js:1191",
      "mcp-tool-server/src/index.js:1191"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "excalidraw/excalidraw-mcp",
@@ -1988,7 +2054,8 @@
      "src/main.ts:80",
      "api/mcp.ts:1"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "executeautomation/mcp-playwright",
@@ -2027,7 +2094,7 @@
     "a:trifecta_ungated": [
      "src/tools.ts:96",
      "src/toolHandler.ts:475",
-     "src/tools.ts:9"
+     "src/tools.ts:66"
     ],
     "c:all_or_nothing": [
      "src/tools/api/requests.ts:53"
@@ -2038,7 +2105,8 @@
     "c:missing_exp": [
      "src/tools/api/requests.ts:53"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "atilaahmettaner/tradingmcp",
@@ -2087,7 +2155,8 @@
      "src/tradingmcp/server.py:468",
      "src/tradingmcp/server.py:480"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "exa-labs/exa-mcp-server",
@@ -2136,6 +2205,10 @@
      "api/mcp.ts:446",
      "api/mcp.ts:597"
     ]
+   },
+   "control_evidence": {
+    "aud": "src/utils/auth.ts:40",
+    "exp": "src/utils/auth.ts:38"
    }
   },
   {
@@ -2186,6 +2259,10 @@
      "resolve-advanced/server/tools/project_read.mjs:187",
      "resolve-advanced/server/tools/project_read.mjs:190"
     ]
+   },
+   "control_evidence": {
+    "exp": "src/utils/color_grade_live_probe.py:287",
+    "path_confinement": "install.py:1368"
    }
   },
   {
@@ -2217,7 +2294,8 @@
     "b:static_credential_no_short_lived": [
      "src/openapi-mcp-server/mcp/proxy.ts:268"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "MarkusPfundstein/mcp-obsidian",
@@ -2247,7 +2325,8 @@
     "b:static_credential_no_short_lived": [
      "src/mcp_obsidian/server.py:26"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "cloudflare/mcp-server-cloudflare",
@@ -2308,7 +2387,8 @@
      "apps/sandbox-container/server/container-tools.ts:108",
      "apps/sandbox-container/server/container-tools.ts:135"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "stickerdaniel/linkedin-mcp-server",
@@ -2364,7 +2444,8 @@
      "linkedin_mcp_server/server.py:86",
      "linkedin_mcp_server/server.py:114"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "antvis/mcp-server-chart",
@@ -2407,7 +2488,8 @@
      "src/index.ts:46",
      "src/services/stdio.ts:2"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "haris-musa/excel-mcp-server",
@@ -2455,7 +2537,8 @@
      "src/excel_mcp/cli.py:39",
      "src/excel_mcp/cli.py:178"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Pimzino/spec-workflow-mcp",
@@ -2480,7 +2563,8 @@
    "flags": [
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "bytebase/dbhub",
@@ -2530,7 +2614,8 @@
      "src/connectors/mysql-family-connector.ts:14",
      "src/connectors/mysql-family-connector.ts:15"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "googleanalytics/google-analytics-mcp",
@@ -2574,6 +2659,10 @@
      "README.md:131",
      "analytics_mcp/coordinator.py:117"
     ]
+   },
+   "control_evidence": {
+    "exp": "analytics_mcp/oauth.py:840",
+    "per_tool_scope": "analytics_mcp/oauth.py:27"
    }
   },
   {
@@ -2606,6 +2695,9 @@
      "python/schemas/tool_schemas.py:2541",
      "python/schemas/tool_schemas.py:28"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "python/kicad_interface.py:1842"
    }
   },
   {
@@ -2655,7 +2747,8 @@
     "c:missing_exp": [
      "caller_identity.go:126"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "neka-nat/freecad-mcp",
@@ -2716,7 +2809,8 @@
      "src/freecad_mcp/server.py:612",
      "src/freecad_mcp/server.py:671"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Minidoracat/mcp-feedback-enhanced",
@@ -2741,7 +2835,8 @@
    "flags": [
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "taylorwilsdon/google_workspace_mcp",
@@ -2789,6 +2884,11 @@
      "auth/scopes.py:19",
      "auth/scopes.py:24"
     ]
+   },
+   "control_evidence": {
+    "aud": "auth/gateway_identity.py:108",
+    "exp": "auth/gateway_identity.py:124",
+    "per_tool_scope": "auth/permissions.py:36"
    }
   },
   {
@@ -2845,6 +2945,9 @@
      "src/index.ts:1205",
      "src/index.ts:2143"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/core/codeconnect/paths.ts:62"
    }
   },
   {
@@ -2874,9 +2977,10 @@
    "evidence": {
     "a:two_leg_ungated": [
      "MCP_Server/server.py:503",
-     "MCP_Server/server.py:368"
+     "MCP_Server/server.py:581"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "crystaldba/postgres-mcp",
@@ -2901,12 +3005,13 @@
    "unmitigated": {
     "shell_unmitigated": 0,
     "fs_unmitigated": 0,
-    "sql_unmitigated": 0
+    "sql_unmitigated": 1
    },
    "policy_hook_coverage": "0/9",
    "flags": [
     "a:two_leg_ungated",
     "c:unauthenticated",
+    "d:raw_write_sql",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -2918,7 +3023,14 @@
      "src/postgres_mcp/server.py:577",
      "src/postgres_mcp/server.py:578",
      "src/postgres_mcp/server.py:676"
+    ],
+    "d:raw_write_sql": [
+     "src/postgres_mcp/server.py:425"
     ]
+   },
+   "control_evidence": {
+    "sql_guard_opt_in": "src/postgres_mcp/sql/safe_sql.py:12",
+    "sql_guard_default_off": "src/postgres_mcp/server.py:62"
    }
   },
   {
@@ -2981,6 +3093,9 @@
      "src/stealth_browser_mcp/server.py:2371",
      "src/stealth_browser_mcp/server.py:2596"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/stealth_browser_mcp/file_upload_security.py:9"
    }
   },
   {
@@ -3013,7 +3128,8 @@
      "src/arxiv_mcp_server/tools/download.py:819",
      "src/arxiv_mcp_server/tools/alerts.py:33"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "openags/paper-search-mcp",
@@ -3057,6 +3173,11 @@
      "paper_search_mcp/http_auth.py:23",
      "paper_search_mcp/http_auth.py:154"
     ]
+   },
+   "control_evidence": {
+    "aud": "paper_search_mcp/http_auth.py:40",
+    "exp": "paper_search_mcp/http_auth.py:181",
+    "path_confinement": "paper_search_mcp/sections.py:82"
    }
   },
   {
@@ -3089,7 +3210,8 @@
      "src/tools/breakpoints.ts:469",
      "src/tools/breakpoints.ts:56"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Jpisnice/shadcn-ui-mcp-server",
@@ -3136,7 +3258,8 @@
      "src/server/transport.ts:1",
      "src/server/transport.ts:6"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "supabase/mcp",
@@ -3161,7 +3284,7 @@
    "unmitigated": {
     "shell_unmitigated": 0,
     "fs_unmitigated": 0,
-    "sql_unmitigated": 0
+    "sql_unmitigated": 1
    },
    "policy_hook_coverage": "0/49",
    "flags": [
@@ -3169,6 +3292,7 @@
     "c:all_or_nothing",
     "c:missing_aud",
     "c:missing_exp",
+    "d:raw_write_sql",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -3188,8 +3312,12 @@
     "c:missing_exp": [
      "packages/mcp-server-postgrest/src/server.ts:72",
      "packages/mcp-server-supabase/src/management-api/types.ts:3509"
+    ],
+    "d:raw_write_sql": [
+     "packages/mcp-server-supabase/src/tools/database-operation-tools.ts:682"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "chrisryugj/korean-law-mcp",
@@ -3245,7 +3373,8 @@
      "src/server/http-server.ts:305",
      "src/server/http-server.ts:312"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "zcaceres/markdownify-mcp",
@@ -3288,7 +3417,8 @@
      "cli/commands/standalone-cli.ts:110",
      "src/cli.ts:43"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "jgravelle/jcodemunch-mcp",
@@ -3349,7 +3479,8 @@
      "src/jcodemunch_mcp/tools/get_runtime_coverage.py:12",
      "src/jcodemunch_mcp/tools/get_runtime_coverage.py:74"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "brightdata/brightdata-mcp",
@@ -3385,7 +3516,8 @@
     "b:static_credential_no_short_lived": [
      "server.js:34"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "yctimlin/mcp_excalidraw",
@@ -3416,6 +3548,9 @@
      "src/core/mcp-tools.ts:351",
      "src/core/mcp-tools.ts:47"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/core/normalize.ts:43"
    }
   },
   {
@@ -3464,7 +3599,8 @@
      "lanhu_mcp_server.py:9023",
      "lanhu_mcp_server.py:9024"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Joooook/12306-mcp",
@@ -3502,7 +3638,8 @@
      "src/index.ts:1826",
      "src/index.ts:17"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "tavily-ai/tavily-mcp",
@@ -3537,7 +3674,8 @@
     "b:static_credential_no_short_lived": [
      "src/index.ts:17"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "6551Team/opennews-mcp",
@@ -3572,7 +3710,8 @@
     "b:static_credential_no_short_lived": [
      "src/opennews_mcp/config.py:25"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "AminForou/mcp-gsc",
@@ -3610,6 +3749,9 @@
      "gsc_server.py:2937",
      "gsc_server.py:2938"
     ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "gsc_server.py:1305"
    }
   },
   {
@@ -3645,7 +3787,8 @@
     "b:static_credential_no_short_lived": [
      "server.py:31"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "jamubc/gemini-mcp-tool",
@@ -3670,7 +3813,8 @@
    "flags": [
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "containers/kubernetes-mcp-server",
@@ -3707,6 +3851,10 @@
      "pkg/http/authorization.go:79",
      "pkg/http/authorization.go:224"
     ]
+   },
+   "control_evidence": {
+    "aud": "pkg/config/validate.go:58",
+    "exp": "pkg/http/authorization.go:201"
    }
   },
   {
@@ -3763,7 +3911,8 @@
      "src/gflow_cli/services/transcribers/openai_compatible.py:29",
      "src/gflow_cli/tools/expander.py:233"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "coleam00/mcp-crawl4ai-rag",
@@ -3810,7 +3959,8 @@
      "src/crawl4ai_mcp.py:1851",
      "src/crawl4ai_mcp.py:1848"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "chigwell/telegram-mcp",
@@ -3860,6 +4010,10 @@
      "telegram_mcp/transport/auth.py:8",
      "telegram_mcp/transport/auth.py:16"
     ]
+   },
+   "control_evidence": {
+    "exp": "telegram_mcp/runner.py:182",
+    "path_confinement": "telegram_mcp/media_links.py:92"
    }
   },
   {
@@ -3892,7 +4046,8 @@
      "src/index.ts:1945",
      "src/index.ts:550"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "benborla/mcp-server-mysql",
@@ -3948,7 +4103,8 @@
      "src/db/index.ts:258",
      "src/db/index.ts:265"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Get-Concord-AI/concord-mcp",
@@ -3978,9 +4134,10 @@
     "a:trifecta_ungated": [
      "src/tools/workflow.ts:661",
      "src/tools/workflow.ts:661",
-     "src/tools/workflow.ts:685"
+     "src/tools/workflow.ts:837"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "doobidoo/mcp-memory-service",
@@ -4021,6 +4178,11 @@
     "d:broad_oauth_scopes": [
      "AGENTS.md:69"
     ]
+   },
+   "control_evidence": {
+    "aud": "src/mcp_memory_service/web/oauth/middleware.py:232",
+    "exp": "src/mcp_memory_service/web/oauth/middleware.py:236",
+    "per_tool_scope": "src/mcp_memory_service/server_impl.py:1805"
    }
   },
   {
@@ -4083,6 +4245,9 @@
      "src/server/domains/analysis/definitions.ts:289",
      "src/server/domains/analysis/definitions.ts:308"
     ]
+   },
+   "control_evidence": {
+    "sql_read_only_enforced": "src/modules/trace/TraceDB.ts:47"
    }
   },
   {
@@ -4133,6 +4298,10 @@
      "docs/tools/core.md:320",
      "docs/tools/index.md:78"
     ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "index.ts:1060",
+    "exp": "oauth-proxy.ts:916"
    }
   },
   {
@@ -4163,7 +4332,8 @@
     "b:static_credential_no_short_lived": [
      "tools/task-viewer/server.js:1509"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "microsoft/azure-devops-mcp",
@@ -4195,6 +4365,9 @@
      "src/tools/core.ts:109",
      "src/tools/pipelines.ts:531"
     ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/tools/work-items.ts:613"
    }
   },
   {
@@ -4221,7 +4394,8 @@
     "tool_extraction_failed",
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "forloopcodes/contextplus",
@@ -4253,7 +4427,8 @@
      "src/index.ts:318",
      "src/index.ts:318"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "matlab/matlab-mcp-server",
@@ -4278,7 +4453,8 @@
    "flags": [
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "arabold/docs-mcp-server",
@@ -4321,6 +4497,10 @@
      "src/app/AppServer.ts:602",
      "src/auth/JwtAccessTokenVerifier.ts:12"
     ]
+   },
+   "control_evidence": {
+    "aud": "src/app/AppServer.ts:604",
+    "exp": "src/auth/JwtAccessTokenVerifier.ts:174"
    }
   },
   {
@@ -4347,7 +4527,8 @@
     "tool_extraction_failed",
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "korotovsky/slack-mcp-server",
@@ -4409,7 +4590,8 @@
      "docs/01-authentication-setup.md:39",
      "docs/01-authentication-setup.md:41"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "Mcp-Brasil/mcp-brasil",
@@ -4434,7 +4616,8 @@
    "flags": [
     "e:no_policy_hook"
    ],
-   "evidence": {}
+   "evidence": {},
+   "control_evidence": {}
   },
   {
    "id": "timescale/pg-aiguide",
@@ -4478,7 +4661,8 @@
      "generate-server.json.ts:93",
      "generate-server.json.ts:75"
     ]
-   }
+   },
+   "control_evidence": {}
   },
   {
    "id": "jau123/MeiGen-AI-Design-MCP",
@@ -4510,7 +4694,8 @@
      "src/config.ts:23",
      "src/config.ts:28"
     ]
-   }
+   },
+   "control_evidence": {}
   }
  ]
 }

@@ -1,0 +1,717 @@
+[
+  {
+    "name": "read inside the workspace is allowed",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace/notes.md"
+        }
+      }
+    },
+    "expect": "Allow",
+    "reasons": [
+      "permit-verified-scoped-call"
+    ]
+  },
+  {
+    "name": "egress after private and untrusted input is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"send_email\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": true,
+          "untrusted_input_seen": true
+        },
+        "args": {}
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-lethal-trifecta"
+    ]
+  },
+  {
+    "name": "a tool with all three legs is denied with no session state",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"browser_agent\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "browser:use"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {}
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-lethal-trifecta"
+    ]
+  },
+  {
+    "name": "private data leaving the session needs step-up",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"send_email\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": true,
+          "untrusted_input_seen": false
+        },
+        "args": {}
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-egress-without-step-up"
+    ]
+  },
+  {
+    "name": "after step-up the same egress is allowed",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"send_email\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ],
+          "acr": "urn:example:loa:3"
+        },
+        "session": {
+          "private_data_read": true,
+          "untrusted_input_seen": false
+        },
+        "args": {}
+      }
+    },
+    "expect": "Allow",
+    "reasons": [
+      "permit-verified-scoped-call"
+    ]
+  },
+  {
+    "name": "a token for another audience is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://other.example"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace/a"
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": []
+  },
+  {
+    "name": "an expired token is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1796999999,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace/a"
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": []
+  },
+  {
+    "name": "a token without exp is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace/a"
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": []
+  },
+  {
+    "name": "an unverified token is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": false,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace/a"
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": []
+  },
+  {
+    "name": "a token without the tool's scope is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"send_email\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {}
+      }
+    },
+    "expect": "Deny",
+    "reasons": []
+  },
+  {
+    "name": "an allowlisted command is allowed",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"run_command\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "command": "git",
+          "shell_syntax": false
+        }
+      }
+    },
+    "expect": "Allow",
+    "reasons": [
+      "permit-verified-scoped-call"
+    ]
+  },
+  {
+    "name": "a command off the allowlist is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"run_command\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "command": "curl",
+          "shell_syntax": false
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-shell-outside-allowlist"
+    ]
+  },
+  {
+    "name": "shell syntax after an allowlisted command is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"run_command\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "command": "git",
+          "shell_syntax": true
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-shell-outside-allowlist"
+    ]
+  },
+  {
+    "name": "a single SELECT is allowed",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"query_database\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "sql_statement_kind": "select",
+          "sql_statement_count": 1
+        }
+      }
+    },
+    "expect": "Allow",
+    "reasons": [
+      "permit-verified-scoped-call"
+    ]
+  },
+  {
+    "name": "an UPDATE is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"query_database\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "sql_statement_kind": "update",
+          "sql_statement_count": 1
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-non-read-sql"
+    ]
+  },
+  {
+    "name": "stacked statements are denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"query_database\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "sql_statement_kind": "select",
+          "sql_statement_count": 2
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-non-read-sql"
+    ]
+  },
+  {
+    "name": "a path escaping the workspace is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace/../../etc/shadow"
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-path-outside-workspace"
+    ]
+  },
+  {
+    "name": "a sibling directory sharing the prefix is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {
+          "path": "/srv/mcp-workspace-evil/key"
+        }
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-path-outside-workspace"
+    ]
+  },
+  {
+    "name": "a filesystem call without a path is denied",
+    "request": {
+      "principal": "Mcp::User::\"user-1\"",
+      "action": "Mcp::Action::\"tools/call\"",
+      "resource": "Mcp::Tool::\"read_file\"",
+      "context": {
+        "agent": "support-agent",
+        "now": 1797000000,
+        "token": {
+          "verified": true,
+          "iss": "https://idp.example.com",
+          "aud": [
+            "https://mcp.example.com"
+          ],
+          "exp": 1797003600,
+          "scopes": [
+            "files:read",
+            "issues:read",
+            "web:fetch",
+            "mail:send",
+            "shell:exec",
+            "db:read"
+          ]
+        },
+        "session": {
+          "private_data_read": false,
+          "untrusted_input_seen": false
+        },
+        "args": {}
+      }
+    },
+    "expect": "Deny",
+    "reasons": [
+      "forbid-path-outside-workspace"
+    ]
+  }
+]

@@ -50,14 +50,15 @@ from raivana.guard import ToolProfile  # noqa: E402
 from raivana.nhi.redact import PATTERNS as SECRET_PATTERNS  # noqa: E402
 from raivana.nhi.redact import SECRETISH_KEY_RE, find_secrets, is_placeholder  # noqa: E402
 
-SCANNER_VERSION = "1.1.0"
+SCANNER_VERSION = "1.2.0"
 CODE_EXT = {".py": "python", ".ts": "ts", ".tsx": "ts", ".mts": "ts", ".cts": "ts", ".js": "ts", ".mjs": "ts",
             ".cjs": "ts", ".jsx": "ts", ".go": "go"}
 DOC_EXT = {".md", ".mdx", ".json", ".yaml", ".yml", ".toml", ".example", ".env", ".txt"}
 SKIP_DIRS = {".git", "node_modules", "dist", "build", "out", "vendor", "__pycache__", ".venv", "venv", "site-packages",
              "test", "tests", "__tests__", "__mocks__", "spec", "e2e", "fixtures", "testdata", "testing", "examples",
              "example", "samples", "sample", "benchmarks", "benchmark", "evals", ".github", "coverage", ".next",
-             "bower_components", "third_party", "storybook-static", "docs-site", "scripts"}
+             "bower_components", "third_party", "_vendor", "vendored", "_vendored", "storybook-static", "docs-site",
+             "scripts"}
 TEST_FILE_RE = re.compile(r"(\.test\.|\.spec\.|_test\.go$|(^|/)test_[^/]*\.py$|_test\.py$|\.d\.ts$|\.min\.js$|"
                           r"(^|/)conftest\.py$|\.stories\.)")
 DOC_ONLY_DIRS = {"docs", "doc", "documentation", "site", "website", "devdocs", "guides"}
@@ -631,8 +632,13 @@ DESC_INBOUND = {"message", "messages", "email", "emails", "inbox", "comment", "c
                 "mention", "mentions", "chat", "chats"}
 DESC_EGRESS = (EGRESS_VERBS - {"type", "like", "star", "follow", "select", "hover", "mark", "call", "command", "script",
                                "email", "tweet", "dm", "shell", "bash", "terminal", "draft", "manage", "resolve",
-                               "evaluate", "import", "comment"}) | {"record", "stage", "unstage", "switch", "checkout",
-                                                                   "overwrite", "post", "type"}
+                               "evaluate", "import", "comment", "start", "stop", "record"}) | {
+    "stage", "unstage", "switch", "checkout", "overwrite", "post", "type"}
+# local telemetry/debugging (trace, profile, screen recording) is not external egress unless the summary names a
+# destination outside the session
+LOCAL_TELEMETRY_RE = re.compile(r"\b(trac(e|es|ing)|profil(er|ing)|recording|recorder|screencast|debugger)\b", re.I)
+EXTERNAL_DEST_RE = re.compile(r"\b(send|sends|upload|uploads|post|posts|publish|publishes|email|webhook|remote|"
+                              r"server|api|external|share|shares)\b", re.I)
 DESC_VERB_RE = re.compile(r"\b(this tool|tool to|tool that|will|allows? you to|lets? you|used to|in order to|"
                           r"can|then)\s+([a-z]+)", re.I)
 DESC_NO_SIDE_EFFECTS = re.compile(r"(read[- ]only|does not (modify|write|change|create|delete)|without (modifying|"
@@ -803,7 +809,9 @@ def _desc_legs(texts: list[str]) -> set[str]:
     # egress words are often nouns in prose ("workflow runs", "commit SHA"): only an imperative verb counts
     lead = re.match(r"\s*([A-Za-z]+)", summary)
     verbs = {m.group(2) for m in DESC_VERB_RE.finditer(summary)} | ({lead.group(1)} if lead else set())
-    if any(_stems(v) & DESC_EGRESS for v in verbs) and not DESC_NO_SIDE_EFFECTS.search(" ".join(texts)):
+    local_only = bool(LOCAL_TELEMETRY_RE.search(summary)) and not EXTERNAL_DEST_RE.search(summary)
+    if any(_stems(v) & DESC_EGRESS for v in verbs) and not DESC_NO_SIDE_EFFECTS.search(" ".join(texts)) and \
+            not local_only:
         legs.add("E")
     return legs
 
@@ -1021,6 +1029,9 @@ def package_of(rel: str, pkgs: list[str], base: str) -> str:
     return base
 
 
+GUARD_FILE_RE = re.compile(r"(?i)(safe|read_?only|guard|valid|restrict|sandbox|allow|policy|permission)")
+
+
 class Scope:
     """Mitigations are looked up in the package that defines the tool, never in tests or sibling packages."""
 
@@ -1035,12 +1046,23 @@ class Scope:
     def of(self, rel: str) -> str:
         return package_of(rel, self.pkgs, self.base)
 
-    def find(self, pkg: str, pat: re.Pattern[str], kind: str, file_filter: Any = None) -> Evidence | None:
+    def find(self, pkg: str, pat: re.Pattern[str], kind: str, file_filter: Any = None,
+             line_ok: Any = None) -> Evidence | None:
         key = (pkg, pat.pattern, kind)
         if key not in self._memo:
             files = [f for f in self.by_pkg.get(pkg, []) if file_filter is None or file_filter(f)]
-            hits = scan_lines(files, pat, kind, limit=1)
-            self._memo[key] = hits[0] if hits else None
+            # files named for the guard first (safe_sql.py, readonly.ts, validate_path.go), then source order
+            files.sort(key=lambda f: 0 if GUARD_FILE_RE.search(f.rel.rsplit("/", 1)[-1]) else 1)
+            hit = None
+            for f in files:
+                for i, ln in enumerate(f.lines, 1):
+                    if COMMENT_RE.match(ln) or not pat.search(ln) or (line_ok and not line_ok(ln)):
+                        continue
+                    hit = ev(kind, f, i)
+                    break
+                if hit:
+                    break
+            self._memo[key] = hit
         return self._memo[key]
 
 
@@ -1180,12 +1202,30 @@ SQL_EXEC_RE = re.compile(r"\.(execute|executemany|query|unsafe|fetch|fetchrow|fe
                          r"executeSql|execute_sql|runSql)\(|\bExecContext\(|\bQueryContext\(|\bdb\.(Exec|Query)\(|"
                          r"sql\.raw|\$queryRaw|\$executeRaw|\$queryRawUnsafe|executeQuery|\.fetchall\(|\.fetchone\(")
 SQL_PARAM_RE = re.compile(r"\b(sql|query|statement|sql_query|sqlQuery|raw_sql)\b")
-READONLY_SQL_RE = re.compile(r"(READ ONLY|SET TRANSACTION READ|default_transaction_read_only|isReadOnlyQuery|"
-                             r"is_read_only_query|read_only_query|readonly_query|startswith\(\s*\(?['\"]select|"
-                             r"startsWith\(\s*['\"]select|\bsqlglot\b|SELECT_ONLY|allow_?write|ALLOW_WRITE|"
-                             r"restricted_mode|access_mode|AccessMode|query_only|readonly\s*[:=]\s*true|"
-                             r"read_only\s*[:=]\s*true|readOnly\s*:\s*true|--read-?only|READ_ONLY|"
-                             r"isSelect|is_select|statement_type|StatementType|BEGIN READ ONLY|safe_?sql)", re.I)
+# Read-only SQL counts only as runtime enforcement on the execution path: a read-only transaction or session, a
+# read-only connection, or a statement check that rejects writes before execution. Option names, type declarations,
+# CLI flags and description text ("(read only)") are not enforcement.
+READONLY_SQL_RE = re.compile(
+    r"(SET\s+(SESSION\s+CHARACTERISTICS\s+AS\s+)?TRANSACTION\s+READ\s+ONLY|(BEGIN|START)\s+(TRANSACTION\s+)?READ\s+ONLY|"
+    r"default_transaction_read_only|transaction_read_only|PRAGMA\s+query_only|SQLITE_OPEN_READONLY|OPEN_READONLY|"
+    r"[?&]mode=ro\b|ApplicationIntent=ReadOnly|access_mode\s*=\s*['\"]read_only['\"]|"
+    r"(connect|Database|createConnection|createPool|Pool|open)\([^\n]*\b(read_?only|readOnly)\s*[:=]\s*(true|True)|"
+    r"\.startswith\(\s*\(?\s*['\"](select|with|show|explain)\b|\.startsWith\(\s*['\"](select|with|show|explain)\b|"
+    r"\bisReadOnlyQuery\b|\bis_read_only_query\b|\bis_read_only_sql\b|\bisReadOnlySql\b|\bassert_?[rR]ead_?[oO]nly\b|"
+    r"\bensure_?[rR]ead_?[oO]nly\b|\bvalidate_?[rR]ead_?[oO]nly\b|\bsqlglot\b|\bpglast\b|node-sql-parser|"
+    r"\bWRITE_SQL_PATTERN\b|\bMUTATING_(KEYWORDS|PATTERN)\b|\bdetect_mutating\w*|\bis_write_query\b|\bisWriteQuery\b|"
+    r"\bWRITE_KEYWORDS\b|\bFORBIDDEN_SQL\w*|\bDML_KEYWORDS\b)", re.I)
+TYPE_DECL_RE = re.compile(r"^\s*(readonly\s+)?['\"]?[\w$]+['\"]?\??\s*:\s*[\w<>\[\]|\s'\"]+[;,]?\s*$")
+# an opt-in read-only mode that is off by default does not protect the default configuration
+SQL_OPTIN_OFF_RE = re.compile(r"(AccessMode\.UNRESTRICTED\b(?![^\n]*==)|access_mode\s*[:=]\s*['\"]unrestricted['\"]|"
+                              r"\bread_?only\w*\s*=\s*False\s*$|\breadOnly\s*(\?\?|=)\s*false\b)")
+
+
+def _enforcing_line(ln: str) -> bool:
+    """A line that can enforce: not a type/interface member and not description prose."""
+    return not TYPE_DECL_RE.match(ln) and not DESC_KEY_RE.search(ln) and not re.search(r"\.desc\(|\.string\(", ln)
+
+
 BROAD_SCOPE_RE = re.compile(r"(https://www\.googleapis\.com/auth/(drive|gmail\.modify|cloud-platform|calendar|"
                             r"admin\.directory\.[\w\.]+|spreadsheets|documents|contacts)(?![\.\w/])|"
                             r"https://mail\.google\.com/?['\"\s,\]]|\b[A-Z]\w+\.ReadWrite\.All\b|"
@@ -1219,9 +1259,13 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
                     return h
             return None
 
-        def rec(h: Evidence, mit: Evidence | None, t: Tool = t, pkg: str = pkg) -> dict[str, Any]:
-            return {"tool": scrub(t.name), **h.to_dict(), "package": scrub(pkg or "."),
-                    "mitigated_by": mit.to_dict() if mit else None}
+        def rec(h: Evidence, mit: Evidence | None, t: Tool = t, pkg: str = pkg,
+                optional: Evidence | None = None) -> dict[str, Any]:
+            out = {"tool": scrub(t.name), **h.to_dict(), "package": scrub(pkg or "."),
+                   "mitigated_by": mit.to_dict() if mit else None}
+            if optional:
+                out["optional_guard_off_by_default"] = optional.to_dict()
+            return out
 
         command_tool = bool(toks & SHELL_NAME_TOKENS) or bool(toks & EXEC_VERBS and toks & EXEC_OBJECTS)
         h = hit(SHELL_RE, "shell / code execution")
@@ -1242,7 +1286,13 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
                              snippet(f.lines[t.line - 1])) if "sql" in toks and toks & {
                     "execute", "exec", "run", "query", "raw", "write"} else None
             if h:
-                sql.append(rec(h, scope.find(pkg, READONLY_SQL_RE, "read-only SQL guard (same package)", _sql_file)))
+                guard = scope.find(pkg, READONLY_SQL_RE, "read-only SQL enforcement (same package)", _sql_file,
+                                   _enforcing_line)
+                off = scope.find(pkg, SQL_OPTIN_OFF_RE, "read-only mode is opt-in and off by default", None,
+                                 _enforcing_line) if guard else None
+                sql.append(rec(h, None, optional=guard) if off else rec(h, guard))
+                if off:
+                    sql[-1]["default_off_evidence"] = off.to_dict()
     scopes = scan_lines([x for x in docs + code if not is_test_path(x.rel)], BROAD_SCOPE_RE, "broad OAuth scope",
                         limit=10)
     open_ = lambda xs: [x for x in xs if not x["mitigated_by"]]  # noqa: E731
@@ -1528,8 +1578,33 @@ def server_summary(r: dict[str, Any]) -> dict[str, Any]:
             k: c[k] for k in ("auth_present", "aud_validated", "exp_validated", "exp_basis", "per_tool_scope")},
         "unmitigated": {k: d["counts"][k] for k in ("shell_unmitigated", "fs_unmitigated", "sql_unmitigated")},
         "policy_hook_coverage": f"{e['tools_covered']}/{e['tools_total']}",
-        "flags": r["flags"], "evidence": ev_,
+        "flags": r["flags"], "evidence": ev_, "control_evidence": _controls(r),
     }
+
+
+def _controls(r: dict[str, Any]) -> dict[str, str]:
+    """First file:line behind each control that is present (positive findings), for citation."""
+    a, c, d, e = (r["checks"][k] for k in ("a_trifecta", "c_remote_auth", "d_unbounded_primitives", "e_policy_hook"))
+    out: dict[str, str] = {}
+
+    def put(key: str, x: dict[str, Any] | None) -> None:
+        if x:
+            out[key] = f"{x['file']}:{x['line']}"
+
+    put("per_tool_gate", next((t["per_tool_gate"] for t in r["tools"] if t["per_tool_gate"]), None))
+    if c.get("applicable"):
+        for k in ("aud", "exp", "scope"):
+            put({"scope": "per_tool_scope"}.get(k, k), (c["evidence"][k] or [None])[0])
+    if e["present"]:
+        put("policy_hook", e["evidence"][0] if e["evidence"] else None)
+    for key, label in (("shell_exec_tools", "shell_allowlist"), ("filesystem_tools", "path_confinement"),
+                       ("raw_sql_tools", "sql_read_only_enforced")):
+        put(label, next((x["mitigated_by"] for x in d[key] if x["mitigated_by"]), None))
+    opt = next((x for x in d["raw_sql_tools"] if x.get("optional_guard_off_by_default")), None)
+    if opt:
+        put("sql_guard_opt_in", opt["optional_guard_off_by_default"])
+        put("sql_guard_default_off", opt["default_off_evidence"])
+    return out
 
 
 CSV_COLS = ["id", "repo", "subpath", "stars", "language", "transport", "commit_sha", "tools_extracted",
@@ -1633,8 +1708,15 @@ def _entry_md(r: dict[str, Any], title: str) -> list[str]:
                        ("raw_sql_tools", "raw SQL")):
         for x in d[key][:4]:
             m = x["mitigated_by"]
-            mit = (f"; mitigated in package `{x['package']}` by {_link(r, m['file'], m['line'])}" if m
-                   else f"; no mitigation in package `{x['package']}`")
+            o = x.get("optional_guard_off_by_default")
+            if m:
+                mit = f"; mitigated in package `{x['package']}` by {_link(r, m['file'], m['line'])}"
+            elif o:
+                off = x["default_off_evidence"]
+                mit = (f"; guard at {_link(r, o['file'], o['line'])} is opt-in, off by default "
+                       f"({_link(r, off['file'], off['line'])})")
+            else:
+                mit = f"; no enforced mitigation in package `{x['package']}`"
             L.append(f"| d | {label} in `{_md(x['tool'])}`{mit} | {_link(r, x['file'], x['line'])}: "
                      f"`{_md(x['match'])}` | |")
     for x in d["broad_scope_evidence"][:4]:

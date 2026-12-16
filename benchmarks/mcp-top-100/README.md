@@ -66,8 +66,9 @@ Tool extraction recognises:
   objects as used by `ListToolsRequestSchema` handlers.
 - Go: `mcp.NewTool()` and `mcp.Tool{Name}`.
 
-Constant and enum names are resolved within the repo. Test, example, docs and vendored directories are
-skipped, and so are comment lines.
+Constant and enum names are resolved within the repo. Test, example, docs and vendored directories (`vendor/`,
+`_vendor/`, `third_party/`) are skipped, and so are comment lines. Vendored framework code is not the server's own:
+a policy hook that ships inside a vendored copy of a framework does not count unless the server wires its own.
 
 Each tool has a *region*: its registration and handler, plus any `case "<name>":` dispatch branch. Checks
 a and d look only inside regions. Checks b and c look at the whole entry. Each tool also belongs to a
@@ -81,7 +82,9 @@ auth.
 
 - code in the region;
 - the tool's or a parameter's description text (for E, the description must use a mutating verb in imperative
-  position, such as "Create ...", because words like "run" or "commit" are often nouns);
+  position, such as "Create ...", because words like "run" or "commit" are often nouns; starting, stopping or
+  recording a local trace, profile or screencast is not external egress unless the summary names an outside
+  destination);
 - the tool name, corroborated by a path or URL parameter in the region or by an import of a matching library
   in the tool's file.
 
@@ -129,7 +132,13 @@ Flags: `unauthenticated`, `all_or_nothing` (auth present but no per-tool scope),
 
 - Shell or code execution inside a tool, with no command allowlist in that tool's package.
 - Filesystem operations in a tool that takes a path parameter, with no path confinement in its package.
-- Raw SQL tools with no read-only guard in their package.
+- Raw SQL tools with no enforced read-only guard in their package. Only runtime enforcement counts: a read-only
+  transaction or session (`SET TRANSACTION READ ONLY`, `default_transaction_read_only`, `PRAGMA query_only`), a
+  read-only connection flag, or a statement check that rejects writes before execution (a SELECT-only prefix
+  check, a write-keyword detector, or a SQL parser such as sqlglot or pglast). Type declarations (`read_only:
+  boolean;`), CLI flag names and description prose ("(read only)") are not enforcement. A guard that only runs
+  in an opt-in mode which is off by default (for example `AccessMode.UNRESTRICTED` as the default) is recorded
+  as `optional_guard_off_by_default` and does not mitigate.
 
 Each finding records its package and the mitigation line, if any. A read-only sibling server in a monorepo
 therefore does not hide an unguarded write tool next to it.
@@ -152,9 +161,19 @@ Nothing is extrapolated.
 - Detection uses lexical heuristics. It does not do data-flow analysis. A capability whose handler sits in
   another file, behind a generic dispatcher, and that has no description text, has only a broad (name-only) leg.
   Strict legs from description text trust what the server says about itself.
-- Mitigations count if they appear anywhere in the tool's package. The scanner cannot tell whether they are on
-  by default. Packages are found by manifest files, so a monorepo without per-server manifests is one package.
+- Mitigations count if they appear anywhere in the tool's package. Apart from the opt-in SQL guard rule, the
+  scanner cannot tell whether a mitigation is on by default. Packages are found by manifest files, so a monorepo without per-server manifests is one package.
 - In check c, the verify/mint distinction is by proximity, not data flow. Hosted auth in front of a server,
   such as a platform OAuth provider or a gateway, is invisible to it.
 - Thin wrappers and remote proxies have no tool registrations in source. Those are listed as extraction
   failures and stay out of check a.
+
+## Report and starter packs
+
+- `REPORT.md` is the written study. It is rendered from `report_template.md` and `results-summary.json` by
+  `render_report.py`, so every number, repository list and evidence link in it comes from the locked results.
+  `render_report.py --check` (and the test suite) fail if the report and the results disagree.
+- [`remediation/`](remediation/README.md) holds free Rego v1 and Cedar starter policies for the three failure
+  modes the study measures: the lethal trifecta in a session, the remote auth boundary (`aud`, `exp`, per-tool
+  scope), and unbounded shell, SQL and filesystem arguments. CI runs `regal lint`, `opa check --strict`,
+  `opa fmt` and `opa test` on the Rego pack, and the test suite checks the Cedar pack against its schema and cases.

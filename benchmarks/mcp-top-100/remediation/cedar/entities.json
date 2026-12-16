@@ -1,0 +1,120 @@
+[
+  {
+    "uid": {
+      "type": "Mcp::User",
+      "id": "user-1"
+    },
+    "attrs": {},
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "read_file"
+    },
+    "attrs": {
+      "required_scope": "files:read",
+      "reads_private": true,
+      "ingests_untrusted": false,
+      "egress": false,
+      "kind": "filesystem",
+      "allowed_commands": []
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "search_issues"
+    },
+    "attrs": {
+      "required_scope": "issues:read",
+      "reads_private": true,
+      "ingests_untrusted": true,
+      "egress": false,
+      "kind": "none",
+      "allowed_commands": []
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "fetch_url"
+    },
+    "attrs": {
+      "required_scope": "web:fetch",
+      "reads_private": false,
+      "ingests_untrusted": true,
+      "egress": false,
+      "kind": "none",
+      "allowed_commands": []
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "send_email"
+    },
+    "attrs": {
+      "required_scope": "mail:send",
+      "reads_private": false,
+      "ingests_untrusted": false,
+      "egress": true,
+      "kind": "none",
+      "allowed_commands": []
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "run_command"
+    },
+    "attrs": {
+      "required_scope": "shell:exec",
+      "reads_private": false,
+      "ingests_untrusted": false,
+      "egress": true,
+      "kind": "shell",
+      "allowed_commands": [
+        "cat",
+        "git",
+        "ls",
+        "rg"
+      ]
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "query_database"
+    },
+    "attrs": {
+      "required_scope": "db:read",
+      "reads_private": true,
+      "ingests_untrusted": false,
+      "egress": false,
+      "kind": "sql",
+      "allowed_commands": []
+    },
+    "parents": []
+  },
+  {
+    "uid": {
+      "type": "Mcp::Tool",
+      "id": "browser_agent"
+    },
+    "attrs": {
+      "required_scope": "browser:use",
+      "reads_private": true,
+      "ingests_untrusted": true,
+      "egress": true,
+      "kind": "none",
+      "allowed_commands": []
+    },
+    "parents": []
+  }
+]

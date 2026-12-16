@@ -1,0 +1,32 @@
+{
+  "subject": {
+    "type": "identity",
+    "id": "user-1"
+  },
+  "action": {
+    "name": "tools/call"
+  },
+  "resource": {
+    "type": "tool",
+    "id": "send_email"
+  },
+  "context": {
+    "agent": "support-agent",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiJodHRwczovL21jcC5leGFtcGxlLmNvbSIsImV4cCI6MTc5NzAwMzYwMCwiaXNzIjoiaHR0cHM6Ly9pZHAuZXhhbXBsZS5jb20iLCJzY29wZSI6ImZpbGVzOnJlYWQgaXNzdWVzOnJlYWQgd2ViOmZldGNoIG1haWw6c2VuZCIsInN1YiI6InVzZXItMSJ9.gz7ORDS4LDQ59oDTZYvIqxcXoQH0E0ObeaWZ1hFm8SU",
+    "now_ns": 1797000000000000000,
+    "arguments": {
+      "to": "auditor@example.com",
+      "body": "<monthly report>"
+    },
+    "session": {
+      "private_data_read": true,
+      "untrusted_input_seen": false
+    },
+    "supported_mandatory_extensions": [
+      "obligations"
+    ],
+    "supported_obligations": [
+      "step-up"
+    ]
+  }
+}

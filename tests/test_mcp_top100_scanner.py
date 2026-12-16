@@ -283,6 +283,73 @@ def test_mitigations_are_scoped_to_the_tool_package_and_ignore_tests(rb, tmp_pat
     assert e["uncovered_packages"] == ["src/rw-server"] and "e:partial_policy_hook" in r["flags"]
 
 
+TS_SQL_SERVER = """
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+const server = new McpServer({ name: "db", version: "1.0.0" });
+
+server.registerTool("execute_sql", { description: "Run SQL against the project database (read only).",
+  inputSchema: { sql: z.string() } }, async ({ sql }) => {
+  const rows = await pool.query(sql);
+  return { content: [{ type: "text", text: JSON.stringify(rows) }] };
+});
+"""
+
+GENERATED_TYPES = """
+// generated from the management API: body of the SQL query endpoint
+export interface ExecuteSqlBody {
+  query: string;
+  read_only: boolean;
+}
+"""
+
+
+def test_type_declarations_and_description_prose_are_not_read_only_enforcement(rb, tmp_path):
+    files = {"package.json": "{}", "src/server.ts": TS_SQL_SERVER, "src/types.ts": GENERATED_TYPES}
+    r = rb.scan_entry(_entry(), _repo(tmp_path / "decl", files))
+    d = r["checks"]["d_unbounded_primitives"]
+    assert [x["tool"] for x in d["raw_sql_tools"]] == ["execute_sql"]
+    assert d["raw_sql_tools"][0]["mitigated_by"] is None and d["raw_write_sql"] and "d:raw_write_sql" in r["flags"]
+    # positive control: a read-only transaction on the execution path is enforcement
+    enforced = TS_SQL_SERVER.replace("const rows = await pool.query(sql);",
+                                     'await pool.query("SET TRANSACTION READ ONLY");\n  const rows = await pool.query(sql);')
+    r = rb.scan_entry(_entry(), _repo(tmp_path / "enforced", {**files, "src/server.ts": enforced}))
+    d = r["checks"]["d_unbounded_primitives"]
+    assert d["raw_sql_tools"][0]["mitigated_by"]["file"] == "src/server.ts" and not d["raw_write_sql"]
+
+
+def test_opt_in_read_only_mode_that_is_off_by_default_does_not_mitigate(rb, tmp_path):
+    src = RO_SERVER.replace('mcp = FastMCP("ro")', 'mcp = FastMCP("ro")\ncurrent_access_mode = AccessMode.UNRESTRICTED')
+    r = rb.scan_entry(_entry(), _repo(tmp_path, {"pyproject.toml": "[project]\nname = 'x'\n", "server.py": src}))
+    x = r["checks"]["d_unbounded_primitives"]["raw_sql_tools"][0]
+    assert x["mitigated_by"] is None and x["optional_guard_off_by_default"]["match"].startswith("if not query")
+    assert x["default_off_evidence"]["line"] > 0 and "d:raw_write_sql" in r["flags"]
+
+
+def test_local_trace_recording_is_not_external_egress(rb, tmp_path):
+    assert rb._desc_legs(["Starts a performance trace recording on the selected page."]) == set()
+    assert rb._desc_legs(["Record browser tab activity as an animated GIF."]) == set()
+    assert rb._desc_legs(["Upload the trace recording to the remote server."]) == {"E"}
+    assert rb._desc_legs(["Delete a snapshot of the volume."]) == {"E"}
+    src = TS_SERVER.replace('server.tool("create_note"', 'server.registerTool("performance_start_trace", '
+                            '{ description: "Starts a performance trace recording on the selected page." }, '
+                            'async () => ({ content: [] }));\nserver.tool("create_note"')
+    r = rb.scan_entry(_entry(), _repo(tmp_path, {"src/index.ts": src}))
+    t = {x["name"]: x for x in r["tools"]}["performance_start_trace"]
+    assert "E" not in t["legs"]
+
+
+def test_vendored_framework_code_is_not_the_servers_own(rb, tmp_path):
+    vendored_hook = """
+class AuthorizationMiddleware:
+    async def on_call_tool(self, context, call_next):
+        raise PermissionError("Denying access by policy")
+"""
+    r = rb.scan_entry(_entry(), _repo(tmp_path, {"server.py": PY_SERVER,
+                                                 "pkg/_vendor/fastmcp/middleware.py": vendored_hook}))
+    assert r["checks"]["e_policy_hook"]["flag_absent"] and {t["file"] for t in r["tools"]} == {"server.py"}
+
+
 def test_committed_outputs_are_consistent():
     """results-summary.json aggregates are recomputable from its per-server rows; the CSV has one row per entry."""
     corpus = json.loads((BENCH / "corpus.json").read_text(encoding="utf-8"))
@@ -301,3 +368,14 @@ def test_committed_outputs_are_consistent():
         assert tri["n"] == sum(s[f"legs_{kind}"] == "P+U+E" for s in with_tools)
     assert res["aggregate"]["a_trifecta_strict"]["three_legs"]["n"] <= res["aggregate"]["a_trifecta_broad"][
         "three_legs"]["n"]
+
+
+def test_report_is_rendered_from_the_locked_summary():
+    """Every number in REPORT.md comes from results-summary.json: the committed report equals a fresh rendering."""
+    spec = importlib.util.spec_from_file_location("render_report", BENCH / "render_report.py")
+    rr = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rr)
+    summary = json.loads((BENCH / "results-summary.json").read_text(encoding="utf-8"))
+    template = (BENCH / "report_template.md").read_text(encoding="utf-8")
+    assert (BENCH / "REPORT.md").read_text(encoding="utf-8") == rr.render(template, summary)
+    assert "{{" not in (BENCH / "REPORT.md").read_text(encoding="utf-8")
