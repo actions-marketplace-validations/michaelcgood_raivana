@@ -120,9 +120,31 @@ and has an **over-scoped NHI credential** that can send data anywhere. The same 
 `r5` is compiled from one sentence: *"AI agents can send messages to external destinations unless the session
 contains untrusted input and private data."* Each call is decided by Raivana's decision point and cross-checked
 with Cedar and OPA; if they disagree, the call is refused. The same check is available to any agent as the
-`check_tool_call` MCP tool (`claude mcp add raivana -- raivana mcp`). Details:
+`check_tool_call` MCP tool (register `raivana mcp` as a stdio server in your MCP client). Details:
 [examples/mcp_trifecta_demo/](examples/mcp_trifecta_demo/), or read the
 [full transcript, guard log and compiled policy](https://michaelcgood.github.io/raivana/#mcp-lethal-trifecta-blocked) online.
+
+## AuthZEN 1.0 decision point for MCP gateways
+
+```bash
+raivana serve-authzen --engine rego --port 8080
+curl -s http://127.0.0.1:8080/.well-known/authzen-configuration
+```
+
+`raivana serve-authzen` is an [OpenID AuthZEN Authorization API 1.0](https://openid.net/specs/authorization-api-1_0.html)
+policy decision point for MCP tool calls and resource reads (the COAZ-MCP binding). It serves
+`/.well-known/authzen-configuration`, `/access/v1/evaluation` and `/access/v1/evaluations`, with the
+`execute_all`, `deny_on_first_deny` and `permit_on_first_permit` batch semantics.
+
+- A batch is one agent session. A lethal trifecta spread over several calls (read private data, ingest untrusted
+  input, send data out) is denied even when each call looks fine on its own.
+- Delegated tokens are checked: an expired token, or one whose `aud` does not name the MCP server, is denied.
+- When human approval would lift a denial, the response carries an `arap_step_up` obligation and an ARAP
+  `access_request` hint, so the gateway can hold the call for a human. Other denials are hard blocks.
+- Decisions come from compiled Rego v1 (`opa eval`), Cedar or the built-in evaluator. No LLM is in the decision path.
+
+Eight conformance vectors, tested against all three engines: [examples/authzen/](examples/authzen/). Guide with
+copy-paste `curl` commands: [michaelcgood.github.io/raivana/authzen/](https://michaelcgood.github.io/raivana/authzen/).
 
 ## OWASP NHI & Agentic Top 10 coverage
 
@@ -141,7 +163,7 @@ automated check actually tests are claimed.
 - **Policy translation:** `raivana translate`, `check` (conflicts, redundant and impossible rules, each with a
   request that triggers it), `verify` (differential testing against Cedar and OPA), and `report` for a
   client-ready policy audit.
-- **Interfaces:** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), and a Docker
+- **Interfaces:** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), AuthZEN 1.0 PDP (`raivana serve-authzen`), and a Docker
   image that runs with `--network none`.
 - **Reports:** self-contained HTML, Markdown and PDF. `--no-branding` removes all vendor branding.
 

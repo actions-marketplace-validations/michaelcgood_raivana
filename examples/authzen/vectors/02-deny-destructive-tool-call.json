@@ -1,0 +1,87 @@
+{
+  "id": "02-deny-destructive-tool-call",
+  "title": "Hard-denied destructive tools/call",
+  "description": "The agent calls a tool that deletes a customer record. Rule r2 (\"AI agents cannot delete anything.\", the rule traced on the homepage) denies it. Human approval would not change the outcome, so there is no step-up obligation: a hard block.",
+  "method": "POST",
+  "path": "/access/v1/evaluation",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "tools/call"
+    },
+    "resource": {
+      "type": "tool",
+      "id": "crm.delete_customer",
+      "properties": {
+        "server": "crm-mcp",
+        "annotations": {
+          "destructiveHint": true
+        }
+      }
+    },
+    "context": {
+      "delegation": {
+        "aud": [
+          "crm-mcp"
+        ],
+        "exp": "2026-12-01T13:00:00Z",
+        "act": {
+          "sub": "agent:support-assistant"
+        }
+      },
+      "arguments": {
+        "customer_id": "4471"
+      }
+    }
+  },
+  "response": {
+    "decision": false,
+    "context": {
+      "id": "raz-38d23eb657d11889",
+      "reasons": [
+        {
+          "rule_id": "r2",
+          "effect": "deny",
+          "text": "AI agents cannot delete anything."
+        }
+      ],
+      "obligations": [],
+      "reason": "denied_by_policy",
+      "session_after": {
+        "private_data": false,
+        "untrusted_input": false
+      },
+      "evaluated_input": {
+        "subject": {
+          "department": "support",
+          "role": "ai_agent",
+          "kind": "nhi",
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "agent": "agent:support-assistant"
+        },
+        "action": "delete",
+        "resource": {
+          "server": "crm-mcp",
+          "mcp_type": "tool",
+          "id": "crm.delete_customer",
+          "type": "customer_record"
+        },
+        "environment": {
+          "private_data": false,
+          "untrusted_input": false,
+          "human_approval": false,
+          "mcp_method": "tools/call",
+          "delegation": "valid",
+          "delegation_status": "valid"
+        }
+      }
+    }
+  }
+}

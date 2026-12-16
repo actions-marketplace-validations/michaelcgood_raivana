@@ -1,0 +1,13 @@
+{
+  "internal_domains": ["quillfeather.internal", "localhost", "127.0.0.1"],
+  "tools": {
+    "crm.query_customers": {"action": "read", "resource_type": "customer_record", "reads_private": true},
+    "crm.delete_customer": {"action": "delete", "resource_type": "customer_record"},
+    "web.fetch": {"action": "fetch", "resource_type": "web_page", "url_arg": "url", "ingests_untrusted": true},
+    "http.post": {"action": "share", "resource_type": "message", "url_arg": "url"},
+    "slack.post_internal": {"action": "share", "resource_type": "message", "destination": "internal"}
+  },
+  "resources": [
+    {"uri_prefix": "crm://customers/", "resource_type": "customer_record", "reads_private": true}
+  ]
+}

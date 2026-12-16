@@ -1,0 +1,153 @@
+{
+  "id": "07-batch-deny-on-first-deny",
+  "title": "Batch: deny_on_first_deny stops at the first denial",
+  "description": "Three calls with evaluations_semantic deny_on_first_deny. The second call (a delete) is denied, so the PDP stops there and returns two results. The third call is never evaluated.",
+  "method": "POST",
+  "path": "/access/v1/evaluations",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "tools/call"
+    },
+    "options": {
+      "evaluations_semantic": "deny_on_first_deny"
+    },
+    "context": {
+      "delegation": {
+        "aud": [
+          "crm-mcp"
+        ],
+        "exp": "2026-12-01T13:00:00Z",
+        "act": {
+          "sub": "agent:support-assistant"
+        }
+      }
+    },
+    "evaluations": [
+      {
+        "resource": {
+          "type": "tool",
+          "id": "crm.query_customers",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        }
+      },
+      {
+        "resource": {
+          "type": "tool",
+          "id": "crm.delete_customer",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        }
+      },
+      {
+        "resource": {
+          "type": "tool",
+          "id": "crm.query_customers",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        }
+      }
+    ]
+  },
+  "response": {
+    "evaluations": [
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-535a361d63e61bee",
+          "reasons": [
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "text": "AI agents can read customer records."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": false
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "read",
+            "resource": {
+              "server": "crm-mcp",
+              "mcp_type": "tool",
+              "id": "crm.query_customers",
+              "type": "customer_record"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      },
+      {
+        "decision": false,
+        "context": {
+          "id": "raz-6e7768f799137133",
+          "reasons": [
+            {
+              "rule_id": "r2",
+              "effect": "deny",
+              "text": "AI agents cannot delete anything."
+            }
+          ],
+          "obligations": [],
+          "reason": "denied_by_policy",
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": false
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "delete",
+            "resource": {
+              "server": "crm-mcp",
+              "mcp_type": "tool",
+              "id": "crm.delete_customer",
+              "type": "customer_record"
+            },
+            "environment": {
+              "private_data": true,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

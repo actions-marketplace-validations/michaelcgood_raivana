@@ -1,0 +1,12 @@
+{
+  "id": "08-discovery",
+  "title": "Discovery: /.well-known/authzen-configuration",
+  "description": "The PDP metadata document. Endpoint URLs are built from --public-url (here http://127.0.0.1:8080).",
+  "method": "GET",
+  "path": "/.well-known/authzen-configuration",
+  "response": {
+    "policy_decision_point": "http://127.0.0.1:8080",
+    "access_evaluation_endpoint": "http://127.0.0.1:8080/access/v1/evaluation",
+    "access_evaluations_endpoint": "http://127.0.0.1:8080/access/v1/evaluations"
+  }
+}

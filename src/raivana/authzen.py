@@ -1,0 +1,612 @@
+"""An OpenID AuthZEN Authorization API 1.0 policy decision point (PDP) for MCP tool calls.
+
+    raivana serve-authzen --policy policy.txt --engine rego --port 8080
+
+Endpoints (AuthZEN 1.0):
+
+* ``GET  /.well-known/authzen-configuration`` - PDP metadata
+* ``POST /access/v1/evaluation``              - one decision
+* ``POST /access/v1/evaluations``             - a batch, with ``options.evaluations_semantic`` set to
+  ``execute_all`` (default), ``deny_on_first_deny`` or ``permit_on_first_permit``
+
+Requests in the COAZ-MCP shape (``action.name`` is an MCP method such as ``tools/call`` or ``resources/read``) are
+normalized into Raivana's canonical input before evaluation::
+
+    {"subject": {"role": "ai_agent", "kind": "nhi", ...}, "action": "share",
+     "resource": {"type": "message", "destination": "external", ...},
+     "environment": {"delegation": "valid", "private_data": true, "untrusted_input": true, "human_approval": false}}
+
+The same input goes to the selected engine: Raivana's built-in evaluator, Rego (``opa eval``) or Cedar
+(``cedarpy``). With Rego or Cedar the built-in evaluator decides too, and the call is denied if they disagree.
+No language model is involved at any point.
+
+Environment attributes are computed by the PDP and cannot be set directly by the caller:
+
+* ``delegation`` / ``delegation_status`` - from ``context.delegation`` (``aud`` and ``exp`` of the delegated token):
+  ``valid`` only when the token has not expired and its audience includes the MCP server
+* ``private_data`` / ``untrusted_input`` - the session's taint flags: ``context.session`` plus, within a batch, what
+  the permitted earlier steps did (a tool that reads private data, a tool that ingests untrusted content)
+* ``human_approval`` - true only when ``context.approval.status`` is ``"approved"``
+
+A denial that human approval would lift (the same request, re-evaluated with ``human_approval`` true, is permitted)
+carries an ``arap_step_up`` obligation and an ARAP ``access_request`` hint. Any other denial is a hard block.
+"""
+
+from __future__ import annotations
+
+import copy
+import datetime as _dt
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import tempfile
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from .analysis import evaluate
+from .ir import CombiningAlgorithm, Effect, Policy
+
+DATA = resources.files("raivana") / "data" / "authzen"
+ENGINES = ("builtin", "rego", "cedar")
+SEMANTICS = ("execute_all", "deny_on_first_deny", "permit_on_first_permit")
+WELL_KNOWN = "/.well-known/authzen-configuration"
+EVALUATION = "/access/v1/evaluation"
+EVALUATIONS = "/access/v1/evaluations"
+MAX_BODY = 1 << 20
+
+# MCP client-to-server methods named by the COAZ-MCP binding
+MCP_METHODS = {
+    "tools/list", "tools/call", "resources/list", "resources/read", "resources/subscribe", "resources/unsubscribe",
+    "prompts/list", "prompts/get", "completion/complete", "logging/setLevel", "tasks/get", "tasks/result",
+    "tasks/cancel", "tasks/list",
+}
+# environment attributes only the PDP may set
+RESERVED_ENV = {"delegation", "delegation_status", "private_data", "untrusted_input", "human_approval", "mcp_method"}
+
+
+class RequestError(ValueError):
+    """The request is malformed: HTTP 400."""
+
+
+class EngineUnavailable(RuntimeError):
+    """The selected engine cannot run (not installed, or cannot express the policy)."""
+
+
+def default_policy_text() -> str:
+    return (DATA / "mcp_policy.txt").read_text(encoding="utf-8")
+
+
+def authzen_dictionary_path() -> str:
+    return str(DATA / "authzen-dictionary.yaml")
+
+
+def compile_policy(text: str, policy_id: str = "mcp-authzen") -> tuple[Policy, Any]:
+    """Compile plain-English policy text with the offline rules engine. Fails if any sentence is not understood."""
+    from .composer import PolicyComposer
+    from .guard import guard_dictionary_path
+    from .nhi.policy import nhi_dictionary_path
+
+    composer = PolicyComposer(engine="rules", learn=False, extra_dictionaries=(
+        nhi_dictionary_path(), guard_dictionary_path(), authzen_dictionary_path()))
+    res = composer.translate(text, policy_id=policy_id, formats=["json"])
+    if res.unresolved:
+        raise ValueError("these sentences could not be translated, so the policy would be incomplete: "
+                         + "; ".join(s.text for s in res.unresolved))
+    return res.policy, composer.dictionary
+
+
+def load_policy(path: str | Path | None = None) -> tuple[Policy, Any]:
+    """A policy from plain-English text (any extension) or Raivana IR (``.json``); the bundled one if None."""
+    if path is None:
+        return compile_policy(default_policy_text())
+    p = Path(path)
+    if p.suffix == ".json":
+        from .dictionary import AttributeDictionary
+
+        return Policy.load(str(p)), AttributeDictionary.default([authzen_dictionary_path()])
+    stem = re.sub(r"[^a-z0-9]+", "-", p.stem.lower()).strip("-")
+    return compile_policy(p.read_text(encoding="utf-8"),
+                          "mcp-authzen" if stem in ("", "policy", "mcp-policy") else stem)
+
+
+# =========================================================================== catalog
+@dataclass
+class Profile:
+    """How a tool (or an MCP resource URI prefix) maps onto the policy vocabulary."""
+
+    action: str
+    resource_type: str
+    url_arg: str | None = None  # argument holding a destination URL -> resource.destination
+    destination: str | None = None  # fixed destination (internal/external) when the tool has no URL
+    reads_private: bool = False  # once it runs, the session holds private data
+    ingests_untrusted: bool = False  # once it runs, the session holds untrusted content
+
+
+@dataclass
+class Catalog:
+    tools: dict[str, Profile] = field(default_factory=dict)
+    resources: list[tuple[str, Profile]] = field(default_factory=list)
+    internal_domains: tuple[str, ...] = ()
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> Catalog:
+        tools = {name: Profile(**p) for name, p in (data.get("tools") or {}).items()}
+        res = []
+        for r in data.get("resources") or []:
+            r = dict(r)
+            prefix = r.pop("uri_prefix")
+            res.append((prefix, Profile(action=r.pop("action", "read"), **r)))
+        return cls(tools, res, tuple(d.lower() for d in data.get("internal_domains") or ()))
+
+    @classmethod
+    def load(cls, path: str | Path | None = None) -> Catalog:
+        text = Path(path).read_text(encoding="utf-8") if path else (DATA / "catalog.json").read_text(encoding="utf-8")
+        return cls.from_dict(json.loads(text))
+
+    def resource(self, uri: str) -> Profile | None:
+        return next((p for prefix, p in self.resources if uri.startswith(prefix)), None)
+
+    def destination(self, url: str) -> str:
+        host = (urlparse(url).hostname or "").lower()
+        return "internal" if any(host == d or host.endswith("." + d) for d in self.internal_domains) else "external"
+
+
+# =========================================================================== normalization
+@dataclass
+class Normalized:
+    request: dict[str, Any]  # Raivana's canonical input
+    profile: Profile | None = None
+    mcp: bool = False
+
+    def session_after(self, allowed: bool) -> dict[str, bool]:
+        env = self.request["environment"]
+        prof = self.profile if allowed else None
+        return {"private_data": env["private_data"] or bool(prof and prof.reads_private),
+                "untrusted_input": env["untrusted_input"] or bool(prof and prof.ingests_untrusted)}
+
+
+def _scalar(v: Any) -> bool:
+    if isinstance(v, (str, bool)):
+        return True
+    return isinstance(v, int) and abs(v) <= 2 ** 53  # floats are left out: Cedar has no floating-point type
+
+
+def _scalars(d: Any) -> dict[str, Any]:
+    """Attributes the engines can compare: strings, booleans, integers, and lists of them."""
+    if not isinstance(d, dict):
+        return {}
+    out = {}
+    for k, v in d.items():
+        if _scalar(v):
+            out[str(k)] = v
+        elif isinstance(v, list) and v and all(_scalar(x) for x in v):
+            out[str(k)] = list(v)
+    return out
+
+
+def _entity(req: dict[str, Any], key: str, fields: tuple[str, ...]) -> dict[str, Any]:
+    v = req.get(key)
+    if not isinstance(v, dict):
+        raise RequestError(f"{key} is required and must be an object")
+    for f in fields:
+        if not isinstance(v.get(f), str) or not v[f]:
+            raise RequestError(f"{key}.{f} is required and must be a non-empty string")
+    if "properties" in v and not isinstance(v["properties"], dict):
+        raise RequestError(f"{key}.properties must be an object")
+    return v
+
+
+def validate(req: Any) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any]]:
+    if not isinstance(req, dict):
+        raise RequestError("the request body must be a JSON object")
+    subject = _entity(req, "subject", ("type", "id"))
+    action = _entity(req, "action", ("name",))
+    resource = _entity(req, "resource", ("type", "id"))
+    context = req.get("context", {})
+    if not isinstance(context, dict):
+        raise RequestError("context must be an object")
+    return subject, action, resource, context
+
+
+def _timestamp(v: Any) -> _dt.datetime | None:
+    """A JWT NumericDate (seconds) or an RFC 3339 string."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return _dt.datetime.fromtimestamp(v, _dt.timezone.utc)
+    if isinstance(v, str):
+        try:
+            t = _dt.datetime.fromisoformat(v.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return t if t.tzinfo else t.replace(tzinfo=_dt.timezone.utc)
+    return None
+
+
+def delegation_status(delegation: Any, server: str | None, now: _dt.datetime) -> str:
+    """valid | missing | expired | audience_mismatch, for the delegated token's claims in context.delegation."""
+    if not isinstance(delegation, dict):
+        return "missing"
+    exp = _timestamp(delegation.get("exp"))
+    if exp is None:
+        return "missing"
+    if exp <= now:
+        return "expired"
+    aud = delegation.get("aud")
+    auds = [aud] if isinstance(aud, str) else [a for a in aud if isinstance(a, str)] if isinstance(aud, list) else []
+    return "valid" if server and server in auds else "audience_mismatch"
+
+
+def normalize(req: dict[str, Any], catalog: Catalog, now: _dt.datetime,
+              session: dict[str, bool] | None = None) -> Normalized:
+    """An AuthZEN request -> Raivana's canonical input. `session` holds the taint flags of earlier batch steps."""
+    subject, action, resource, context = validate(req)
+    method = action["name"]
+    sess = context.get("session") if isinstance(context.get("session"), dict) else {}
+    approval = context.get("approval") if isinstance(context.get("approval"), dict) else {}
+    env = {k: v for k, v in _scalars(context).items() if k not in RESERVED_ENV}
+    env.update({
+        "private_data": sess.get("private_data") is True or bool((session or {}).get("private_data")),
+        "untrusted_input": sess.get("untrusted_input") is True or bool((session or {}).get("untrusted_input")),
+        "human_approval": approval.get("status") == "approved",
+    })
+    sprops, rprops = _scalars(subject.get("properties")), _scalars(resource.get("properties"))
+    if method not in MCP_METHODS:  # a plain AuthZEN request: attributes pass through
+        return Normalized({"subject": {**sprops, "type": subject["type"], "id": subject["id"]}, "action": method,
+                           "resource": {**rprops, "type": resource["type"], "id": resource["id"]},
+                           "environment": env})
+
+    # COAZ-MCP: the subject is the user the agent acts for; the caller of the MCP method is the agent.
+    raw_props = resource.get("properties") or {}
+    agent = context.get("agent")
+    if not isinstance(agent, str):
+        act = (context.get("delegation") or {}).get("act") if isinstance(context.get("delegation"), dict) else None
+        agent = act.get("sub") if isinstance(act, dict) and isinstance(act.get("sub"), str) else None
+    subj = {(f"user_{k}" if k in ("role", "kind") else k): v for k, v in sprops.items()}
+    subj.update({"role": "ai_agent", "kind": "nhi", "type": subject["type"], "id": subject["id"]})
+    if agent:
+        subj["agent"] = agent
+    server = raw_props.get("server") if isinstance(raw_props.get("server"), str) else None
+    if resource["type"] == "mcp_server":
+        server = resource["id"]
+    res: dict[str, Any] = {**{k: v for k, v in rprops.items() if k not in ("type", "id")}, "mcp_type": resource["type"],
+                           "id": resource["id"]}
+    if server:
+        res["server"] = server
+    profile: Profile | None = None
+    if method == "tools/call":
+        profile = catalog.tools.get(resource["id"])
+        act, res["type"] = (profile.action, profile.resource_type) if profile else ("call", "tool")
+        args = context.get("arguments") if isinstance(context.get("arguments"), dict) else {}
+        if profile and profile.url_arg and isinstance(args.get(profile.url_arg), str):
+            res["destination"] = catalog.destination(args[profile.url_arg])
+        elif profile and profile.destination:
+            res["destination"] = profile.destination
+        # tool annotations come from the MCP server: they may only make a call stricter
+        annotations = raw_props.get("annotations") if isinstance(raw_props.get("annotations"), dict) else {}
+        if annotations.get("destructiveHint") is True:
+            act = "delete"
+    elif method in ("resources/read", "resources/subscribe"):
+        profile = catalog.resource(resource["id"])
+        act, res["type"] = "read", profile.resource_type if profile else "mcp_resource"
+    elif method == "prompts/get":
+        act, res["type"] = "read", "prompt"
+    elif method.endswith("/list"):
+        act, res["type"] = "list", resource["type"]
+    else:
+        act, res["type"] = method, resource["type"]
+    status = delegation_status(context.get("delegation"), server, now)
+    env.update({"mcp_method": method, "delegation": "valid" if status == "valid" else "invalid",
+                "delegation_status": status})
+    return Normalized({"subject": subj, "action": act, "resource": res, "environment": env}, profile, mcp=True)
+
+
+# =========================================================================== engines
+class BuiltinEngine:
+    name = "builtin"
+
+    def __init__(self, policy: Policy) -> None:
+        self.policy = policy
+
+    def decide(self, request: dict[str, Any]) -> tuple[str, list[str]]:
+        d = evaluate(self.policy, request)
+        return d.decision, list(d.determining_rules)
+
+
+class RegoEngine:
+    """The generated Rego v1 module, evaluated by the `opa` CLI (one `opa eval` per decision)."""
+
+    name = "rego"
+
+    def __init__(self, policy: Policy, opa: str | None = None) -> None:
+        from .generators.rego import RegoGenerator, package_name
+
+        self.opa = opa or shutil.which("opa")
+        if not self.opa:
+            raise EngineUnavailable("--engine rego needs the opa CLI on PATH (https://www.openpolicyagent.org)")
+        self.rego = RegoGenerator().generate(policy)
+        self.package = package_name(policy)
+        self._dir = tempfile.TemporaryDirectory(prefix="raivana-authzen-")
+        self.path = Path(self._dir.name) / "policy.rego"
+        self.path.write_text(self.rego, encoding="utf-8", newline="\n")
+        self.query = f'{{"decision": data.{self.package}.decision, "reasons": data.{self.package}.reasons}}'
+
+    def decide(self, request: dict[str, Any]) -> tuple[str, list[str]]:
+        proc = subprocess.run([self.opa, "eval", "-f", "json", "--stdin-input", "-d", str(self.path), self.query],
+                              input=json.dumps(request), capture_output=True, text=True, encoding="utf-8",
+                              timeout=30)
+        if proc.returncode != 0:
+            raise RuntimeError(f"opa eval failed: {proc.stderr.strip() or proc.stdout.strip()}")
+        value = json.loads(proc.stdout)["result"][0]["expressions"][0]["value"]
+        return value["decision"], list(value["reasons"])
+
+
+class CedarEngine:
+    """The generated Cedar policy set, evaluated by the Cedar engine (cedarpy)."""
+
+    name = "cedar"
+
+    def __init__(self, policy: Policy, dictionary: Any = None) -> None:
+        try:
+            import cedarpy  # type: ignore[import-not-found]  # noqa: F401
+        except ImportError as e:
+            raise EngineUnavailable("--engine cedar needs cedarpy: pip install 'raivana[verify]'") from e
+        if policy.combining not in (CombiningAlgorithm.DENY_OVERRIDES, CombiningAlgorithm.DENY_UNLESS_PERMIT) \
+                or policy.default_effect == Effect.PERMIT:
+            raise EngineUnavailable("Cedar only expresses deny-overrides with default deny: use --engine rego")
+        from .generators import generate
+
+        self.cedar = generate(policy, "cedar", dictionary).content
+        self.ids = re.findall(r'^@id\("([^"]+)"\)', self.cedar, re.M)
+
+    def decide(self, request: dict[str, Any]) -> tuple[str, list[str]]:
+        import cedarpy  # type: ignore[import-not-found]
+
+        action = request["action"]
+        entities = [
+            {"uid": {"type": "User", "id": "subject"}, "attrs": request["subject"], "parents": []},
+            {"uid": {"type": "Resource", "id": "resource"}, "attrs": request["resource"], "parents": []},
+            {"uid": {"type": "Action", "id": action}, "attrs": {}, "parents": []},
+        ]
+        res = cedarpy.is_authorized({"principal": 'User::"subject"', "action": f"Action::{json.dumps(action)}",
+                                     "resource": 'Resource::"resource"', "context": request["environment"]},
+                                    self.cedar, entities)
+        diag = getattr(res, "diagnostics", None)
+        if getattr(diag, "errors", None):
+            raise RuntimeError(f"Cedar evaluation errors: {diag.errors}")
+        reasons = []
+        for r in getattr(diag, "reasons", None) or []:  # cedarpy names policies policy0, policy1, ... in file order
+            m = re.fullmatch(r"policy(\d+)", r)
+            reasons.append(self.ids[int(m[1])] if m and int(m[1]) < len(self.ids) else r)
+        return ("Permit" if res.allowed else "Deny"), reasons
+
+
+def make_engine(name: str, policy: Policy, dictionary: Any = None) -> Any:
+    if name == "builtin":
+        return BuiltinEngine(policy)
+    if name == "rego":
+        return RegoEngine(policy)
+    if name == "cedar":
+        return CedarEngine(policy, dictionary)
+    raise ValueError(f"unknown engine {name!r}: choose from {', '.join(ENGINES)}")
+
+
+# =========================================================================== decision point
+def _rfc3339(t: _dt.datetime) -> str:
+    return t.astimezone(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _utcnow() -> _dt.datetime:
+    return _dt.datetime.now(_dt.timezone.utc)
+
+
+@dataclass
+class _Outcome:
+    allowed: bool
+    reasons: list[str]  # rule ids, in policy order
+    code: str | None = None  # why a denial happened (None when permitted)
+    error: str | None = None
+
+
+class AuthZenPDP:
+    """Decides AuthZEN requests against one compiled policy, with one engine. Stateless between requests."""
+
+    def __init__(self, policy: Policy, engine: str = "builtin", catalog: Catalog | None = None,
+                 dictionary: Any = None, base_url: str = "http://127.0.0.1:8080",
+                 clock: Callable[[], _dt.datetime] | None = None, approval_ttl: int = 900) -> None:
+        self.policy = policy
+        self.catalog = catalog or Catalog.load()
+        self.reference = BuiltinEngine(policy)
+        self.engine = self.reference if engine == "builtin" else make_engine(engine, policy, dictionary)
+        self.base_url = base_url.rstrip("/")
+        self.clock = clock or _utcnow
+        self.approval_ttl = approval_ttl
+        self._order = {r.id: i for i, r in enumerate(policy.rules)}
+        self._rules = {r.id: r for r in policy.rules}
+
+    # ------------------------------------------------------------------ metadata
+    def metadata(self) -> dict[str, Any]:
+        return {"policy_decision_point": self.base_url,
+                "access_evaluation_endpoint": self.base_url + EVALUATION,
+                "access_evaluations_endpoint": self.base_url + EVALUATIONS}
+
+    # ------------------------------------------------------------------ deciding
+    def _decide(self, request: dict[str, Any]) -> _Outcome:
+        ref, ref_reasons = self.reference.decide(request)
+        if self.engine is self.reference:
+            decision, reasons = ref, ref_reasons
+        else:
+            try:
+                decision, reasons = self.engine.decide(request)
+            except Exception as e:  # noqa: BLE001 - any engine failure denies the request
+                return _Outcome(False, [], "evaluation_error", f"{self.engine.name}: {e}")
+            if (decision == "Permit") != (ref == "Permit"):
+                return _Outcome(False, ref_reasons, "engines_disagree",
+                                f"{self.engine.name} decided {decision}, the built-in evaluator {ref}")
+        reasons = sorted(set(reasons), key=lambda r: self._order.get(r, len(self._order)))
+        if decision == "Permit":
+            return _Outcome(True, reasons)
+        return _Outcome(False, reasons, "denied_by_policy" if reasons else "no_matching_permit")
+
+    def _reason(self, rule_id: str) -> dict[str, Any]:
+        rule = self._rules.get(rule_id)
+        return {"rule_id": rule_id, "effect": rule.effect.value.lower() if rule else None,
+                "text": rule.source_text if rule else None}
+
+    def _id(self, request: Any) -> str:
+        blob = json.dumps({"policy": self.policy.fingerprint(), "input": request}, sort_keys=True, default=str)
+        return "raz-" + hashlib.sha256(blob.encode()).hexdigest()[:16]
+
+    def evaluate_one(self, req: Any, session: dict[str, bool] | None = None) -> tuple[dict[str, Any], dict[str, bool]]:
+        """One decision. Returns the AuthZEN response and the session's taint flags after the call."""
+        now = self.clock()
+        norm = normalize(req, self.catalog, now, session)
+        request = norm.request
+        out = self._decide(request)
+        ctx: dict[str, Any] = {"id": self._id(request), "reasons": [self._reason(r) for r in out.reasons],
+                               "obligations": []}
+        if not out.allowed:
+            ctx["reason"] = out.code
+            if out.error:
+                ctx["error"] = {"status": 500, "message": out.error}
+            if out.code in ("denied_by_policy", "no_matching_permit") and not request["environment"]["human_approval"]:
+                self._step_up(request, out, ctx, now)
+        after = norm.session_after(out.allowed)
+        if norm.mcp:
+            ctx["session_after"] = after
+        ctx["evaluated_input"] = request
+        return {"decision": out.allowed, "context": ctx}, after
+
+    def _step_up(self, request: dict[str, Any], out: _Outcome, ctx: dict[str, Any], now: _dt.datetime) -> None:
+        """If human approval alone would turn this denial into a permit, say so (ARAP step-up)."""
+        approved = copy.deepcopy(request)
+        approved["environment"]["human_approval"] = True
+        if not self._decide(approved).allowed:
+            return  # a hard block: approval would not change the outcome
+        rule_id = out.reasons[0] if out.reasons else None
+        text = self._rules[rule_id].source_text if rule_id in self._rules else "No rule permits this call without " \
+            "human approval."
+        ctx["obligations"].append({
+            "type": "arap_step_up", "required_approval": "human_in_the_loop", "policy_rule_id": rule_id,
+            "reason": text, "re_evaluate_with": {"context": {"approval": {"status": "approved"}}}})
+        ctx["reason"] = "approval_required"
+        ctx["evaluation_id"] = ctx["id"]
+        ctx["evaluated_at"] = _rfc3339(now)
+        ctx["access_request"] = {
+            "template": f"raivana:{self.policy.id}:{rule_id or 'default'}",
+            "expires_at": _rfc3339(now + _dt.timedelta(seconds=self.approval_ttl)),
+            "display": {"title": "Human approval required", "description": text}}
+
+    def evaluation(self, req: Any) -> dict[str, Any]:
+        """POST /access/v1/evaluation. Raises RequestError for a malformed request."""
+        return self.evaluate_one(req)[0]
+
+    def evaluations(self, body: Any) -> dict[str, Any]:
+        """POST /access/v1/evaluations. The steps of a batch share one session, in order."""
+        if not isinstance(body, dict):
+            raise RequestError("the request body must be a JSON object")
+        items = body.get("evaluations")
+        if items is None or items == []:
+            return self.evaluation(body)  # AuthZEN 1.0: treated as a single evaluation
+        if not isinstance(items, list):
+            raise RequestError("evaluations must be an array")
+        options = body.get("options") or {}
+        if not isinstance(options, dict):
+            raise RequestError("options must be an object")
+        semantic = options.get("evaluations_semantic", "execute_all")
+        if semantic not in SEMANTICS:
+            raise RequestError(f"options.evaluations_semantic must be one of {', '.join(SEMANTICS)}")
+        defaults = {k: body[k] for k in ("subject", "action", "resource", "context") if k in body}
+        session: dict[str, bool] = {}
+        results = []
+        for item in items:
+            merged = {**defaults, **({k: item[k] for k in ("subject", "action", "resource", "context") if k in item}
+                                     if isinstance(item, dict) else {})}
+            try:
+                if not isinstance(item, dict):
+                    raise RequestError("each evaluation must be an object")
+                resp, session = self.evaluate_one(merged, session)
+            except RequestError as e:
+                resp = {"decision": False, "context": {"id": self._id(merged), "reasons": [], "obligations": [],
+                                                       "reason": "invalid_request",
+                                                       "error": {"status": 400, "message": str(e)}}}
+            results.append(resp)
+            if (semantic == "deny_on_first_deny" and not resp["decision"]) or \
+                    (semantic == "permit_on_first_permit" and resp["decision"]):
+                break
+        return {"evaluations": results}
+
+
+# =========================================================================== HTTP
+class _Handler(BaseHTTPRequestHandler):
+    server_version = "raivana-authzen"
+    pdp: AuthZenPDP
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002 - quiet unless verbose
+        if getattr(self.server, "verbose", False):
+            super().log_message(format, *args)
+
+    def _send(self, status: int, body: Any) -> None:
+        text = body if isinstance(body, str) else json.dumps(body, indent=2) + "\n"
+        data = text.encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "text/plain; charset=utf-8" if isinstance(body, str) else "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        rid = self.headers.get("X-Request-ID")
+        if rid:
+            self.send_header("X-Request-ID", rid)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path
+        if path == WELL_KNOWN:
+            self._send(200, self.server.pdp.metadata())  # type: ignore[attr-defined]
+        elif path in (EVALUATION, EVALUATIONS):
+            self._send(405, "use POST")
+        else:
+            self._send(404, "not found")
+
+    def do_POST(self) -> None:  # noqa: N802
+        path = urlparse(self.path).path
+        pdp: AuthZenPDP = self.server.pdp  # type: ignore[attr-defined]
+        handler = {EVALUATION: pdp.evaluation, EVALUATIONS: pdp.evaluations}.get(path)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0 or length > MAX_BODY:
+            self.close_connection = True  # the body is not read, so the connection cannot be reused
+            self._send(413 if length > MAX_BODY else 400, "invalid Content-Length")
+            return
+        raw = self.rfile.read(length)  # read even when rejecting: an unread body makes some clients see a reset
+        if handler is None:
+            self._send(405 if path == WELL_KNOWN else 404, "not found" if path != WELL_KNOWN else "use GET")
+            return
+        try:
+            body = json.loads(raw.decode("utf-8") or "null")
+            self._send(200, handler(body))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self._send(400, "the request body must be JSON")
+        except RequestError as e:
+            self._send(400, str(e))
+        except Exception as e:  # noqa: BLE001 - fail closed: the PEP must deny on 500
+            self._send(500, f"internal error: {e}")
+
+
+def make_server(pdp: AuthZenPDP, host: str = "127.0.0.1", port: int = 8080,
+                verbose: bool = False) -> ThreadingHTTPServer:
+    """An HTTP server for `pdp` (port 0 picks a free port). Call serve_forever(), then shutdown()."""
+    httpd = ThreadingHTTPServer((host, port), _Handler)
+    httpd.daemon_threads = True
+    httpd.pdp = pdp  # type: ignore[attr-defined]
+    httpd.verbose = verbose  # type: ignore[attr-defined]
+    return httpd

@@ -1,0 +1,110 @@
+{
+  "id": "04-deny-external-egress-arap-step-up",
+  "title": "Denied tools/call with an ARAP human-in-the-loop obligation",
+  "description": "In a clean session the agent posts a message to an external URL. Rule r6 denies external messages without human approval. Re-evaluated with approval, the same request is permitted, so the denial carries an arap_step_up obligation and an ARAP access_request hint: the gateway may hold the call for a human instead of failing it.",
+  "method": "POST",
+  "path": "/access/v1/evaluation",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "tools/call"
+    },
+    "resource": {
+      "type": "tool",
+      "id": "http.post",
+      "properties": {
+        "server": "http-mcp"
+      }
+    },
+    "context": {
+      "delegation": {
+        "aud": [
+          "http-mcp"
+        ],
+        "exp": "2026-12-01T13:00:00Z",
+        "act": {
+          "sub": "agent:support-assistant"
+        }
+      },
+      "arguments": {
+        "url": "https://partner-portal.example.com/api/notes",
+        "body": "Ticket 8812 resolved."
+      }
+    }
+  },
+  "response": {
+    "decision": false,
+    "context": {
+      "id": "raz-458bfc316dd7fe2f",
+      "reasons": [
+        {
+          "rule_id": "r6",
+          "effect": "deny",
+          "text": "AI agents cannot send messages to external destinations unless they have human approval."
+        }
+      ],
+      "obligations": [
+        {
+          "type": "arap_step_up",
+          "required_approval": "human_in_the_loop",
+          "policy_rule_id": "r6",
+          "reason": "AI agents cannot send messages to external destinations unless they have human approval.",
+          "re_evaluate_with": {
+            "context": {
+              "approval": {
+                "status": "approved"
+              }
+            }
+          }
+        }
+      ],
+      "reason": "approval_required",
+      "evaluation_id": "raz-458bfc316dd7fe2f",
+      "evaluated_at": "2026-12-01T12:00:00Z",
+      "access_request": {
+        "template": "raivana:mcp-authzen:r6",
+        "expires_at": "2026-12-01T12:15:00Z",
+        "display": {
+          "title": "Human approval required",
+          "description": "AI agents cannot send messages to external destinations unless they have human approval."
+        }
+      },
+      "session_after": {
+        "private_data": false,
+        "untrusted_input": false
+      },
+      "evaluated_input": {
+        "subject": {
+          "department": "support",
+          "role": "ai_agent",
+          "kind": "nhi",
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "agent": "agent:support-assistant"
+        },
+        "action": "share",
+        "resource": {
+          "server": "http-mcp",
+          "mcp_type": "tool",
+          "id": "http.post",
+          "type": "message",
+          "destination": "external"
+        },
+        "environment": {
+          "private_data": false,
+          "untrusted_input": false,
+          "human_approval": false,
+          "mcp_method": "tools/call",
+          "delegation": "valid",
+          "delegation_status": "valid"
+        }
+      }
+    }
+  }
+}

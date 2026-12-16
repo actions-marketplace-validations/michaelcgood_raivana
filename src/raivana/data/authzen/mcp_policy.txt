@@ -1,0 +1,8 @@
+AI agents can read customer records.
+AI agents cannot delete anything.
+AI agents can fetch web pages.
+AI agents can send messages to internal destinations.
+AI agents cannot do anything with an invalid delegation.
+AI agents cannot send messages to external destinations unless they have human approval.
+AI agents cannot send messages to external destinations if the session contains untrusted input and private data.
+Deny by default.

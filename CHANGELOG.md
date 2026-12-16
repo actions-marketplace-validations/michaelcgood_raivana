@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **AuthZEN 1.0 decision point.** `raivana serve-authzen` serves the OpenID AuthZEN Authorization API 1.0
+  (`/.well-known/authzen-configuration`, `/access/v1/evaluation`, `/access/v1/evaluations`) for MCP tool calls and
+  resource reads in the COAZ-MCP shape. Flags: `--policy`, `--engine builtin|rego|cedar`, `--host`, `--port`,
+  `--catalog`, `--public-url`, `--approval-ttl`, `--as-of`, `--verbose`. Batches carry session taint across calls,
+  so a multi-step lethal trifecta is denied. Delegated tokens are checked for `exp` and `aud`. A denial that human
+  approval would lift returns an `arap_step_up` obligation and an ARAP `access_request` hint. With Rego or Cedar,
+  the built-in evaluator cross-checks every decision, and any disagreement or engine error is a denial. Standard
+  library HTTP server; no new dependencies.
+- **AuthZEN conformance vectors** in `examples/authzen/`: eight request/response pairs, replayed by the test suite
+  against the built-in evaluator, OPA and Cedar, directly and over HTTP, with the generated Rego, its `opa test`
+  module and a regeneration script.
+- **AuthZEN guide** at https://michaelcgood.github.io/raivana/authzen/, built from the server's real responses, and
+  linked from the homepage and the OPA guide.
+
 - **Rego generator rewritten.** Generated modules now use `deny` and `permit` partial sets instead of one boolean per
   rule plus helper functions, and pass `opa fmt`, `opa check --strict` and `regal lint` with Regal's default
   configuration. Each file has one inline ignore, for `directory-package-mismatch`. `decision`, `allow` and `reasons`

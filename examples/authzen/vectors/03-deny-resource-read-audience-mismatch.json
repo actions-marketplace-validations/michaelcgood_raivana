@@ -1,0 +1,81 @@
+{
+  "id": "03-deny-resource-read-audience-mismatch",
+  "title": "Denied resources/read: delegated token not issued for this server",
+  "description": "The agent reads a customer record through resources/read, but the delegated token's aud names only the web MCP server, not crm-mcp. The PDP sets delegation_status to audience_mismatch, and rule r5 denies every action under an invalid delegation. An expired token (exp in the past) is denied the same way.",
+  "method": "POST",
+  "path": "/access/v1/evaluation",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "resources/read"
+    },
+    "resource": {
+      "type": "resource",
+      "id": "crm://customers/4471",
+      "properties": {
+        "server": "crm-mcp"
+      }
+    },
+    "context": {
+      "delegation": {
+        "aud": [
+          "web-mcp"
+        ],
+        "exp": "2026-12-01T13:00:00Z",
+        "act": {
+          "sub": "agent:support-assistant"
+        }
+      }
+    }
+  },
+  "response": {
+    "decision": false,
+    "context": {
+      "id": "raz-06b20581a44bb997",
+      "reasons": [
+        {
+          "rule_id": "r5",
+          "effect": "deny",
+          "text": "AI agents cannot do anything with an invalid delegation."
+        }
+      ],
+      "obligations": [],
+      "reason": "denied_by_policy",
+      "session_after": {
+        "private_data": false,
+        "untrusted_input": false
+      },
+      "evaluated_input": {
+        "subject": {
+          "department": "support",
+          "role": "ai_agent",
+          "kind": "nhi",
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "agent": "agent:support-assistant"
+        },
+        "action": "read",
+        "resource": {
+          "server": "crm-mcp",
+          "mcp_type": "resource",
+          "id": "crm://customers/4471",
+          "type": "customer_record"
+        },
+        "environment": {
+          "private_data": false,
+          "untrusted_input": false,
+          "human_approval": false,
+          "mcp_method": "resources/read",
+          "delegation": "invalid",
+          "delegation_status": "audience_mismatch"
+        }
+      }
+    }
+  }
+}

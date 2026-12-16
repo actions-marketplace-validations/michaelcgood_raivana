@@ -95,6 +95,8 @@ jobs:
           raivana demo-trifecta --out trifecta
           opa test opa-only/remediation_policy/*.rego
           opa test trifecta/policy/*.rego
+          opa test examples/authzen/*.rego
+          python examples/authzen/regenerate.py --check
       - name: Regal, opa check and opa fmt on committed and generated Rego
         run: |
           regal lint --format github examples opa-only trifecta

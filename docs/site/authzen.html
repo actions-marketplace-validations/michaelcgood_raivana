@@ -1,0 +1,111 @@
+<h2 id="overview">Raivana as an AuthZEN policy decision point</h2>
+<p><a href="https://openid.net/specs/authorization-api-1_0.html">OpenID AuthZEN Authorization API 1.0</a> standardizes
+how an enforcement point asks a decision point one question: may this subject perform this action on this resource?
+<code>raivana serve-authzen</code> answers it for MCP traffic. An MCP gateway sends each <code>tools/call</code> or
+<code>resources/read</code> as an AuthZEN request (the COAZ-MCP binding). Raivana normalizes it into a policy input,
+decides it against guardrails compiled from plain English, and returns <code>decision: true</code> or
+<code>false</code> with the rules that decided it.</p>
+<p>When a human could lift a denial, the response carries an <code>arap_step_up</code> obligation, so the gateway can
+hold the call for asynchronous approval (ARAP) instead of failing it. A call that approval would not change is a hard
+block.</p>
+<p>The guardrails compile to <a href="files/mcp-authzen.rego.html">Regal-clean Rego v1</a> or Cedar, and OPA, Cedar
+or Raivana's own evaluator makes the decision. No language model is in the decision path. With OPA or Cedar, the
+built-in evaluator decides too, and the call is denied if they disagree.</p>
+<pre>pip install "raivana @ git+{{repo}}.git"
+raivana serve-authzen --engine rego --as-of 2026-12-01T12:00:00Z</pre>
+<p class="note">Every response on this page was captured when the site was built, from that server with OPA
+{{opa_version}} and Regal {{regal_version}}. <code>--as-of</code> fixes the clock that the sample tokens' expiry is
+checked against, so you get the same output. Leave it out in production. <code>--engine rego</code> needs the
+<code>opa</code> CLI on the PATH. Without it, use the default <code>--engine builtin</code>.</p>
+
+<h2 id="policy">The policy behind the decisions</h2>
+<p>The server's default policy, compiled offline. Pass your own with <code>--policy policy.txt</code>:</p>
+<pre>{{policy}}</pre>
+<p>The tool catalog (<code>--catalog</code>) tells the PDP what each MCP tool does: <code>crm.query_customers</code>
+reads customer records and taints the session with private data, <code>web.fetch</code> ingests untrusted content,
+and <code>http.post</code> sends a message to the URL in its arguments.
+<a href="{{repo}}/blob/main/src/raivana/data/authzen/catalog.json">The bundled catalog</a></p>
+
+<h2 id="discovery">Discovery</h2>
+{{discovery_run}}
+
+<h2 id="evaluation">One decision: <code>/access/v1/evaluation</code></h2>
+<p>A support user's agent queries the CRM through the <code>crm-mcp</code> server. The delegated token's audience
+includes that server and has not expired.</p>
+<pre>{{eval_curl}}</pre>
+<pre>{{eval_response}}</pre>
+
+<h3 id="normalization">What the PDP evaluates</h3>
+<p>The response's <code>context.evaluated_input</code> is the input the engines saw. The PDP builds it from the
+request as follows. Attributes in the second column are set by the PDP only. A caller that sends them in
+<code>context</code> is ignored.</p>
+<table><thead><tr><th>AuthZEN request</th><th>Policy input</th><th>Rule</th></tr></thead><tbody>
+<tr><td><code>action.name</code> is an MCP method</td><td><code>environment.mcp_method</code></td><td>Switches on the mapping below. Any other action name passes through unchanged.</td></tr>
+<tr><td><code>subject</code></td><td><code>subject</code>, with <code>role: ai_agent</code>, <code>kind: nhi</code></td><td>The user the agent acts for. Their own role and kind become <code>user_role</code> and <code>user_kind</code>.</td></tr>
+<tr><td><code>context.delegation.act.sub</code></td><td><code>subject.agent</code></td><td>The agent's identity (or <code>context.agent</code>).</td></tr>
+<tr><td><code>resource.id</code>, the tool name</td><td><code>action</code>, <code>resource.type</code></td><td>From the catalog. An unknown tool becomes <code>call</code> on <code>tool</code>, and <em>deny by default</em> applies.</td></tr>
+<tr><td><code>context.arguments.url</code></td><td><code>resource.destination</code></td><td><code>internal</code> for the catalog's internal domains, otherwise <code>external</code>.</td></tr>
+<tr><td><code>annotations.destructiveHint</code></td><td><code>action: delete</code></td><td>Tool annotations can only make a call stricter.</td></tr>
+<tr><td><code>context.delegation.aud</code>, <code>exp</code></td><td><code>environment.delegation</code></td><td><code>valid</code> only if the token has not expired and its audience includes <code>resource.properties.server</code>. The cause of an invalid token is in <code>delegation_status</code>.</td></tr>
+<tr><td><code>context.session</code>, earlier calls in a batch</td><td><code>private_data</code>, <code>untrusted_input</code></td><td>Session taint. Only permitted calls add to it.</td></tr>
+<tr><td><code>context.approval.status</code></td><td><code>human_approval</code></td><td><code>true</code> only for <code>"approved"</code>.</td></tr>
+</tbody></table>
+<p class="note">The PDP trusts the request's <code>context</code>. Your gateway must set <code>approval</code> only after a
+human approves, and take <code>delegation</code> from a token it has validated. Never take either from the agent.</p>
+
+<h2 id="step-up">Step-up: an ARAP obligation</h2>
+<p>The same agent posts to an external URL from a clean session. Rule <code>r6</code> denies it. The PDP re-evaluates
+the input with <code>human_approval</code> set, and that would be permitted, so the denial is eligible for approval:</p>
+<pre>{{stepup_curl}}</pre>
+<pre>{{stepup_response}}</pre>
+<p>The gateway can hold the call and ask a human (the <code>access_request</code> hint has the text to show and an
+expiry). Once the human approves, it re-sends the request with <code>context.approval.status</code> set to
+<code>"approved"</code>, and rule <code>r7</code> permits it. A denial without an obligation, such as a delete
+(<code>r2</code>) or an expired or mismatched token (<code>r5</code>), is final.</p>
+{{rule_r6}}
+
+<h2 id="batch">Batch: catching a multi-step lethal trifecta</h2>
+<p><code>/access/v1/evaluations</code> takes a list of calls. Raivana treats them as one agent session, in order. After
+each permitted call, it records whether the session now holds private data or untrusted input. That catches a
+sequence whose steps each look fine on their own: read customer records, fetch an untrusted page, then send data
+out. The third call even carries a human approval, and in a fresh session it would be permitted.</p>
+<pre>{{batch_curl}}</pre>
+<table><thead><tr><th>Call</th><th>Tool</th><th>Session before</th><th>Decision</th><th>Rule</th></tr></thead><tbody>
+{{batch_rows}}
+</tbody></table>
+<details><summary>Full response</summary><pre>{{batch_response}}</pre></details>
+<p>Rule <code>r8</code> is a hard block. Approval cannot lift it, so there is no obligation:</p>
+{{rule_r8}}
+<table><thead><tr><th><code>options.evaluations_semantic</code></th><th>Behavior</th></tr></thead><tbody>
+<tr><td><code>execute_all</code> (default)</td><td>Evaluate every call and return every decision.</td></tr>
+<tr><td><code>deny_on_first_deny</code></td><td>Stop at the first denial. The response is shorter than the request.</td></tr>
+<tr><td><code>permit_on_first_permit</code></td><td>Stop at the first permit.</td></tr>
+</tbody></table>
+<p>Top-level <code>subject</code>, <code>action</code>, <code>resource</code> and <code>context</code> are defaults
+for every call. A call that sets one of them replaces the default. A malformed call is denied with an
+<code>error</code>, and the batch continues.</p>
+
+<h2 id="engines">Choosing the engine</h2>
+<table><thead><tr><th><code>--engine</code></th><th>Decides with</th><th>Needs</th></tr></thead><tbody>
+<tr><td><code>builtin</code> (default)</td><td>Raivana's evaluator</td><td>nothing</td></tr>
+<tr><td><code>rego</code></td><td><code>opa eval</code> on the generated Rego v1 module, cross-checked with the built-in evaluator</td><td>the <code>opa</code> CLI</td></tr>
+<tr><td><code>cedar</code></td><td>the Cedar engine, cross-checked with the built-in evaluator</td><td><code>pip install "raivana[verify]"</code></td></tr>
+</tbody></table>
+<p>Any disagreement between engines, or any engine error, is a denial (<code>reason: "engines_disagree"</code> or
+<code>"evaluation_error"</code>). The <a href="../opa/index.html">OPA guide</a> covers the Rego side in depth.</p>
+
+<h2 id="conformance">Conformance vectors</h2>
+<p>Eight request/response pairs pin this behavior down. The test suite replays each one against the built-in
+evaluator, OPA and Cedar, directly and over HTTP, and expects the same response byte for byte.</p>
+<table><thead><tr><th>#</th><th>Vector</th><th>Endpoint</th><th>Outcome</th></tr></thead><tbody>
+{{vector_rows}}
+</tbody></table>
+<p>The Rego they exercise, as committed in
+<a href="{{repo}}/tree/main/examples/authzen"><code>examples/authzen/</code></a>, checked when this page was built:</p>
+{{check_session}}
+<ul>
+<li><a href="files/mcp-authzen.rego.html">mcp-authzen.rego</a>, <a href="files/mcp-authzen_test.rego.html">its
+tests</a> and <a href="files/input.json">input.json</a> (the evaluated input of the step-up example)</li>
+<li><a href="{{repo}}/blob/main/tests/test_authzen.py">tests/test_authzen.py</a> and
+<a href="{{repo}}/blob/main/examples/authzen/regenerate.py">regenerate.py</a></li>
+</ul>

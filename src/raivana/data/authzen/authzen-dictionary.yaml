@@ -1,0 +1,15 @@
+# Vocabulary for the AuthZEN decision point (`raivana serve-authzen`). These environment attributes are set by the
+# COAZ-MCP normalizer (raivana.authzen) from the request context, so a policy can name them in plain English.
+domain: authzen
+keywords: [authzen, mcp, delegation, step-up, human approval, human in the loop]
+attributes:
+  - id: human_approval
+    category: environment
+    datatype: boolean
+    values:
+      "true": [human approval, approval from a human, human-in-the-loop approval, human in the loop approval]
+  - id: delegation
+    category: environment
+    values:
+      invalid: [an invalid delegation, invalid delegation, an invalid delegated token, invalid delegated token,
+                an expired or mismatched delegation, expired or mismatched delegation]

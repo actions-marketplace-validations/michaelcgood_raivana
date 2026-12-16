@@ -19,6 +19,9 @@ or if the trifecta demo stops blocking the exfiltration.
                                          transcript.txt
       opa/                               the OPA guide (docs/site/opa.html) and, in opa/files/, the output of the
                                          commands it shows, run with `--target rego`
+      authzen/                           the AuthZEN guide (docs/site/authzen.html), filled with the responses of
+                                         `raivana serve-authzen --engine rego` to examples/authzen/vectors; in
+                                         authzen/files/, the vectors, their request bodies and the Rego
 
 Every .rego file is published three ways: raw, as .rego.txt, and as .rego.html with syntax highlighting. If `regal` is
 on PATH, the build lints all of them and fails on any violation.
@@ -45,6 +48,8 @@ SAMPLE = ROOT / "examples" / "nhi_demo" / "sample_audit_report.html"
 PREVIEW_PNG = ROOT / "docs" / "assets" / "sample_audit_report.png"
 OPA_PAGE = ROOT / "docs" / "site" / "opa.html"
 OPA_SVG = ROOT / "docs" / "site" / "opa-input.svg"
+AUTHZEN_PAGE = ROOT / "docs" / "site" / "authzen.html"
+AUTHZEN_DIR = ROOT / "examples" / "authzen"
 SNIPPET_POLICY = "AI agents can read customer records.\nAI agents cannot delete anything.\n"
 REPO_URL = "https://github.com/michaelcgood/raivana"
 SITE_URL = "https://michaelcgood.github.io/raivana/"
@@ -245,6 +250,134 @@ def _opa_guide(out: Path, site_url: str) -> None:
               "and opa eval, and see the input schema.", header, body), encoding="utf-8")
 
 
+def _curl(url: str, body: dict | None = None) -> str:
+    if body is None:
+        return f"curl -s {url}"
+    return (f"curl -s -X POST {url} \\\n  -H 'Content-Type: application/json' \\\n  -d '"
+            + json.dumps(body, indent=2, ensure_ascii=False) + "'")
+
+
+def _authzen_guide(out: Path) -> None:
+    """Run `raivana serve-authzen` with OPA on the conformance vectors and publish docs/site/authzen.html with the
+    real HTTP responses. The build stops if a response differs from the committed vector."""
+    import importlib.util
+    import threading
+    import urllib.request
+
+    from raivana.authzen import default_policy_text, make_server
+    from raivana.generators.rego import rule_block
+
+    e = html.escape
+    spec = importlib.util.spec_from_file_location("authzen_regenerate", AUTHZEN_DIR / "regenerate.py")
+    regen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(regen)
+    stale = [p.name for p, text in regen.expected().items() if p.read_text(encoding="utf-8") != text]
+    if stale:
+        raise SystemExit(f"examples/authzen is out of date ({stale}): run python examples/authzen/regenerate.py")
+
+    files = out / "authzen" / "files"
+    shutil.copytree(AUTHZEN_DIR, files, ignore=shutil.ignore_patterns("__pycache__", "*.py", "*.md"))
+    (files / "requests").mkdir()
+    vectors = {v["id"]: v for v in regen.load_vectors()}
+    for v in vectors.values():
+        if "request" in v:
+            (files / "requests" / f"{v['id']}.json").write_text(json.dumps(v["request"], indent=2) + "\n",
+                                                                 encoding="utf-8")
+
+    pdp = regen.make_pdp("rego")
+    httpd = make_server(pdp, "127.0.0.1", 0)
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    live = f"http://127.0.0.1:{httpd.server_address[1]}"
+    shown: dict[str, tuple[str, str]] = {}  # vector id -> (curl command, response text)
+    try:
+        for vid, v in vectors.items():
+            data = json.dumps(v["request"]).encode() if "request" in v else None
+            req = urllib.request.Request(live + v["path"], data=data, method=v["method"],
+                                         headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                text = r.read().decode("utf-8")
+            if json.loads(text) != v["response"]:
+                raise SystemExit(f"serve-authzen --engine rego no longer returns the committed response for {vid}")
+            shown[vid] = (_curl(regen.BASE_URL + v["path"], v.get("request")), text.strip())
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    def run(vid: str) -> str:
+        cmd, text = shown[vid]
+        return f"<b>$ {e(cmd)}</b>\n{e(text)}" if "request" not in vectors[vid] else e(text)
+
+    rules = {r.id: r for r in pdp.policy.rules}
+    rows = []
+    batch = vectors["06-batch-deny-lethal-trifecta"]
+    for i, (call, res) in enumerate(zip(batch["request"]["evaluations"], batch["response"]["evaluations"],
+                                        strict=True), 1):
+        env = res["context"]["evaluated_input"]["environment"]
+        before = ", ".join(k.replace("_", " ") for k in ("private_data", "untrusted_input") if env[k]) or "clean"
+        rid = ", ".join(r["rule_id"] for r in res["context"]["reasons"])
+        tone = "yes" if res["decision"] else "no"
+        rows.append(f"<tr><td>{i}</td><td><code>{e(call['resource']['id'])}</code></td><td>{e(before)}</td>"
+                    f'<td><span class="{tone}">{"permit" if res["decision"] else "deny"}</span></td>'
+                    f"<td><code>{e(rid)}</code> {e(rules[rid].source_text) if rid in rules else ''}</td></tr>")
+
+    def outcome(v: dict) -> str:
+        r = v["response"]
+        if "decision" not in r and "evaluations" not in r:
+            return "PDP metadata"
+        parts = []
+        for d in r.get("evaluations", [r]):
+            ctx = d["context"]
+            rid = ",".join(x["rule_id"] for x in ctx["reasons"])
+            ob = " + arap_step_up" if ctx["obligations"] else ""
+            parts.append(f"{'permit' if d['decision'] else 'deny'} ({rid}){ob}")
+        return ", ".join(parts)
+
+    vector_rows = "\n".join(
+        f'<tr><td>{i}</td><td><a href="files/vectors/{e(v["id"])}.json">{e(v["title"])}</a></td>'
+        f'<td><code>{e(v["method"])} {e(v["path"])}</code></td><td>{e(outcome(v))}</td></tr>'
+        for i, v in enumerate(vectors.values(), 1))
+
+    regal = shutil.which("regal")
+    rego, test = "mcp-authzen.rego", "mcp-authzen_test.rego"
+    checks = [(f"cd examples/authzen\n$ regal lint {rego} {test}",
+               _cmd("regal", "lint", rego, test, cwd=files) if regal else "(Regal was not installed)"),
+              (f"opa check --strict {rego} {test}", _cmd("opa", "check", "--strict", rego, test, cwd=files)
+               or "(no errors)"),
+              (f"opa test {rego} {test}", _cmd("opa", "test", rego, test, cwd=files)),
+              (f"opa eval -f pretty -d {rego} -i input.json data.raivana.mcp_authzen.reasons",
+               _cmd("opa", "eval", "-f", "pretty", "-d", rego, "-i", "input.json",
+                    "data.raivana.mcp_authzen.reasons", cwd=files))]
+    module = (files / rego).read_text(encoding="utf-8")
+    values = {
+        "repo": REPO_URL,
+        "opa_version": re.search(r"Version:\s*(\S+)", _cmd("opa", "version", cwd=out))[1],
+        "regal_version": re.search(r"Version:\s*(\S+)", _cmd("regal", "version", cwd=out))[1] if regal else "(none)",
+        "policy": e(default_policy_text().strip()),
+        "discovery_run": "<pre>" + run("08-discovery") + "</pre>",
+        "eval_curl": e(shown["01-permit-read-only-tool-call"][0]), "eval_response": run("01-permit-read-only-tool-call"),
+        "stepup_curl": e(shown["04-deny-external-egress-arap-step-up"][0]),
+        "stepup_response": run("04-deny-external-egress-arap-step-up"),
+        "batch_curl": e(shown["06-batch-deny-lethal-trifecta"][0]), "batch_rows": "\n".join(rows),
+        "batch_response": run("06-batch-deny-lethal-trifecta"),
+        "rule_r6": _highlight(rule_block(module, "r6")), "rule_r8": _highlight(rule_block(module, "r8")),
+        "vector_rows": vector_rows, "check_session": _session(checks),
+    }
+    body = AUTHZEN_PAGE.read_text(encoding="utf-8")
+    unknown = set(re.findall(r"\{\{(\w+)\}\}", body)) ^ set(values)
+    if unknown:
+        raise SystemExit(f"docs/site/authzen.html placeholders do not match the build: {sorted(unknown)}")
+    body = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], body)
+    header = ("<h1>Raivana as an AuthZEN PDP for MCP</h1><p>An OpenID AuthZEN 1.0 decision point for MCP tool calls "
+              "(COAZ-MCP), with step-up obligations for human approval (ARAP). Deterministic: compiled Rego or Cedar, "
+              'no LLM in the decision path.</p><a class="btn alt" href="../index.html">Raivana home</a>'
+              f'<a class="btn alt" href="../opa/index.html">OPA guide</a><a class="btn alt" href="{REPO_URL}">GitHub</a>')
+    (out / "authzen" / "index.html").write_text(
+        _page("Raivana as an OpenID AuthZEN 1.0 PDP for MCP tool calls (COAZ-MCP, ARAP step-up)",
+              "Run raivana serve-authzen: AuthZEN 1.0 discovery, evaluation and batch evaluations endpoints for MCP "
+              "gateways, with lethal-trifecta detection across a batch and arap_step_up obligations.", header, body),
+        encoding="utf-8")
+
+
 def _snippet(out: Path) -> tuple[str, dict]:
     """The homepage example: a short policy compiled by the real CLI, with the offline engine, and its IR."""
     ex = out / "opa" / "files" / "example"
@@ -375,9 +508,11 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     # 3. the OPA guide, and a highlighted page for every Rego file
     sys.path.insert(0, str(ROOT / "src"))
     _opa_guide(out, site_url)
+    _authzen_guide(out)
     snippet, snippet_ir = _snippet(out)
     trace = _hero_trace(out, snippet_ir, snippet)
     _text_copies(out / "opa")
+    _text_copies(out / "authzen")
     _rego_pages(out)
     if shutil.which("regal"):
         _cmd("regal", "lint", ".", cwd=out)
@@ -398,7 +533,8 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     }
     index = _index(stats, pdf, site_url, tri.stdout, snippet, trace)
     (out / "index.html").write_text(index, encoding="utf-8")
-    for page in [out / "index.html", out / "opa" / "index.html", *out.rglob("*.rego.html")]:
+    for page in [out / "index.html", out / "opa" / "index.html", out / "authzen" / "index.html",
+                 *out.rglob("*.rego.html")]:
         missing = [h for h in re.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', page.read_text(encoding="utf-8"))
                    if not (page.parent / html.unescape(h)).is_file()]
         if missing:
@@ -528,6 +664,9 @@ required. Scans are read-only, and compiling and checking run offline.</p>
 <p>OPA, Cedar, XACML and NGAC are alternative output formats. You need only the one you already run. If you have
 standardized on OPA, use <code>--target rego</code>: Raivana writes only Rego, checks it only with OPA, and needs no
 Cedar package. The <a href="opa/index.html">OPA guide</a> covers the whole workflow.</p>
+<p>Running an MCP gateway? <code>raivana serve-authzen</code> is an OpenID AuthZEN 1.0 decision point for MCP tool
+calls (COAZ-MCP). It catches a lethal trifecta across a batch of calls and returns <code>arap_step_up</code>
+obligations when a human could approve a denied call. See the <a href="authzen/index.html">AuthZEN guide</a>.</p>
 <table><thead><tr><th>You use</th><th>Audit guardrails</th><th>Your own policy text</th><th>Checked against</th></tr></thead><tbody>
 <tr><td><b>OPA (Rego)</b></td><td><code>raivana audit --target rego</code></td><td><code>raivana translate -F rego</code></td><td>the <code>opa</code> CLI</td></tr>
 <tr><td><b>Cedar</b></td><td><code>raivana audit --target cedar</code></td><td><code>raivana translate -F cedar</code></td><td>the Cedar engine, through <code>cedarpy</code></td></tr>
@@ -580,6 +719,7 @@ raivana demo-audit       # this report, on your machine
 raivana demo-trifecta    # the trifecta demo above
 raivana scan --mcp &amp;&amp; raivana audit --inventory nhi_inventory.json   # your own MCP configs</pre>
 <p><a href="{REPO_URL}#readme">README</a> · <a href="opa/index.html">OPA guide</a> ·
+<a href="authzen/index.html">AuthZEN guide</a> ·
 <a href="{REPO_URL}/blob/main/docs/guide.md">Full guide</a> ·
 <a href="{REPO_URL}/tree/main/examples/mcp_trifecta_demo">Trifecta demo source</a></p>
 </main>

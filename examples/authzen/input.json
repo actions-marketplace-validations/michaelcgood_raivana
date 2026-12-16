@@ -1,0 +1,26 @@
+{
+  "subject": {
+    "department": "support",
+    "role": "ai_agent",
+    "kind": "nhi",
+    "type": "user",
+    "id": "dana.ortiz@quillfeather.example",
+    "agent": "agent:support-assistant"
+  },
+  "action": "share",
+  "resource": {
+    "server": "http-mcp",
+    "mcp_type": "tool",
+    "id": "http.post",
+    "type": "message",
+    "destination": "external"
+  },
+  "environment": {
+    "private_data": false,
+    "untrusted_input": false,
+    "human_approval": false,
+    "mcp_method": "tools/call",
+    "delegation": "valid",
+    "delegation_status": "valid"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "id": "01-permit-read-only-tool-call",
+  "title": "Permitted read-only tools/call",
+  "description": "The agent calls a read-only CRM query on behalf of a support user, with a delegated token whose audience includes the CRM MCP server. Rule r1 permits it. The session afterwards holds private data.",
+  "method": "POST",
+  "path": "/access/v1/evaluation",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "tools/call"
+    },
+    "resource": {
+      "type": "tool",
+      "id": "crm.query_customers",
+      "properties": {
+        "server": "crm-mcp",
+        "annotations": {
+          "readOnlyHint": true
+        }
+      }
+    },
+    "context": {
+      "delegation": {
+        "aud": [
+          "crm-mcp"
+        ],
+        "exp": "2026-12-01T13:00:00Z",
+        "act": {
+          "sub": "agent:support-assistant"
+        }
+      },
+      "arguments": {
+        "filter": "plan:enterprise",
+        "limit": 50
+      }
+    }
+  },
+  "response": {
+    "decision": true,
+    "context": {
+      "id": "raz-535a361d63e61bee",
+      "reasons": [
+        {
+          "rule_id": "r1",
+          "effect": "permit",
+          "text": "AI agents can read customer records."
+        }
+      ],
+      "obligations": [],
+      "session_after": {
+        "private_data": true,
+        "untrusted_input": false
+      },
+      "evaluated_input": {
+        "subject": {
+          "department": "support",
+          "role": "ai_agent",
+          "kind": "nhi",
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "agent": "agent:support-assistant"
+        },
+        "action": "read",
+        "resource": {
+          "server": "crm-mcp",
+          "mcp_type": "tool",
+          "id": "crm.query_customers",
+          "type": "customer_record"
+        },
+        "environment": {
+          "private_data": false,
+          "untrusted_input": false,
+          "human_approval": false,
+          "mcp_method": "tools/call",
+          "delegation": "valid",
+          "delegation_status": "valid"
+        }
+      }
+    }
+  }
+}

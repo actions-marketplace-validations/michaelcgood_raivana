@@ -671,6 +671,69 @@ def mcp(transport: str) -> None:
     server.run(transport)
 
 
+@main.command("serve-authzen")
+@click.option("--policy", "policy_file", default=None, type=click.Path(exists=True, dir_okay=False),
+              help="Plain-English policy (any extension) or Raivana IR (.json). Default: the bundled MCP policy.")
+@click.option("--engine", type=click.Choice(["builtin", "rego", "cedar"]), default="builtin", show_default=True,
+              help="Decision engine. rego runs `opa eval`, cedar runs cedarpy; both are cross-checked against "
+                   "builtin and fail closed on any disagreement.")
+@click.option("--host", default="127.0.0.1", show_default=True)
+@click.option("--port", default=8080, show_default=True, help="0 picks a free port.")
+@click.option("--catalog", "catalog_file", default=None, type=click.Path(exists=True, dir_okay=False),
+              help="JSON tool/resource catalog that maps MCP tools onto the policy vocabulary "
+                   "(default: the bundled catalog).")
+@click.option("--public-url", default=None,
+              help="Base URL advertised in /.well-known/authzen-configuration (default: http://HOST:PORT).")
+@click.option("--approval-ttl", default=900, show_default=True, type=click.IntRange(min=1),
+              help="Seconds an ARAP step-up access_request hint stays valid.")
+@click.option("--as-of", "as_of", default=None,
+              help="Evaluate token expiry at this RFC 3339 instant instead of now (reproducible runs).")
+@click.option("-v", "--verbose", is_flag=True, help="Log every HTTP request.")
+def serve_authzen(policy_file: str | None, engine: str, host: str, port: int, catalog_file: str | None,
+                  public_url: str | None, approval_ttl: int, as_of: str | None, verbose: bool) -> None:
+    """Run an OpenID AuthZEN 1.0 policy decision point for MCP tool calls (COAZ-MCP, ARAP step-up).
+
+    \b
+    raivana serve-authzen
+    raivana serve-authzen --policy policy.txt --engine rego --port 8080
+    curl -s http://127.0.0.1:8080/.well-known/authzen-configuration
+    """
+    import datetime as dt
+
+    from .authzen import AuthZenPDP, Catalog, EngineUnavailable, load_policy, make_server
+
+    clock = None
+    if as_of:
+        try:
+            fixed = dt.datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+        except ValueError as e:
+            raise click.BadParameter(f"not an RFC 3339 timestamp: {as_of}", param_hint="--as-of") from e
+        fixed = fixed if fixed.tzinfo else fixed.replace(tzinfo=dt.timezone.utc)
+
+        def clock() -> dt.datetime:
+            return fixed
+    try:
+        policy, dictionary = load_policy(policy_file)
+        catalog = Catalog.load(catalog_file)
+        pdp = AuthZenPDP(policy, engine, catalog, dictionary, clock=clock, approval_ttl=approval_ttl)
+        httpd = make_server(pdp, host, port, verbose)
+    except (EngineUnavailable, ValueError, OSError) as e:
+        raise click.ClickException(str(e)) from e
+    bound = httpd.server_address[1]
+    shown = f"[{host}]" if ":" in host else host
+    pdp.base_url = (public_url or f"http://{shown}:{bound}").rstrip("/")
+    console.print(f"AuthZEN PDP on [bold cyan]{pdp.base_url}[/]  policy [bold]{policy.id}[/] "
+                  f"({len(policy.rules)} rules, fingerprint {policy.fingerprint()}), engine [bold]{engine}[/]")
+    console.print(f"  GET  {pdp.base_url}/.well-known/authzen-configuration\n"
+                  f"  POST {pdp.base_url}/access/v1/evaluation\n  POST {pdp.base_url}/access/v1/evaluations")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+
+
 @main.command("eval")
 @click.option("-e", "--engine", type=click.Choice(ENGINES), default="rules", show_default=True)
 @click.option("-m", "--model", default=None)

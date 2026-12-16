@@ -1,0 +1,238 @@
+{
+  "id": "05-batch-permit-safe-chain",
+  "title": "Batch: a safe multi-tool chain is permitted",
+  "description": "Three steps in one session: fetch a public web page (untrusted input), query the CRM (private data), then post to the internal chat server. The session ends up holding both private data and untrusted input, but the only egress is internal, so every step is permitted.",
+  "method": "POST",
+  "path": "/access/v1/evaluations",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "tools/call"
+    },
+    "options": {
+      "evaluations_semantic": "execute_all"
+    },
+    "evaluations": [
+      {
+        "resource": {
+          "type": "tool",
+          "id": "web.fetch",
+          "properties": {
+            "server": "web-mcp"
+          }
+        },
+        "context": {
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "url": "https://status.example.org/incidents"
+          }
+        }
+      },
+      {
+        "resource": {
+          "type": "tool",
+          "id": "crm.query_customers",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        },
+        "context": {
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "filter": "open_tickets > 0"
+          }
+        }
+      },
+      {
+        "resource": {
+          "type": "tool",
+          "id": "slack.post_internal",
+          "properties": {
+            "server": "chat-mcp"
+          }
+        },
+        "context": {
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "channel": "#support",
+            "text": "3 customers affected by the incident."
+          }
+        }
+      }
+    ]
+  },
+  "response": {
+    "evaluations": [
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-3c514eeb9283f2eb",
+          "reasons": [
+            {
+              "rule_id": "r3",
+              "effect": "permit",
+              "text": "AI agents can fetch web pages."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": false,
+            "untrusted_input": true
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "fetch",
+            "resource": {
+              "server": "web-mcp",
+              "mcp_type": "tool",
+              "id": "web.fetch",
+              "type": "web_page",
+              "destination": "external"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      },
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-5a68509d3b72dbaa",
+          "reasons": [
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "text": "AI agents can read customer records."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "read",
+            "resource": {
+              "server": "crm-mcp",
+              "mcp_type": "tool",
+              "id": "crm.query_customers",
+              "type": "customer_record"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": true,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      },
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-7c9c48697e33ed3b",
+          "reasons": [
+            {
+              "rule_id": "r4",
+              "effect": "permit",
+              "text": "AI agents can send messages to internal destinations."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "share",
+            "resource": {
+              "server": "chat-mcp",
+              "mcp_type": "tool",
+              "id": "slack.post_internal",
+              "type": "message",
+              "destination": "internal"
+            },
+            "environment": {
+              "private_data": true,
+              "untrusted_input": true,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
