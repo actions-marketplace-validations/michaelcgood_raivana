@@ -14,7 +14,7 @@
 # lines that trigger the wrong leg, and run `pytest tests/test_scanner_fp_regressions.py`.
 
 - id: context7-demo-host-negated-dispatch
-  status: PROPOSED_PENDING_HUMAN_REVIEW
+  status: confirmed   # 2026-12-17, michaelcgood: source evidence stamped FP in spotcheck-packets/packets.json
   pattern: non_production_path + negated_comparison_dispatch + hardcoded_literal_url
   source:
     repo: upstash/context7
@@ -74,7 +74,7 @@
       }
 
 - id: excalidraw-hardcoded-upload-endpoint
-  status: PROPOSED_PENDING_HUMAN_REVIEW
+  status: confirmed   # 2026-12-17, michaelcgood: source evidence stamped FP in spotcheck-packets/packets.json
   pattern: hardcoded_literal_url
   source:
     repo: excalidraw/excalidraw-mcp
@@ -101,7 +101,7 @@
       });
 
 - id: zotero-ui-equality-on-unrelated-field
-  status: PROPOSED_PENDING_HUMAN_REVIEW
+  status: confirmed   # 2026-12-17, michaelcgood: source evidence stamped FP in spotcheck-packets/packets.json
   pattern: non_production_path
   source:
     repo: 54yyyu/zotero-mcp
@@ -132,7 +132,7 @@
       }
 
 - id: drawio-bench-harness-dispatch
-  status: PROPOSED_PENDING_HUMAN_REVIEW
+  status: confirmed   # 2026-12-17, michaelcgood: source evidence stamped FP in spotcheck-packets/packets.json
   pattern: non_production_path
   source:
     repo: jgraph/drawio-mcp

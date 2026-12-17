@@ -84,11 +84,45 @@ def test_precision_counts_only_stamps(pr):
     assert "not measured" in pr.render("x", pr.summarize([{"check": "a", "label": ""}]))
 
 
-def test_committed_packets_are_unstamped_proposals():
+def test_committed_packets_carry_only_the_human_reviewed_stamps():
+    """Exactly the 1 row and 6 hits reviewed on 2026-12-17 are stamped; everything else is explicitly pending."""
     import json
 
     p = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text(encoding="utf-8"))
-    assert p["scanner_version"] == "1.2.0" and p["rows"]
+    assert p["scanner_version"] == "1.2.0" and len(p["rows"]) == 331
+    rows = {r["id"]: r for r in p["rows"] if r["human_label"]}
+    assert set(rows) == {"faf47ff963f3"} and rows["faf47ff963f3"]["human_label"] == "FP"
+    hits = {(r["id"], h["leg"], h["tool"], h["file"], h["line"]) for r in p["rows"] for h in r["hits"]
+            if h.get("human_label")}
+    assert hits == {
+        ("4f45c4298e15", "U", "console_data", "packages/admin-mcp/ui/demo/host.ts", 189),
+        ("0c8b387e76a2", "P", "fetch", "plugin/src/ui/think.ts", 43),
+        ("fdd5957712cd", "P", "create_semantic_diagram", "bench/preview.mjs", 67),
+        ("fdd5957712cd", "E", "create_semantic_diagram", "bench/semantic-server.mjs", 83),
+        ("faf47ff963f3", "U", "read_me", "src/server.ts", 582),
+        ("7bb48e9a0476", "U", "mcp_demo_day_info", "apps/demo-day/src/demo-day.app.ts", 22)}
     for r in p["rows"]:
         assert r["marker"] == "PROPOSED_PENDING_HUMAN_REVIEW" and r["proposed"] in {"suspected_fp", "needs_review"}
-        assert r["human_label"] in ("", "TP", "FP", "?")
+        assert r["review_status"] == ("HUMAN_REVIEWED" if r["human_label"] else "PENDING_HUMAN_REVIEW")
+        for h in r["hits"]:
+            assert h["review_status"] == ("HUMAN_REVIEWED" if h.get("human_label") else "PENDING_HUMAN_REVIEW")
+
+
+def test_hit_stamps_survive_regeneration_and_never_stamp_the_row(ep):
+    res = {"scanner_version": "t", "corpus_pinned_at": "t", "servers": [_server("src/server.ts", "fetch(url)")]}
+    old = ep.merge_human(ep.build(res, False), None)
+    h0 = old["rows"][0]["hits"][0]
+    h0.update(human_label="FP", human_reviewer="mg", human_note="literal URL")
+    new = ep.merge_human(ep.build(res, False), old)
+    assert new["rows"][0]["hits"][0]["human_label"] == "FP"
+    assert new["rows"][0]["hits"][0]["review_status"] == "HUMAN_REVIEWED"
+    assert new["rows"][0]["human_label"] == "" and new["rows"][0]["review_status"] == "PENDING_HUMAN_REVIEW"
+
+
+def test_targeted_reviews_are_kept_out_of_precision(pr):
+    rows = [{"entry": "x", "check": "a", "flag": "a:f", "id": "1", "targeted": True, "label": "FP"},
+            {"entry": "y", "check": "a", "flag": "a:f", "id": "2", "targeted": False, "label": ""}]
+    s = pr.summarize(rows)
+    assert s["by_check"]["all"]["precision"] is None and s["stamped_unselected"] == 0
+    assert s["targeted_reviews"][0]["id"] == "1"
+    assert "Precision not measured" in pr.render("packets.json", s)

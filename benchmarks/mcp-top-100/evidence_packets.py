@@ -13,7 +13,10 @@ the call chain (tool registration -> handler region or cross-file dispatcher -> 
 
 Every triage note this script writes is a *proposal* and carries the marker PROPOSED_PENDING_HUMAN_REVIEW. The
 human columns (`human_label`, `human_reviewer`, `human_note`) are never filled in by this script; when packets.json
-already exists, stamped human columns are carried over to the regenerated rows (matched by row id).
+already exists, stamped human columns are carried over to the regenerated rows (matched by row id) and to individual
+hits (matched by row id, leg, tool, file and line). A hit-level stamp judges that one piece of evidence only: it does
+not review the row's flag. Every row and hit carries `review_status`: `HUMAN_REVIEWED` once a human label is
+present, otherwise `PENDING_HUMAN_REVIEW`.
 
     python benchmarks/mcp-top-100/evidence_packets.py                 # locked v1 results
     python benchmarks/mcp-top-100/evidence_packets.py --results v2-candidate/results-full.json --out v2-packets
@@ -201,16 +204,35 @@ def build(results: dict[str, Any], with_context: bool = True) -> dict[str, Any]:
             "rows": rows}
 
 
+def _hit_key(row_id: str, h: dict[str, Any]) -> tuple[Any, ...]:
+    return (row_id, h.get("leg"), h.get("tool"), h.get("file"), h.get("line"))
+
+
+def set_status(packets: dict[str, Any]) -> dict[str, Any]:
+    """Derive `review_status` from the human columns, so an unreviewed row or hit is labelled as pending."""
+    for r in packets["rows"]:
+        r["review_status"] = "HUMAN_REVIEWED" if r.get("human_label") else "PENDING_HUMAN_REVIEW"
+        for h in r["hits"]:
+            h["review_status"] = "HUMAN_REVIEWED" if h.get("human_label") else "PENDING_HUMAN_REVIEW"
+    return packets
+
+
 def merge_human(new: dict[str, Any], old: dict[str, Any] | None) -> dict[str, Any]:
-    """Carry stamped human columns over from a previous packets.json (matched by row id)."""
+    """Carry stamped human columns over from a previous packets.json (rows by id, hits by row id + location)."""
     if not old:
-        return new
+        return set_status(new)
     prev = {r["id"]: r for r in old.get("rows", [])}
+    prev_hits = {_hit_key(r["id"], h): h for r in old.get("rows", []) for h in r.get("hits", [])}
     for r in new["rows"]:
         for k in HUMAN_FIELDS:
             if prev.get(r["id"], {}).get(k):
                 r[k] = prev[r["id"]][k]
-    return new
+        for h in r["hits"]:
+            ph = prev_hits.get(_hit_key(r["id"], h), {})
+            for k in HUMAN_FIELDS:
+                if ph.get(k):
+                    h[k] = ph[k]
+    return set_status(new)
 
 
 # --------------------------------------------------------------------------- rendering
@@ -230,13 +252,16 @@ def render_md(p: dict[str, Any]) -> str:
                   f"`{r['commit_sha']}`", ""]
         L += [f"### `{r['flag']}` (row `{r['id']}`)", "", f"- {r['summary']}",
               f"- proposed: **{r['proposed']}** ({MARK}): {r['proposed_reason']}",
-              f"- human_label: `{r['human_label']}` · reviewer: `{r['human_reviewer']}` · note: {r['human_note']}", ""]
+              f"- review status: **{r['review_status']}** · human_label: `{r['human_label']}` · reviewer: "
+              f"`{r['human_reviewer']}` · note: {r['human_note']}", ""]
         if r["hits"]:
-            L += ["| leg | tool | evidence | path class | trigger | proposed |", "|---|---|---|---|---|---|"]
+            L += ["| leg | tool | evidence | path class | trigger | proposed | human (this hit only) |",
+                  "|---|---|---|---|---|---|---|"]
             for h in r["hits"]:
+                hum = f"{h['human_label']} ({h.get('human_reviewer', '')})" if h.get("human_label") else "pending"
                 L.append(f"| {h['leg'] or ''} | `{_cell(h['tool'] or '')}` | [{h['file']}:{h['line']}]({h['url']}): "
                          f"`{_cell(h['snippet'][:110])}` | {h['path_class']} | {_cell(h['trigger'])} | "
-                         f"{h['proposed']}: {_cell(h['proposed_reason'])} |")
+                         f"{h['proposed']}: {_cell(h['proposed_reason'])} | {hum} |")
             L.append("")
     return "\n".join(L) + "\n"
 
@@ -244,6 +269,7 @@ def render_md(p: dict[str, Any]) -> str:
 def render_review(p: dict[str, Any]) -> str:
     rows = p["rows"]
     stamped = [r for r in rows if r["human_label"]]
+    stamped_hits = [(r, h) for r in rows for h in r["hits"] if h.get("human_label")]
     by_check: dict[str, int] = {}
     for r in rows:
         by_check[r["check"]] = by_check.get(r["check"], 0) + 1
@@ -253,7 +279,10 @@ def render_review(p: dict[str, Any]) -> str:
     L = [f"# Spot-check review packet (scanner {p['scanner_version']}, corpus {p['corpus_pinned_at']})", "",
          f"> {MARK}. Nothing in this packet is a human verdict. Precision is reported only from rows a human stamped.",
          "", "## What needs a human", "",
-         f"- **{len(rows)} flag-level rows** need a TP / FP / ? stamp ({len(stamped)} stamped so far).",
+         f"- **{len(rows)} flag-level rows**: {len(stamped)} human-reviewed, {len(rows) - len(stamped)} "
+         "`PENDING_HUMAN_REVIEW`.",
+         f"- **{len(stamped_hits)} individual evidence hits** human-reviewed (a hit stamp judges that evidence only, "
+         "not the row's flag).",
          "- By check: " + ", ".join(f"{k}: {v}" for k, v in sorted(by_check.items())),
          f"- {sum(len(r['hits']) for r in rows)} hits are attached as evidence; stamping a row means: does the flag "
          "hold at that commit?",
@@ -267,11 +296,17 @@ def render_review(p: dict[str, Any]) -> str:
               for r in sfp]
     else:
         L.append("None at flag level.")
+    if stamped:
+        L += ["", f"## Human-reviewed rows ({len(stamped)})", "", "| entry | flag | row | label | reviewer | note |",
+              "|---|---|---|---|---|---|"]
+        L += [f"| {r['entry']} | `{r['flag']}` | `{r['id']}` | {r['human_label']} | {_cell(r['human_reviewer'])} | "
+              f"{_cell(r['human_note'])} |" for r in stamped]
     L += ["", f"## Suspected false-positive hits ({len(hit_fp)})", "",
           "A suspected-FP hit does not sink a flag when another hit supports the same leg.", "",
-          "| entry | flag | leg | tool | evidence | why |", "|---|---|---|---|---|---|"]
+          "| entry | flag | leg | tool | evidence | why | human (this hit only) |", "|---|---|---|---|---|---|---|"]
     L += [f"| {r['entry']} | `{r['flag']}` | {h['leg'] or ''} | `{_cell(h['tool'] or '')}` | "
-          f"[{h['file']}:{h['line']}]({h['url']}) `{_cell(h['snippet'][:80])}` | {_cell(h['proposed_reason'])} |"
+          f"[{h['file']}:{h['line']}]({h['url']}) `{_cell(h['snippet'][:80])}` | {_cell(h['proposed_reason'])} | "
+          f"{h['human_label'] + ' (' + _cell(h.get('human_reviewer', '')) + ')' if h.get('human_label') else 'pending'} |"
           for r, h in hit_fp]
     return "\n".join(L) + "\n"
 
