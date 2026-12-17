@@ -1,8 +1,8 @@
 {
   "versions": {
     "raivana": "0.1.0",
-    "git_commit": "9636a62800ebaa9bed870b22145099778bf5322a",
-    "git_dirty": true,
+    "git_commit": "eded6bed73017b52985b69b58dd54662792b0fc2",
+    "git_dirty": false,
     "python": "3.12.16",
     "platform": "macOS-15.7.4",
     "opa": "Version: 1.23.0",
@@ -34,9 +34,9 @@
       ],
       "expected": true,
       "latency_ms": {
-        "p50": 0.518,
-        "p95": 0.615,
-        "mean": 0.534,
+        "p50": 0.513,
+        "p95": 0.591,
+        "mean": 0.522,
         "n": 300
       }
     },
@@ -49,9 +49,9 @@
       ],
       "expected": true,
       "latency_ms": {
-        "p50": 14.556,
-        "p95": 28.121,
-        "mean": 18.555,
+        "p50": 13.663,
+        "p95": 26.717,
+        "mean": 17.512,
         "n": 300
       }
     },
@@ -64,9 +64,9 @@
       ],
       "expected": true,
       "latency_ms": {
-        "p50": 0.798,
-        "p95": 1.168,
-        "mean": 1.015,
+        "p50": 0.804,
+        "p95": 1.185,
+        "mean": 0.932,
         "n": 300
       }
     },
@@ -79,9 +79,9 @@
       ],
       "expected": true,
       "latency_ms": {
-        "p50": 59.581,
-        "p95": 60.543,
-        "mean": 59.641,
+        "p50": 58.558,
+        "p95": 59.653,
+        "mean": 58.637,
         "n": 300
       }
     }
