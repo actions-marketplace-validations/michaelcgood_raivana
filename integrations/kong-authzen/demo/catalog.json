@@ -1,0 +1,9 @@
+{
+  "internal_domains": ["corp.example"],
+  "tools": {
+    "crm.query_customers": {"action": "read", "resource_type": "customer_record", "reads_private": true},
+    "web.fetch": {"action": "fetch", "resource_type": "web_page", "url_arg": "url", "ingests_untrusted": true},
+    "http.post": {"action": "share", "resource_type": "message", "url_arg": "url"}
+  },
+  "resources": []
+}

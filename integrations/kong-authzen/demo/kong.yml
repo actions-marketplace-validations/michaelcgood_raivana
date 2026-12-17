@@ -1,0 +1,34 @@
+_format_version: "3.0"
+
+consumers:
+  - username: dana
+    keyauth_credentials:
+      - key: demo-key-dana
+
+# One Kong service per MCP server; the plugin uses the service name as the MCP server id.
+services:
+  - name: crm
+    url: http://mcp-echo:9000/crm
+    routes: [{ name: crm, paths: [/crm] }]
+  - name: web
+    url: http://mcp-echo:9000/web
+    routes: [{ name: web, paths: [/web] }]
+  - name: http
+    url: http://mcp-echo:9000/http
+    routes: [{ name: http, paths: [/http] }]
+
+plugins:
+  - name: key-auth
+    config:
+      key_names: [apikey]
+  - name: raivana-authzen
+    config:
+      authzen_url: http://raivana:8080
+      timeout_ms: 1000
+      fail_open: false
+      subject_source: consumer
+      tool_id_template: "{server}.{tool}"
+      # one agent session spans several MCP servers, so the agent host sends one session id to all of them
+      session_header: X-Agent-Session
+      require_session: true
+      forward_decision_headers: true

@@ -132,6 +132,8 @@ The scan is the front door. The same deterministic engine also does the followin
   and ARAP step-up is supported. [Conformance vectors](examples/authzen/),
   [guide](https://michaelcgood.github.io/raivana/authzen/).
 - **Runtime guard demo.** `raivana demo-trifecta` runs the same agent with and without the guard.
+- **Kong Gateway plugin.** [`integrations/kong-authzen/`](integrations/kong-authzen/) enforces `serve-authzen`
+  decisions at Kong: fail-closed, with session taint kept in the gateway.
 - **Interfaces.** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), and a
   Docker image that runs with `--network none`.
 

@@ -1,0 +1,51 @@
+# Kong (DB-less) + raivana serve-authzen + a mock MCP echo server.
+#   docker compose -f integrations/kong-authzen/demo/docker-compose.yml up -d
+#   integrations/kong-authzen/demo/run-demo.sh
+name: raivana-kong-authzen
+
+services:
+  raivana:
+    image: python:3.12-slim
+    volumes:
+      - ../../..:/src:ro
+      - ./:/demo:ro
+    environment:
+      # install from this checkout; set RAIVANA_SPEC=raivana==0.2.0 to use the PyPI release instead
+      RAIVANA_SPEC: ${RAIVANA_SPEC:-/src}
+    command: >
+      sh -c "pip install --no-cache-dir --quiet \"$$RAIVANA_SPEC\" &&
+             raivana serve-authzen --host 0.0.0.0 --port 8080 --policy /demo/policy.txt --catalog /demo/catalog.json"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/.well-known/authzen-configuration')"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+  mcp-echo:
+    image: python:3.12-slim
+    volumes:
+      - ./mcp_echo.py:/app/mcp_echo.py:ro
+    command: ["python", "/app/mcp_echo.py"]
+
+  kong:
+    image: kong:3.9.1
+    depends_on:
+      raivana:
+        condition: service_healthy
+      mcp-echo:
+        condition: service_started
+    volumes:
+      - ../kong:/plugins/kong:ro
+      - ./kong.yml:/kong/kong.yml:ro
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PLUGINS: bundled,raivana-authzen
+      KONG_LUA_PACKAGE_PATH: /plugins/?.lua;;
+      KONG_NGINX_HTTP_LUA_SHARED_DICT: raivana_authzen 5m
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+    ports:
+      - "127.0.0.1:8000:8000"

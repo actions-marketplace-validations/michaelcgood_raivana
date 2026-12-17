@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Kong Gateway plugin** (`integrations/kong-authzen/`, not part of the Python package): `raivana-authzen`
+  authorizes MCP tool calls and API requests at Kong through an OpenID AuthZEN 1.0 PDP such as
+  `raivana serve-authzen`. It fails closed (403 on deny, 503 when the PDP is unavailable) and keeps session taint
+  in the gateway. Includes a DB-less docker compose demo (allow, allow, deny) and tests that run the Lua handler
+  against a real PDP.
+
 ## 0.2.0 - 2026-12-17
 
 - **`raivana scan` with no flags** reads the local MCP client configs (Claude Code user-level and per-project,

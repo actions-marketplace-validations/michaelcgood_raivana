@@ -47,7 +47,7 @@ mcp = ["mcp>=2.0"]
 verify = ["cedarpy>=4.0", "lxml>=5.0"]
 aws = ["boto3>=1.34"]
 all = ["raivana[llm,server,mcp,verify,aws]"]
-dev = ["raivana[all,bedrock]", "pytest>=8", "httpx>=0.27", "ruff>=0.5", "pypdf>=5"]
+dev = ["raivana[all,bedrock]", "pytest>=8", "httpx>=0.27", "ruff>=0.5", "pypdf>=5", "lupa>=2.0"]
 
 [project.scripts]
 raivana = "raivana.cli:main"
@@ -70,7 +70,7 @@ packages = ["src/raivana"]
 # directory names inside benchmarks/mcp-top-100/.cache (third-party clones), which must never ship.
 include = ["/src/raivana", "/tests", "/docs", "/examples", "/scripts", "/README.md", "/LICENSE", "/NOTICE",
            "/PATENTS.md"]
-exclude = ["/benchmarks", "/outreach", "/contributions", "**/.cache", "**/__pycache__", "**/.DS_Store"]
+exclude = ["/benchmarks", "/integrations", "/outreach", "/contributions", "**/.cache", "**/__pycache__", "**/.DS_Store"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
