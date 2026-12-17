@@ -282,7 +282,7 @@ def test_permit_forwards_decision_headers_upstream_only_when_enabled(lua):
 def test_pdp_failure_is_503_by_default_and_allows_only_with_fail_open(lua, failure):
     lua.pdp = failure
     e = lua.access(lua.conf(), consumer=CONSUMER, json=tools_call("x"))["exit"]
-    assert e["status"] == 503
+    assert e["status"] == 503 and e["body"]["error"]["code"] == -32603
     r = lua.access(lua.conf(fail_open=True, forward_decision_headers=True), consumer=CONSUMER, json=tools_call("x"))
     assert r["exit"] is None and r["upstream"] == {"X-Raivana-Authz-Decision": "fail-open"}
 

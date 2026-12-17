@@ -80,7 +80,7 @@ plugins:
 | `require_session` | `false` | reject MCP requests without the session header (400) |
 | `session_dict` | `raivana_authzen` | `lua_shared_dict` for taint; a missing dict fails closed (503) |
 | `session_ttl` | `3600` | seconds a session's taint is kept |
-| `forward_decision_headers` | `false` | add `X-Raivana-Authz-Decision` / `-Id` (on permit, to the upstream request) and `-Reason` / `-Rules` (on deny, to the response) |
+| `forward_decision_headers` | `false` | add `X-Raivana-Authz-Decision`, `-Id` and `-Rules` to the upstream request on permit, plus `-Reason` on the 403 response |
 | `decision_header_prefix` | `X-Raivana-Authz-` | prefix of those headers |
 
 Other fail-closed cases:
@@ -94,7 +94,7 @@ The demo wires Kong (DB-less) to `raivana serve-authzen` and a mock MCP echo ser
 lethal-trifecta policy (`demo/policy.txt`) and three MCP servers, `crm`, `web` and `http`:
 
 ```bash
-docker compose -f integrations/kong-authzen/demo/docker-compose.yml up -d
+docker compose -f integrations/kong-authzen/demo/docker-compose.yml up -d --wait
 integrations/kong-authzen/demo/run-demo.sh
 ```
 
@@ -156,5 +156,10 @@ pytest tests/test_kong_authzen_plugin.py
   unless `jwt_require_verified` is turned off.
 - **Plain HTTP requests are evaluated too.** With a deny-by-default policy, API routes that carry this plugin need
   matching permit rules. Enable the plugin per route or service to limit it to MCP endpoints.
-- **Status:** tested here against a mocked Kong PDK and a real PDP. Run the compose demo against your Kong
-  version (the demo pins `kong:3.9.1`) before you rely on it.
+- **Status:** verified in Kong 3.9.1 (the compose demo):
+  - allow, allow, deny, then allow in a fresh session
+  - deny and permit decision headers
+  - `initialize` passthrough
+  - `401` without a key and `400` without the session header
+  - `503` with the PDP stopped
+  Test other Kong versions before you rely on them.

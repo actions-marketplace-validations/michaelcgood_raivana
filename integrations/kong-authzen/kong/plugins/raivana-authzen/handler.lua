@@ -10,7 +10,9 @@ local fmt, lower, find, gsub = string.format, string.lower, string.find, string.
 local concat = table.concat
 
 local EVALUATION_PATH = "/access/v1/evaluation"
-local JSONRPC_FORBIDDEN = -32003
+-- JSON-RPC error codes for MCP clients: -32600 invalid request, -32603 internal error; -32001 and -32003 are
+-- implementation-defined server errors for "unauthenticated" and "forbidden by policy".
+local JSONRPC_CODES = { [400] = -32600, [401] = -32001, [403] = -32003, [413] = -32600 }
 
 local RaivanaAuthzen = {
   PRIORITY = 940, -- after authentication (>= 1000) and acl (950)
@@ -262,7 +264,7 @@ local function reject(status, message, msg, extra, headers)
   if msg and msg.id ~= nil then
     local data = extra or {}
     return kong.response.exit(status, {
-      jsonrpc = "2.0", id = msg.id, error = { code = JSONRPC_FORBIDDEN, message = message, data = data },
+      jsonrpc = "2.0", id = msg.id, error = { code = JSONRPC_CODES[status] or -32603, message = message, data = data },
     }, headers)
   end
   local body = { message = message }
