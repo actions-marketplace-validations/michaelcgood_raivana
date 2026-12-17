@@ -1,0 +1,15 @@
+# Optional containerised run of the same harness (the local-process run needs no Docker):
+#   docker compose -f benchmarks/live-guardrail/docker-compose.yml run --rm harness
+# Pin the base image by digest before you publish numbers from this path: docker buildx imagetools inspect python:3.12-slim
+services:
+  harness:
+    image: python:3.12-slim
+    working_dir: /repo
+    volumes:
+      - ../..:/repo
+    network_mode: none          # every call stays inside the container: no data egress is possible
+    environment:
+      PIP_NO_INDEX: "0"
+    command: >
+      sh -c "pip install -q -e '.[verify]' 2>/dev/null || pip install -q -e . ;
+             python benchmarks/live-guardrail/run.py -n 100 --engines builtin,cedar --out /repo/benchmarks/live-guardrail/results-docker"

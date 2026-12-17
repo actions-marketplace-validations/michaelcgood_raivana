@@ -190,9 +190,11 @@ def test_installed_hook_is_fail_closed_and_reversible(home, tmp_path):
     assert entry["hooks"][0]["onFailure"] == "block" and entry["hooks"][0]["timeout"] <= 30
     script = r2["script"]
     env = {**os.environ, "RAIVANA_HOOK_STATE_DIR": str(tmp_path / "hs")}
-    assert _run_hook(script, "mcp__filesystem__read_text_file", env=env).returncode == 0
-    deny = _run_hook(script, "mcp__fetch__fetch", env=env)
+    assert _run_hook(script, "mcp__filesystem__read_text_file", env=env).returncode == 0  # P
+    assert _run_hook(script, "mcp__fetch__fetch", env=env).returncode == 0  # U arrives in the response
+    deny = _run_hook(script, "mcp__fetch__fetch", env=env)  # now P + U are held: egress denied
     assert deny.returncode == 2 and "Blocked by raivana" in deny.stderr
+    assert _run_hook(script, "mcp__filesystem__write_file", env=env).returncode == 2  # local mutation too
     assert _run_hook(script, "mcp__fetch__fetch", session="fresh", env=env).returncode == 0
     assert _run_hook(script, "mcp__other__thing", env=env).returncode == 0  # not governed
     bad = subprocess.run([sys.executable, str(script)], input="{nope", capture_output=True, text=True, env=env)

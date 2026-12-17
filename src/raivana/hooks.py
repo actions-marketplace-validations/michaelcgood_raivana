@@ -5,8 +5,9 @@ with the decision table compiled in. For each governed tool call it:
 
 1. looks up the tool's legs (`mcp__<server>__<tool>` -> P / U / E, from the capability manifests),
 2. reads this session's taint (which legs earlier allowed calls brought in) from a small state file,
-3. **denies** a call that can send data out (E) when the session, counting this call, holds both private data (P)
-   and untrusted input (U); otherwise allows it and records the taint.
+3. **denies** a call that can send data out (E) when the session already holds both private data (P) and untrusted
+   input (U) from earlier allowed calls (a call that itself reads private data counts its own P); otherwise allows
+   it and records the taint. This is the AuthZEN PDP's rule, plus the call's own private read.
 
 Fail-closed by construction:
 
@@ -118,7 +119,9 @@ def main():
     if os.path.exists(state_path):
         with open(state_path, encoding="utf-8") as fh:
             state = json.load(fh)
-    held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P", "U"})
+    # what the session held before this call, plus this call's own private read; this call's untrusted input
+    # arrives in its response, after the egress decision, so it cannot have steered this call
+    held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     entry = {"ts": now, "session": sid, "tool": tool, "legs": sorted(legs), "finding": finding}
     if "E" in legs and {"P", "U"} <= held:
