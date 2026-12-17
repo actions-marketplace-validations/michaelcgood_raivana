@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-17
 
 - **`raivana scan` with no flags** reads the local MCP client configs (Claude Code user-level and per-project,
   Claude Desktop, Cursor, VS Code, Copilot CLI, Windsurf, and the current directory's `.mcp.json`). It reports which
