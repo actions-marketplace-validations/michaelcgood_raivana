@@ -234,7 +234,8 @@ def versions() -> dict[str, Any]:
         cedar = None
     opa = shutil.which("opa")
     return {"raivana": RAIVANA_VERSION, "git_commit": out(["git", "-C", str(ROOT), "rev-parse", "HEAD"]),
-            "git_dirty": bool(out(["git", "-C", str(ROOT), "status", "--porcelain", "--", "src", "benchmarks"])),
+            "git_dirty": bool(out(["git", "-C", str(ROOT), "status", "--porcelain", "--", "src", "benchmarks",
+                                   ":(exclude)benchmarks/live-guardrail/results*"])),
             "python": platform.python_version(), "platform": platform.platform(terse=True),
             "opa": (out([opa, "version"]) or "").splitlines()[0] if opa else None, "cedarpy": cedar,
             "policy_sha256": hashlib.sha256(default_policy_text().encode()).hexdigest(),
@@ -295,9 +296,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    summary: dict[str, Any] = {"versions": versions(), "runs_per_mode": args.runs, "modes": {}}
     key = secrets.token_bytes(32)
     log = SignedLog(out / "decisions.jsonl", key)
-    summary: dict[str, Any] = {"versions": versions(), "runs_per_mode": args.runs, "modes": {}}
     svc = _Services()
     work = Path(tempfile.mkdtemp(prefix="raivana-live-"))
     data_file = work / "customers.csv"
