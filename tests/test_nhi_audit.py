@@ -360,9 +360,17 @@ def test_cli_scan_audit_report(tmp_path):
     assert (tmp_path / "r.md").read_text().startswith("# ")
 
 
-def test_cli_scan_needs_a_collector():
+def test_cli_scan_without_a_collector_runs_the_local_mcp_check(tmp_path, monkeypatch):
+    # Behaviour change in v2: `raivana scan` with no collector flag used to be a usage error; it now runs the
+    # zero-flag local MCP trifecta check (tests/test_local_scan.py). Isolated from the real HOME.
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    monkeypatch.delenv("APPDATA", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.chdir(tmp_path)
     res = CliRunner().invoke(main, ["scan"])
-    assert res.exit_code == 2 and "choose at least one collector" in res.output
+    assert res.exit_code == 0 and "Nothing to check" in res.output
+    assert not (tmp_path / "nhi_inventory.json").exists()
 
 
 def test_report_without_source_or_findings_errors():

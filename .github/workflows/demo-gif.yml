@@ -1,0 +1,30 @@
+name: Demo GIF
+
+# Re-renders docs/assets/raivana-demo.gif from docs/demo.tape on a published release or by hand, and uploads it as an
+# artifact. It never commits or pushes: download the artifact and commit it in a normal PR.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Warm the uvx environment (kept out of the recording)
+        run: uvx --quiet --from . raivana --version
+      - uses: charmbracelet/vhs-action@v3
+        with:
+          path: docs/demo.tape
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raivana-demo-gif
+          path: docs/assets/raivana-demo.gif
+          if-no-files-found: error

@@ -1078,8 +1078,10 @@ def _write_evidence(outdir: str, entities: list[Any], analysis: dict[str, Any], 
     except SecretLeakError as e:
         raise click.ClickException(str(e)) from e
     if not quiet:
+        rel = [Path(f).relative_to(res["dir"]).parts for f in res["files"]]
+        parts = sorted({p[0] + ("/" if len(p) > 1 else "") for p in rel})
         console.print(f"[green]wrote[/] evidence bundle {res['dir']}/  ({len(res['files'])} files: "
-                      "summary.md/.json, hooks/, policy/, MANIFEST.json)")
+                      f"{', '.join(parts)})")
 
 
 # =========================================================================== hooks
@@ -1143,10 +1145,49 @@ def hook_export(finding_ids: tuple[str, ...], all_findings: bool, outdir: str, i
         console.print("Restart Claude Code (or open /hooks) to load it. Verify: [bold]raivana doctor --claude-code"
                       "[/]   Undo: [bold]raivana hook uninstall" + (" --scope user" if scope == "user" else "")
                       + "[/]")
+        console.print(f"[dim]Trust-domain caveats and limits: {r['readme']}[/]")
     else:
         files = export(chosen, analysis["servers"], outdir, decision_format, include_builtins)
         console.print(f"[green]wrote[/] {files['script']}, {files['snippet']}, {files['readme']}")
-    console.print(f"[dim]{escape(CAVEATS)}[/]")
+        console.print(f"[dim]{escape(CAVEATS)}[/]")
+
+
+@hook_group.command("simulate")
+@click.argument("tools", nargs=-1, required=True)
+@click.option("--scope", type=click.Choice(["project", "user"]), default="project", show_default=True)
+@click.option("--project-dir", default=None, type=click.Path(exists=True, file_okay=False))
+def hook_simulate(tools: tuple[str, ...], scope: str, project_dir: str | None) -> None:
+    """Feed tool calls, in order, to the installed hook as one fresh session and show each decision.
+
+    Uses a throwaway state directory: your real sessions are not touched.
+
+    \b
+    raivana hook simulate --scope user mcp__filesystem__read_text_file mcp__fetch__fetch mcp__fetch__fetch
+    """
+    import os
+    import subprocess
+    import tempfile
+
+    from .hooks import HOOK_FILE, python_command, settings_path
+
+    script = settings_path(scope, project_dir).parent / "hooks" / HOOK_FILE
+    if not script.exists():
+        raise click.ClickException(f"no installed hook at {script}: run `raivana hook export ... --install` first")
+    with tempfile.TemporaryDirectory(prefix="raivana-sim-") as td:
+        env = {**os.environ, "RAIVANA_HOOK_STATE_DIR": td}
+        for n, tool in enumerate(tools, 1):
+            payload = json.dumps({"session_id": "simulate", "hook_event_name": "PreToolUse", "tool_name": tool,
+                                  "tool_input": {}})
+            p = subprocess.run([python_command(), str(script)], input=payload, capture_output=True, text=True,
+                               env=env, timeout=30)
+            if p.returncode == 0 and '"deny"' not in p.stdout:
+                console.print(f"  {n}. [green]allowed[/]  {escape(tool)}", highlight=False)
+            else:
+                console.print(f"  {n}. [bold red]denied[/]   {escape(tool)}  [dim](exit {p.returncode})[/]",
+                              highlight=False)
+                why = (p.stderr or p.stdout).strip()
+                if why:
+                    console.print(f"     [dim]{escape(why[:300])}[/]", highlight=False)
 
 
 @hook_group.command("uninstall")
