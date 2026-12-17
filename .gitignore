@@ -22,3 +22,6 @@ raivana-trifecta-demo/
 
 # local drafts for external standards contributions (never committed)
 contributions/
+
+# local outreach drafts: never committed, never sent without human review
+outreach/

@@ -63,17 +63,17 @@ caveats are written next to it ([source](src/raivana/hooks.py)).
 raivana is a wedge, not a platform migration: it finds the composition problem locally and feeds the enforcement
 layer you already have (Claude Code hooks, an AuthZEN PDP, OPA, Cedar, a gateway).
 
-| | raivana | MCP config / tool scanners (e.g. `snyk/agent-scan`, `cisco-ai-defense/mcp-scanner`) | MCP runtime gateways (e.g. `agentgateway`, ToolHive) |
-|---|---|---|---|
-| Runs | locally, offline | locally; some analyzers call a hosted API or an LLM | as a proxy or container runtime in the call path |
-| Account / API key | none | some analyzers need one (see each project's docs) | none for open-source deployments; you operate it |
-| Main question | which servers, *together*, form a trifecta in one session | is a tool description or server malicious / poisoned | is this call allowed by the gateway's policy |
-| Output | a fail-closed hook, Cedar, Rego and an AuthZEN catalog | findings | enforcement |
-| Change to your setup | none (optional local hook) | none | route MCP traffic through it |
-| Does not | inspect tool descriptions for poisoning, run servers, sit in the call path | compute cross-server session composition | tell you which combinations are dangerous before you write policy |
+| | raivana | `snyk/agent-scan` | `cisco-ai-defense/mcp-scanner` | agentgateway, ToolHive |
+|---|---|---|---|---|
+| What it is | local CLI: config composition check + policy/hook generator | MCP config, tool and skill scanner | MCP tool/server scanner (YARA, LLM, AI Defense API, behavioral and more) | MCP gateway / proxy (agentgateway); MCP server container runtime and gateway (ToolHive) |
+| Needs an account or API key | no | a Snyk API token | none for the YARA analyzer; LLM and API analyzers need keys | no for open-source deployments; you operate it |
+| Sends data off the machine | no | tool names, descriptions and skill content go to the Agent Scan API (secrets redacted first) | only with the LLM / API analyzers | no; it sits in the call path |
+| Connects to your MCP servers | no, reads config files only | yes, to fetch tool descriptions | yes, or scans pre-generated JSON offline | proxies every call |
+| Main question | which servers, *together*, form a lethal trifecta in one session | are the tools, prompts or skills malicious or poisoned | are the tools or server code malicious or unsafe | is this call allowed (agentgateway: RBAC with CEL) |
+| Output | findings plus a fail-closed hook, Cedar, Rego and an AuthZEN catalog | findings | findings | enforcement |
 
 The tools are complementary: run a description scanner, then raivana for composition, and enforce the result in
-your gateway or client. Descriptions of other projects are summarized from their public docs. Corrections are
+your gateway or client. Other projects are described from their own READMEs as of December 2026. Corrections are
 welcome via an issue.
 
 ## In CI
@@ -105,7 +105,7 @@ jobs:
 - **[Live attack vs guarded](benchmarks/live-guardrail/):** the same exfiltration chain runs against real local
   processes. Unguarded it exfiltrated in 100/100 runs. Guarded, it was blocked in 100/100 runs by
   `raivana serve-authzen` (builtin, Rego and Cedar engines) and by the exported hook. Decision latency p50 is
-  0.5 ms (builtin) to 15 ms (Rego via `opa eval`). Pinned versions and a signed decision log are included.
+  0.5 ms (builtin), 0.8 ms (Cedar) and 14 ms (Rego via `opa eval`). Pinned versions and a signed decision log are included.
   Reproduce: `python benchmarks/live-guardrail/run.py`.
 - **[MCP top-100 static audit](benchmarks/mcp-top-100/):** the v1 scanner results, kept as published, with
   evidence packets for every flag, a measured-precision script, and a public list of what v1 got wrong
