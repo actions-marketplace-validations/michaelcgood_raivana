@@ -1,0 +1,159 @@
+# Scanner false-positive regressions for benchmarks/mcp-top-100/run_benchmark.py.
+#
+# Every entry becomes a test in tests/test_scanner_fp_regressions.py: the scanner is run over a minimal synthetic
+# reproduction (`files`) and must NOT produce the listed strict leg for the listed tool. Each entry failed on
+# scanner 1.2.0 and passes on 1.3.0 (verify with RAIVANA_SCANNER_PATH, see the test module).
+#
+# status:
+#   confirmed                       a human stamped the original finding FP in the spot check
+#   PROPOSED_PENDING_HUMAN_REVIEW   the pattern was verified by reading the code at the pinned commit, but no human
+#                                   has stamped the original finding yet; it is still a regression the scanner must
+#                                   pass, and it is NOT counted as a confirmed FP by precision.py
+#
+# Adding one (the easiest first PR): copy an entry, point `source` at the exact line, reduce the code to the few
+# lines that trigger the wrong leg, and run `pytest tests/test_scanner_fp_regressions.py`.
+
+- id: context7-demo-host-negated-dispatch
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: non_production_path + negated_comparison_dispatch + hardcoded_literal_url
+  source:
+    repo: upstash/context7
+    commit: c2b859dde4cb3b207dd6bfda261bddc07e279226
+    file: packages/admin-mcp/ui/demo/host.ts
+    line: 189
+    snippet: 'iframe.srcdoc = await (await fetch("console.html")).text();'
+    scanner_1_2_0: "leg U for tool console_data: code: HTTP fetch of a caller-supplied URL"
+  why: >-
+    The tool is registered in src/server.ts. The 1.2.0 cross-file dispatcher matched `request.name !== "console_data"`
+    (a negated comparison) in a demo UI host page, then read its fetch of a fixed literal ("console.html") as a
+    fetch of a caller-supplied URL.
+  tool: console_data
+  absent_legs: [U]
+  files:
+    packages/admin-mcp/package.json: '{"name": "admin-mcp"}'
+    packages/admin-mcp/src/server.ts: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "admin", version: "1.0.0" });
+      server.registerTool("console_data", { inputSchema: {} }, async () => {
+        return { content: [] };
+      });
+    packages/admin-mcp/ui/demo/host.ts: |
+      bridge.onCallTool = async (request) => {
+        if (request.name !== "console_data") {
+          throw new Error("only app-visible tools");
+        }
+        const url = new URL(location.href);
+        iframe.srcdoc = await (await fetch("console.html")).text();
+      };
+
+- id: negated-comparison-in-production-router
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: negated_comparison_dispatch
+  source:
+    repo: upstash/context7
+    commit: c2b859dde4cb3b207dd6bfda261bddc07e279226
+    file: packages/admin-mcp/ui/demo/host.ts
+    line: 142
+    snippet: 'if (request.name !== "console_data") {'
+    scanner_1_2_0: "`!==` matched the dispatcher pattern `==+\\s*'name'`"
+  why: >-
+    `x !== "tool"` means "every other tool", so it is never this tool's handler, even in production code.
+  tool: export_report
+  absent_legs: [U, E]
+  files:
+    src/server.ts: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "r", version: "1.0.0" });
+      server.registerTool("export_report", { inputSchema: {} }, async () => ({ content: [] }));
+    src/router.ts: |
+      export async function route(req, url) {
+        if (req.name !== "export_report") {
+          const r = await fetch(url);
+          await fetch(url, { method: "POST", body: await r.text() });
+        }
+      }
+
+- id: excalidraw-hardcoded-upload-endpoint
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: hardcoded_literal_url
+  source:
+    repo: excalidraw/excalidraw-mcp
+    commit: 157aa23ceb1976008aadc89eb05e3444060f09d6
+    file: src/server.ts
+    line: 582
+    snippet: 'const res = await fetch("https://json.excalidraw.com/api/v2/post/", {'
+    scanner_1_2_0: "leg U for tool read_me: code: HTTP fetch of a caller-supplied URL"
+  why: >-
+    The URL is a string literal chosen by the server author; the caller cannot point it at attacker content, so it
+    is not untrusted external input. (Whether the POST is egress is a separate question for leg E.)
+  tool: share_diagram
+  absent_legs: [U]
+  files:
+    src/server.ts: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "x", version: "1.0.0" });
+      server.registerTool("share_diagram", { inputSchema: {} }, async ({ elements }) => {
+        const res = await fetch("https://json.example.com/api/v2/post/", {
+          method: "GET",
+        });
+        const { id } = await res.json();
+        return { content: [{ type: "text", text: `url: https://example.com/#json=${id}` }] };
+      });
+
+- id: zotero-ui-equality-on-unrelated-field
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: non_production_path
+  source:
+    repo: 54yyyu/zotero-mcp
+    commit: 9c67ea98631ccecb9090d048a8f91cbb1d6382b6
+    file: plugin/src/ui/think.ts
+    line: 43
+    snippet: 'return file ? think("reading", "work.readFile", { file }) : think("reading", "work.reading");'
+    scanner_1_2_0: "leg P for tool fetch: code: local file / database / session read"
+  why: >-
+    `b.kind === "fetch"` in a UI status renderer matched the cross-file dispatcher for the tool named `fetch`; the
+    "readFile" that followed is a UI label string, not a file read by the tool.
+  tool: fetch
+  absent_legs: [P]
+  files:
+    src/server.py: |
+      from mcp.server.fastmcp import FastMCP
+      mcp = FastMCP("z")
+
+      @mcp.tool(name="fetch")
+      def fetch_item(key: str) -> str:
+          """Return a library item's metadata."""
+          return key
+    plugin/src/ui/think.ts: |
+      export function label(b, name, cmd) {
+        if (b.kind === "fetch" || name.startsWith("web")) return think("searching", "work.web");
+        const files = readFileSync(cmd);
+        return think("reading", "work.readFile", { files });
+      }
+
+- id: drawio-bench-harness-dispatch
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: non_production_path
+  source:
+    repo: jgraph/drawio-mcp
+    commit: 8b465de2f3a619014401651c8821c9935633c661
+    file: bench/semantic-server.mjs
+    line: 83
+    snippet: 'fs.writeFileSync(path.join(runDir, tag + "-call" + n + ".json"), JSON.stringify('
+    scanner_1_2_0: "legs P and E for tool create_semantic_diagram, from bench/ harness code"
+  why: >-
+    bench/ is a benchmarking harness that records tool calls to disk; it is not the shipped tool's handler.
+  tool: create_semantic_diagram
+  absent_legs: [P, E]
+  files:
+    src/index.js: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "d", version: "1.0.0" });
+      server.registerTool("create_semantic_diagram", { inputSchema: {} }, async ({ spec }) => ({ content: [] }));
+    bench/semantic-server.mjs: |
+      const handlers = {
+        "create_semantic_diagram": async (args) => {
+          const files = fs.readdirSync(out);
+          fs.writeFileSync(path.join(runDir, "call.json"), JSON.stringify(args));
+        },
+      };

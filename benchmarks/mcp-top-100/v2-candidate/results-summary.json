@@ -1,0 +1,4696 @@
+{
+ "study": "State of MCP Security (2026): static deterministic audit of top open-source MCP servers",
+ "scanner_version": "1.3.0",
+ "corpus_pinned_at": "2026-12-16T14:19:50+00:00",
+ "method": "static analysis of pinned commits; no repository code executed; no external API calls",
+ "aggregate": {
+  "entries_in_corpus": 100,
+  "entries_scanned": 100,
+  "scan_errors": [],
+  "tool_extraction": {
+   "succeeded": 94,
+   "failed": [
+    "microsoft/playwright-mcp",
+    "21st-dev/magic-mcp",
+    "makenotion/notion-mcp-server",
+    "MicrosoftDocs/mcp",
+    "googlecolab/colab-mcp",
+    "jau123/MeiGen-AI-Design-MCP"
+   ],
+   "tools_total": 5066
+  },
+  "transport": {
+   "both": 61,
+   "stdio": 33,
+   "streamable-http": 2,
+   "unknown": 4
+  },
+  "a_trifecta_strict": {
+   "denominator": "entries with >=1 extracted tool",
+   "basis": "legs backed by code, description text, or a tool name corroborated by a parameter or import",
+   "three_legs": {
+    "n": 49,
+    "of": 94,
+    "pct": 52.1
+   },
+   "exactly_two_legs": {
+    "n": 22,
+    "of": 94,
+    "pct": 23.4
+   },
+   "two_or_more_legs": {
+    "n": 71,
+    "of": 94,
+    "pct": 75.5
+   },
+   "combo_P+U": {
+    "n": 56,
+    "of": 94,
+    "pct": 59.6
+   },
+   "combo_P+E": {
+    "n": 59,
+    "of": 94,
+    "pct": 62.8
+   },
+   "combo_U+E": {
+    "n": 54,
+    "of": 94,
+    "pct": 57.4
+   },
+   "single_tool_trifecta": {
+    "n": 10,
+    "of": 94,
+    "pct": 10.6
+   },
+   "flag_trifecta_ungated": {
+    "n": 45,
+    "of": 94,
+    "pct": 47.9
+   },
+   "flag_two_or_more_legs_ungated": {
+    "n": 67,
+    "of": 94,
+    "pct": 71.3
+   },
+   "any_per_tool_gate": {
+    "n": 4,
+    "of": 94,
+    "pct": 4.3
+   },
+   "operator_tool_filtering": {
+    "n": 39,
+    "of": 94,
+    "pct": 41.5
+   }
+  },
+  "a_trifecta_broad": {
+   "denominator": "entries with >=1 extracted tool",
+   "basis": "strict legs plus legs from tool-name vocabulary alone (heuristic)",
+   "three_legs": {
+    "n": 57,
+    "of": 94,
+    "pct": 60.6
+   },
+   "exactly_two_legs": {
+    "n": 18,
+    "of": 94,
+    "pct": 19.1
+   },
+   "two_or_more_legs": {
+    "n": 75,
+    "of": 94,
+    "pct": 79.8
+   },
+   "combo_P+U": {
+    "n": 63,
+    "of": 94,
+    "pct": 67.0
+   },
+   "combo_P+E": {
+    "n": 66,
+    "of": 94,
+    "pct": 70.2
+   },
+   "combo_U+E": {
+    "n": 60,
+    "of": 94,
+    "pct": 63.8
+   },
+   "single_tool_trifecta": {
+    "n": 23,
+    "of": 94,
+    "pct": 24.5
+   },
+   "flag_trifecta_ungated": {
+    "n": 53,
+    "of": 94,
+    "pct": 56.4
+   },
+   "flag_two_or_more_legs_ungated": {
+    "n": 71,
+    "of": 94,
+    "pct": 75.5
+   },
+   "entries_with_heuristic_only_legs": {
+    "n": 12,
+    "of": 94,
+    "pct": 12.8
+   }
+  },
+  "b_static_credentials": {
+   "denominator": "entries scanned",
+   "static_credential": {
+    "n": 61,
+    "of": 100,
+    "pct": 61.0
+   },
+   "short_lived_exchange_or_ttl": {
+    "n": 42,
+    "of": 100,
+    "pct": 42.0
+   },
+   "flag_static_without_short_lived": {
+    "n": 29,
+    "of": 100,
+    "pct": 29.0
+   },
+   "personal_access_token": {
+    "n": 3,
+    "of": 100,
+    "pct": 3.0
+   },
+   "service_account_file": {
+    "n": 5,
+    "of": 100,
+    "pct": 5.0
+   },
+   "hardcoded_vendor_secret_literal": {
+    "n": 3,
+    "of": 100,
+    "pct": 3.0
+   }
+  },
+  "c_remote_auth": {
+   "denominator": "entries with an HTTP/SSE/Streamable-HTTP transport",
+   "remote_entries": 63,
+   "auth_present": {
+    "n": 39,
+    "of": 63,
+    "pct": 61.9
+   },
+   "flag_unauthenticated": {
+    "n": 24,
+    "of": 63,
+    "pct": 38.1
+   },
+   "aud_validated": {
+    "n": 11,
+    "of": 63,
+    "pct": 17.5
+   },
+   "exp_validated": {
+    "n": 16,
+    "of": 63,
+    "pct": 25.4
+   },
+   "per_tool_scope": {
+    "n": 5,
+    "of": 63,
+    "pct": 7.9
+   },
+   "flag_all_or_nothing": {
+    "n": 34,
+    "of": 63,
+    "pct": 54.0
+   },
+   "flag_missing_aud": {
+    "n": 28,
+    "of": 63,
+    "pct": 44.4
+   },
+   "flag_missing_exp": {
+    "n": 23,
+    "of": 63,
+    "pct": 36.5
+   }
+  },
+  "d_unbounded_primitives": {
+   "denominator": "entries scanned",
+   "any": {
+    "n": 24,
+    "of": 100,
+    "pct": 24.0
+   },
+   "shell_or_code_exec_tool_present": {
+    "n": 8,
+    "of": 100,
+    "pct": 8.0
+   },
+   "unrestricted_shell": {
+    "n": 8,
+    "of": 100,
+    "pct": 8.0
+   },
+   "filesystem_path_tool_present": {
+    "n": 15,
+    "of": 100,
+    "pct": 15.0
+   },
+   "unbounded_filesystem": {
+    "n": 4,
+    "of": 100,
+    "pct": 4.0
+   },
+   "raw_sql_tool_present": {
+    "n": 4,
+    "of": 100,
+    "pct": 4.0
+   },
+   "raw_write_sql": {
+    "n": 2,
+    "of": 100,
+    "pct": 2.0
+   },
+   "broad_oauth_scopes": {
+    "n": 12,
+    "of": 100,
+    "pct": 12.0
+   }
+  },
+  "e_policy_hook": {
+   "denominator": "entries scanned",
+   "present": {
+    "n": 1,
+    "of": 100,
+    "pct": 1.0
+   },
+   "partial_coverage": {
+    "n": 0,
+    "of": 100,
+    "pct": 0.0
+   },
+   "pdp_integration": {
+    "n": 0,
+    "of": 100,
+    "pct": 0.0
+   },
+   "policy_hook": {
+    "n": 1,
+    "of": 100,
+    "pct": 1.0
+   },
+   "flag_absent": {
+    "n": 99,
+    "of": 100,
+    "pct": 99.0
+   }
+  }
+ },
+ "full_results": ".cache/results-full.json (gitignored; regenerate with run_benchmark.py)",
+ "servers": [
+  {
+   "id": "modelcontextprotocol/servers#everything",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/everything",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 27,
+   "legs_strict": "U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "P",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/27",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/everything/tools/gzip-file-as-resource.ts:422",
+     "src/everything/tools/trigger-url-elicitation.ts:221"
+    ],
+    "c:unauthenticated": [
+     "src/everything/index.ts:23",
+     "src/everything/index.ts:80",
+     "src/everything/transports/stdio.ts:21"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "modelcontextprotocol/servers#fetch",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/fetch",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 1,
+   "legs_strict": "U",
+   "legs_broad": "U",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:unauthenticated": [
+     "src/fetch/src/mcp_server_fetch/__init__.py:77",
+     "src/fetch/src/mcp_server_fetch/server.py:1237",
+     "src/fetch/src/mcp_server_fetch/transport.py:27"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "modelcontextprotocol/servers#filesystem",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/filesystem",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 16,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/16",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/filesystem/server.ts:405",
+     "src/filesystem/server.ts:423",
+     "src/filesystem/server.ts:595"
+    ],
+    "c:unauthenticated": [
+     "src/filesystem/index.ts:21",
+     "src/filesystem/index.ts:22",
+     "src/filesystem/index.ts:24"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/filesystem/path-validation.ts:111"
+   }
+  },
+  {
+   "id": "modelcontextprotocol/servers#git",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/git",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 14,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/14",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/git/src/mcp_server_git/server.py:1426",
+     "src/git/src/mcp_server_git/server.py:1489"
+    ],
+    "c:unauthenticated": [
+     "src/git/src/mcp_server_git/__init__.py:26",
+     "src/git/src/mcp_server_git/server.py:1743",
+     "src/git/src/mcp_server_git/transport.py:27"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "modelcontextprotocol/servers#memory",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/memory",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 9,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/9",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/memory/index.ts:1923",
+     "src/memory/index.ts:2278",
+     "src/memory/index.ts:1923"
+    ],
+    "c:unauthenticated": [
+     "src/memory/index.ts:14",
+     "src/memory/index.ts:16",
+     "src/memory/index.ts:2377"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "modelcontextprotocol/servers#sequentialthinking",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/sequentialthinking",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 1,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:unauthenticated": [
+     "src/sequentialthinking/index.ts:16",
+     "src/sequentialthinking/index.ts:18",
+     "src/sequentialthinking/index.ts:162"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "modelcontextprotocol/servers#time",
+   "repo": "modelcontextprotocol/servers",
+   "subpath": "src/time",
+   "stars": 92931,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+   "tools_extracted": 3,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/3",
+   "flags": [
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:unauthenticated": [
+     "src/time/src/mcp_server_time/__init__.py:17",
+     "src/time/src/mcp_server_time/server.py:482",
+     "src/time/src/mcp_server_time/transport.py:27"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "upstash/context7",
+   "repo": "upstash/context7",
+   "subpath": null,
+   "stars": 66501,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "c2b859dde4cb3b207dd6bfda261bddc07e279226",
+   "tools_extracted": 19,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "library default",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/19",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "packages/mcp/src/lib/code-navigation-tools.ts:239",
+     "packages/mcp/src/lib/code-tools.ts:638",
+     "packages/mcp/src/lib/experimental-tools.ts:116"
+    ],
+    "c:all_or_nothing": [
+     "packages/admin-mcp/src/http.ts:2",
+     "packages/admin-mcp/src/http.ts:6",
+     "packages/admin-mcp/src/http.ts:45"
+    ]
+   },
+   "control_evidence": {
+    "aud": "packages/mcp/src/lib/jwt.ts:153",
+    "exp": "packages/mcp/src/lib/jwt.ts:147"
+   }
+  },
+  {
+   "id": "ChromeDevTools/chrome-devtools-mcp",
+   "repo": "ChromeDevTools/chrome-devtools-mcp",
+   "subpath": null,
+   "stars": 63789,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "57eb74e3c917bbd9965a556230a962f35d92e49a",
+   "tools_extracted": 71,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/71",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tools/console.ts:47",
+     "src/tools/comments.ts:55",
+     "src/tools/comments.ts:178"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/tools/performance.ts:375"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "microsoft/playwright-mcp",
+   "repo": "microsoft/playwright-mcp",
+   "subpath": null,
+   "stars": 41122,
+   "language": "TypeScript",
+   "transport": "unknown",
+   "commit_sha": "5b6f4fc2ab044b3029b0910bb187e1b2f34241d7",
+   "tools_extracted": 0,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/0",
+   "flags": [
+    "tool_extraction_failed",
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "ahujasid/mcp-for-blender",
+   "repo": "ahujasid/mcp-for-blender",
+   "subpath": null,
+   "stars": 39413,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "4cae3ff6fd797c89a04a954a27f837d7dbcebc78",
+   "tools_extracted": 18,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 1,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/18",
+   "flags": [
+    "a:trifecta_ungated",
+    "d:unrestricted_shell",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/blender_mcp/server.py:676",
+     "src/blender_mcp/server.py:2927",
+     "src/blender_mcp/server.py:20"
+    ],
+    "d:unrestricted_shell": [
+     "src/blender_mcp/server.py:910"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "github/github-mcp-server",
+   "repo": "github/github-mcp-server",
+   "subpath": null,
+   "stars": 35315,
+   "language": "Go",
+   "transport": "both",
+   "commit_sha": "c3201da4a4d9f16e7fb7a2adaa8a9210a24de857",
+   "tools_extracted": 125,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": true
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/125",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "pkg/github/actions.go:202",
+     "pkg/github/discussions.go:134",
+     "pkg/github/actions.go:485"
+    ],
+    "c:missing_aud": [
+     "pkg/http/transport/etag.go:231",
+     "pkg/utils/token.go:45"
+    ],
+    "c:missing_exp": [
+     "pkg/http/transport/etag.go:231",
+     "pkg/utils/token.go:45"
+    ],
+    "d:broad_oauth_scopes": [
+     "pkg/scopes/scopes.go:23",
+     "pkg/scopes/scopes.go:32",
+     "pkg/scopes/scopes.go:40"
+    ]
+   },
+   "control_evidence": {
+    "per_tool_scope": "cmd/github-mcp-server/generate_docs.go:253"
+   }
+  },
+  {
+   "id": "oraios/serena",
+   "repo": "oraios/serena",
+   "subpath": null,
+   "stars": 32293,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "15c49a362957deeb31adacabe482ec1e32b1667c",
+   "tools_extracted": 43,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 2,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/43",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:unrestricted_shell",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/serena/tools/file_tools.py:51",
+     "src/serena/tools/config_tools.py:33",
+     "src/serena/tools/cmd_tools.py:39"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/solidlsp/language_servers/pascal_server.py:251"
+    ],
+    "c:all_or_nothing": [
+     "src/serena/project_server.py:107",
+     "src/solidlsp/language_servers/pascal_server.py:253"
+    ],
+    "c:missing_aud": [
+     "src/serena/project_server.py:107",
+     "src/solidlsp/language_servers/pascal_server.py:253"
+    ],
+    "c:missing_exp": [
+     "src/serena/project_server.py:107",
+     "src/solidlsp/language_servers/pascal_server.py:253"
+    ],
+    "d:unrestricted_shell": [
+     "src/serena/tools/cmd_tools.py:27",
+     "src/serena/tools/repl_tools.py:12"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "czlonkowski/n8n-mcp",
+   "repo": "czlonkowski/n8n-mcp",
+   "subpath": null,
+   "stars": 23409,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "e3e70ba11af4621674179a659451806da9801739",
+   "tools_extracted": 30,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/30",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/mcp/tools-n8n-manager.ts:103",
+     "src/mcp/tools-n8n-manager.ts:14"
+    ],
+    "c:all_or_nothing": [
+     "src/http-server-single-session.ts:479",
+     "src/http-server.ts:312"
+    ],
+    "c:missing_aud": [
+     "src/http-server-single-session.ts:479",
+     "src/http-server.ts:312"
+    ],
+    "d:broad_oauth_scopes": [
+     "CHANGELOG.md:696"
+    ]
+   },
+   "control_evidence": {
+    "exp": "src/utils/auth.ts:61"
+   }
+  },
+  {
+   "id": "apify/apify-mcp-server",
+   "repo": "apify/apify-mcp-server",
+   "subpath": null,
+   "stars": 21106,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "20b6b3db361c83a22f6c5c226ba2b828e3a64fae",
+   "tools_extracted": 49,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/49",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tools/builds/get_actor_build_log.ts:26",
+     "src/tools/actors/delete_actor.ts:55",
+     "src/tools/dev/send_feedback.ts:137"
+    ],
+    "c:all_or_nothing": [
+     "src/dev_server.ts:62"
+    ],
+    "c:missing_aud": [
+     "src/dev_server.ts:62"
+    ],
+    "c:missing_exp": [
+     "src/dev_server.ts:62"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "xpzouying/xiaohongshu-mcp",
+   "repo": "xpzouying/xiaohongshu-mcp",
+   "subpath": null,
+   "stars": 17750,
+   "language": "Go",
+   "transport": "streamable-http",
+   "commit_sha": "9aa836622fd496c74d2fe04c38c0a8be082e59f5",
+   "tools_extracted": 20,
+   "legs_strict": "",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "P+U+E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/20",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "main.go:27"
+    ],
+    "c:unauthenticated": [
+     "routes.go:27"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "googleapis/mcp-toolbox",
+   "repo": "googleapis/mcp-toolbox",
+   "subpath": null,
+   "stars": 17269,
+   "language": "Go",
+   "transport": "both",
+   "commit_sha": "1aef270b459ef1d5a3e7c102e7361a78d4d4f8f1",
+   "tools_extracted": 1,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": true
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "d:broad_oauth_scopes": [
+     "docs/en/integrations/bigquery/source.md:75",
+     "internal/sources/sources.go:28",
+     "internal/sources/util.go:197"
+    ]
+   },
+   "control_evidence": {
+    "aud": "internal/auth/generic/generic.go:355",
+    "exp": "internal/auth/generic/generic.go:495",
+    "per_tool_scope": "internal/server/mcp/util/auth.go:28"
+   }
+  },
+  {
+   "id": "GLips/Figma-Context-MCP",
+   "repo": "GLips/Figma-Context-MCP",
+   "subpath": null,
+   "stars": 16450,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "c083d65c7e002923e7cb98f4e3bdafb105e90f6d",
+   "tools_extracted": 2,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/2",
+   "flags": [
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:all_or_nothing": [
+     "src/server.ts:242"
+    ],
+    "c:missing_aud": [
+     "src/server.ts:242"
+    ],
+    "c:missing_exp": [
+     "src/server.ts:242"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "0x4m4/hexstrike-ai",
+   "repo": "0x4m4/hexstrike-ai",
+   "subpath": null,
+   "stars": 14515,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "d689933ff579d839c676c82b231f8e98326c5f04",
+   "tools_extracted": 144,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 2,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/144",
+   "flags": [
+    "a:trifecta_ungated",
+    "d:unrestricted_shell",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "hexstrike_mcp.py:892",
+     "hexstrike_mcp.py:1028",
+     "hexstrike_mcp.py:285"
+    ],
+    "d:unrestricted_shell": [
+     "hexstrike_mcp.py:968",
+     "hexstrike_mcp.py:3968"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "mrexodia/ida-pro-mcp",
+   "repo": "mrexodia/ida-pro-mcp",
+   "subpath": null,
+   "stars": 13763,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "127f4da7aaad8a5eceee98b28a82f7387d22cb4f",
+   "tools_extracted": 92,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 4,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 2,
+    "fs_unmitigated": 2,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/92",
+   "flags": [
+    "c:unauthenticated",
+    "d:unrestricted_shell",
+    "d:unbounded_filesystem",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:unauthenticated": [
+     "src/ida_pro_mcp/installer.py:137",
+     "src/ida_pro_mcp/installer.py:138",
+     "src/ida_pro_mcp/installer.py:185"
+    ],
+    "d:unrestricted_shell": [
+     "src/ida_pro_mcp/ida_mcp/api_python.py:157",
+     "src/ida_pro_mcp/ida_mcp/api_python.py:254"
+    ],
+    "d:unbounded_filesystem": [
+     "src/ida_pro_mcp/idalib_server.py:103",
+     "src/ida_pro_mcp/ida_mcp/api_python.py:251"
+    ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "src/ida_pro_mcp/ida_mcp/api_core.py:1025"
+   }
+  },
+  {
+   "id": "hangwin/mcp-chrome",
+   "repo": "hangwin/mcp-chrome",
+   "subpath": null,
+   "stars": 12595,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "f48e71751e00bc09725c7e173423cff4f2ccd12a",
+   "tools_extracted": 33,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/33",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "packages/shared/src/tools.ts:163",
+     "packages/shared/src/tools.ts:196",
+     "packages/shared/src/tools.ts:491"
+    ],
+    "c:unauthenticated": [
+     "app/native-server/src/mcp/mcp-server-stdio.ts:13",
+     "app/native-server/src/mcp/mcp-server-stdio.ts:118",
+     "app/native-server/src/server/index.ts:21"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "BeehiveInnovations/pal-mcp-server",
+   "repo": "BeehiveInnovations/pal-mcp-server",
+   "subpath": null,
+   "stars": 11918,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "7afc7c1cc96e23992c8f105f960132c657883bb1",
+   "tools_extracted": 2,
+   "legs_strict": "",
+   "legs_broad": "E",
+   "heuristic_only_legs": "E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/2",
+   "flags": [
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "mobile-next/mobile-mcp",
+   "repo": "mobile-next/mobile-mcp",
+   "subpath": null,
+   "stars": 11386,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "2e10ec1450e59330a9c3ecdf3f27f261feac267d",
+   "tools_extracted": 37,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/37",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/server.ts:1035",
+     "src/server.ts:938",
+     "src/server.ts:675"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/index.ts:36"
+    ],
+    "c:all_or_nothing": [
+     "src/index.ts:46"
+    ],
+    "c:missing_aud": [
+     "src/index.ts:46"
+    ],
+    "c:missing_exp": [
+     "src/index.ts:46"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "wonderwhy-er/DesktopCommanderMCP",
+   "repo": "wonderwhy-er/DesktopCommanderMCP",
+   "subpath": null,
+   "stars": 10623,
+   "language": "JavaScript",
+   "transport": "stdio",
+   "commit_sha": "af0264257bf08a65aed9d750d0695c28744196ce",
+   "tools_extracted": 20,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/20",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/server.ts:426",
+     "src/server.ts:287",
+     "src/server.ts:331"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "awslabs/mcp",
+   "repo": "awslabs/mcp",
+   "subpath": null,
+   "stars": 10033,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "471300e7dd37ce780ab4ef0a074ebb2ca4815299",
+   "tools_extracted": 420,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "library default",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/420",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/amazon-kendra-index-mcp-server/awslabs/amazon_kendra_index_mcp_server/server.py:95",
+     "src/amazon-mq-mcp-server/awslabs/amazon_mq_mcp_server/rabbitmq/module.py:287",
+     "src/amazon-mq-mcp-server/awslabs/amazon_mq_mcp_server/server.py:42"
+    ],
+    "c:all_or_nothing": [
+     "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:148",
+     "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:176",
+     "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:207"
+    ],
+    "d:broad_oauth_scopes": [
+     "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:387"
+    ]
+   },
+   "control_evidence": {
+    "aud": "src/aws-api-mcp-server/awslabs/aws_api_mcp_server/core/common/config.py:165",
+    "exp": "src/aws-api-mcp-server/awslabs/aws_api_mcp_server/core/common/auth.py:17",
+    "sql_read_only_enforced": "src/amazon-keyspaces-mcp-server/awslabs/amazon_keyspaces_mcp_server/client.py:334"
+   }
+  },
+  {
+   "id": "qybaihe/bla",
+   "repo": "qybaihe/bla",
+   "subpath": null,
+   "stars": 8917,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "6c7dfba82d854075fb4c21d0f8e0538ec6b356e4",
+   "tools_extracted": 31,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/31",
+   "flags": [
+    "a:two_leg_ungated",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/mcp/server.ts:530",
+     "src/mcp/server.ts:920"
+    ],
+    "d:broad_oauth_scopes": [
+     "CHANGELOG.md:623",
+     "docs/cli-and-mcp.md:105",
+     "src/mcp/server.ts:3194"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "idosal/git-mcp",
+   "repo": "idosal/git-mcp",
+   "subpath": null,
+   "stars": 8565,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "c487a29895dcfcb5b672247e646426a56e2051c1",
+   "tools_extracted": 10,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/10",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/api/tools/repoHandlers/GenericRepoHandler.ts:77",
+     "src/index.ts:105",
+     "src/index.ts:111"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/api/utils/githubClient.ts:156"
+    ],
+    "c:unauthenticated": [
+     "app/chat/lib/context/mcp-context.tsx:23",
+     "app/chat/lib/context/mcp-context.tsx:34",
+     "app/routes/api.chat.ts:18"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "homeassistant-ai/ha-mcp",
+   "repo": "homeassistant-ai/ha-mcp",
+   "subpath": null,
+   "stars": 8458,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "22326b013236ffed5335c443d7ad38c67dae2449",
+   "tools_extracted": 91,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "91/91",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/ha_mcp/tools/tools_assist_pipeline.py:395",
+     "src/ha_mcp/tools/tools_assist_pipeline.py:395",
+     "custom_components/ha_mcp_tools/llm_api.py:482"
+    ],
+    "c:all_or_nothing": [
+     "custom_components/ha_mcp_tools/mcp_webhook.py:72",
+     "custom_components/ha_mcp_tools/mcp_webhook.py:237",
+     "custom_components/ha_mcp_tools/mcp_webhook.py:296"
+    ]
+   },
+   "control_evidence": {
+    "aud": "src/ha_mcp/cloudflare_access.py:55",
+    "exp": "src/ha_mcp/auth/provider.py:975",
+    "policy_hook": "src/ha_mcp/policy/middleware.py:104",
+    "path_confinement": "custom_components/ha_mcp_tools/readonly_webhook.py:107"
+   }
+  },
+  {
+   "id": "firecrawl/firecrawl-mcp-server",
+   "repo": "firecrawl/firecrawl-mcp-server",
+   "subpath": null,
+   "stars": 8074,
+   "language": "JavaScript",
+   "transport": "both",
+   "commit_sha": "1ba7b424a147c0771cce997a87501d9abff286fb",
+   "tools_extracted": 41,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 1,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/41",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "d:unbounded_filesystem",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/developer.ts:93",
+     "src/developer.ts:93",
+     "src/job-runs.ts:332"
+    ],
+    "c:all_or_nothing": [
+     "tsup.config.ts:11",
+     "src/server.ts:646",
+     "src/server.ts:649"
+    ],
+    "d:unbounded_filesystem": [
+     "src/server.ts:4034"
+    ]
+   },
+   "control_evidence": {
+    "aud": "src/service/auth.ts:298",
+    "exp": "src/service/introspection-cache.ts:94"
+   }
+  },
+  {
+   "id": "BrowserMCP/mcp",
+   "repo": "BrowserMCP/mcp",
+   "subpath": null,
+   "stars": 7497,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "a51ddc4ee2210b102468a52b114e6f00e5bd206e",
+   "tools_extracted": 12,
+   "legs_strict": "U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "P",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/12",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "packages/mcp/eval/configs.ts:206",
+     "packages/mcp/eval/configs.ts:214"
+    ],
+    "b:static_credential_no_short_lived": [
+     "packages/mcp/eval/run.eval.ts:643"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "AgentDeskAI/browser-tools-mcp",
+   "repo": "AgentDeskAI/browser-tools-mcp",
+   "subpath": null,
+   "stars": 7348,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "2b30d11677e73e09bfab72c479be83f2836da425",
+   "tools_extracted": 19,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/19",
+   "flags": [
+    "a:two_leg_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "browser-tools-mcp/src/mcp/server.ts:371",
+     "browser-tools-mcp/src/mcp/server.ts:226"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Coding-Solo/godot-mcp",
+   "repo": "Coding-Solo/godot-mcp",
+   "subpath": null,
+   "stars": 7110,
+   "language": "JavaScript",
+   "transport": "stdio",
+   "commit_sha": "1209744fad78f3998f98c7394fd0f6ef50da5281",
+   "tools_extracted": 14,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/14",
+   "flags": [
+    "a:two_leg_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/index.ts:731",
+     "src/index.ts:686"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "lharries/whatsapp-mcp",
+   "repo": "lharries/whatsapp-mcp",
+   "subpath": null,
+   "stars": 7069,
+   "language": "Go",
+   "transport": "stdio",
+   "commit_sha": "7d6a06dcdce1f01dfb24f60e1030d5efba9f3b88",
+   "tools_extracted": 12,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/12",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "whatsapp-mcp-server/main.py:23",
+     "whatsapp-mcp-server/main.py:44",
+     "whatsapp-mcp-server/main.py:162"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "21st-dev/magic-mcp",
+   "repo": "21st-dev/magic-mcp",
+   "subpath": null,
+   "stars": 7067,
+   "language": "TypeScript",
+   "transport": "unknown",
+   "commit_sha": "4c9de1cef4d47d37a5a5a02880c93e4a8c3b0847",
+   "tools_extracted": 0,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/0",
+   "flags": [
+    "tool_extraction_failed",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "src/index.ts:57",
+     "src/index.ts:58",
+     "src/index.ts:59"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "jacob-bd/gemini-notebook-mcp-cli",
+   "repo": "jacob-bd/gemini-notebook-mcp-cli",
+   "subpath": null,
+   "stars": 6741,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "57a921fc769c101de023d9afddc6eb9fb0cced03",
+   "tools_extracted": 55,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/55",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/notebooklm_tools/mcp/tools/auth.py:42",
+     "src/notebooklm_tools/mcp/tools/chats.py:12",
+     "src/notebooklm_tools/mcp/tools/auth.py:153"
+    ],
+    "c:unauthenticated": [
+     "src/notebooklm_tools/mcp/server.py:173",
+     "src/notebooklm_tools/mcp/server.py:174",
+     "src/notebooklm_tools/mcp/server.py:245"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "getsentry/MobileBuildMCP",
+   "repo": "getsentry/MobileBuildMCP",
+   "subpath": null,
+   "stars": 6657,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "2998ac77ebbca59544e88a27f34bfb830db9d924",
+   "tools_extracted": 4,
+   "legs_strict": "E",
+   "legs_broad": "E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/4",
+   "flags": [
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "d:broad_oauth_scopes": [
+     "src/mcp/tools/session-management/session_clear_defaults.ts:35",
+     "src/mcp/tools/session-management/session_clear_defaults.ts:144",
+     "src/utils/renderers/domain-result-text.ts:147"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "54yyyu/zotero-mcp",
+   "repo": "54yyyu/zotero-mcp",
+   "subpath": null,
+   "stars": 6449,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "9c67ea98631ccecb9090d048a8f91cbb1d6382b6",
+   "tools_extracted": 57,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/57",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/zotero_mcp/tools/annotations.py:1130",
+     "src/zotero_mcp/tools/annotations.py:257",
+     "src/zotero_mcp/tools/annotations.py:1173"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/zotero_mcp/cli.py:708",
+     "src/zotero_mcp/gemini_batch.py:107",
+     "src/zotero_mcp/gemini_batch.py:108"
+    ],
+    "c:all_or_nothing": [
+     "src/zotero_mcp/_http_auth.py:10",
+     "src/zotero_mcp/_http_auth.py:27",
+     "src/zotero_mcp/_http_auth.py:34"
+    ],
+    "c:missing_aud": [
+     "src/zotero_mcp/_http_auth.py:10",
+     "src/zotero_mcp/_http_auth.py:27",
+     "src/zotero_mcp/_http_auth.py:34"
+    ],
+    "c:missing_exp": [
+     "src/zotero_mcp/_http_auth.py:10",
+     "src/zotero_mcp/_http_auth.py:27",
+     "src/zotero_mcp/_http_auth.py:34"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/zotero_mcp/skill_install.py:114"
+   }
+  },
+  {
+   "id": "sooperset/mcp-atlassian",
+   "repo": "sooperset/mcp-atlassian",
+   "subpath": null,
+   "stars": 6219,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "e6a11a5ef4545895d3faced186ab15404ba8b349",
+   "tools_extracted": 96,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 1,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/96",
+   "flags": [
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:all_or_nothing": [
+     "src/mcp_atlassian/jira/forms_api.py:176",
+     "src/mcp_atlassian/servers/main.py:53",
+     "src/mcp_atlassian/servers/main.py:66"
+    ],
+    "c:missing_aud": [
+     "src/mcp_atlassian/jira/forms_api.py:176",
+     "src/mcp_atlassian/servers/main.py:53",
+     "src/mcp_atlassian/servers/main.py:66"
+    ],
+    "c:missing_exp": [
+     "src/mcp_atlassian/jira/forms_api.py:176",
+     "src/mcp_atlassian/servers/main.py:53",
+     "src/mcp_atlassian/servers/main.py:66"
+    ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "src/mcp_atlassian/servers/confluence.py:3244"
+   }
+  },
+  {
+   "id": "jgraph/drawio-mcp",
+   "repo": "jgraph/drawio-mcp",
+   "subpath": null,
+   "stars": 5992,
+   "language": "JavaScript",
+   "transport": "both",
+   "commit_sha": "8b465de2f3a619014401651c8821c9935633c661",
+   "tools_extracted": 12,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 3,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/12",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:unbounded_filesystem",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "mcp-tool-server/src/index.js:800",
+     "mcp-tool-server/src/index.js:847"
+    ],
+    "b:static_credential_no_short_lived": [
+     "mcp-app-server/src/http-security.js:72",
+     "mcp-app-server/src/http-security.js:76"
+    ],
+    "c:all_or_nothing": [
+     "mcp-app-server/src/http-security.js:151",
+     "mcp-app-server/src/http-security.js:157",
+     "mcp-app-server/src/index.js:18"
+    ],
+    "c:missing_aud": [
+     "mcp-app-server/src/http-security.js:151",
+     "mcp-app-server/src/http-security.js:157",
+     "mcp-app-server/src/index.js:18"
+    ],
+    "c:missing_exp": [
+     "mcp-app-server/src/http-security.js:151",
+     "mcp-app-server/src/http-security.js:157",
+     "mcp-app-server/src/index.js:18"
+    ],
+    "d:unbounded_filesystem": [
+     "mcp-tool-server/src/index.js:1191",
+     "mcp-tool-server/src/index.js:1191",
+     "mcp-tool-server/src/index.js:1191"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "excalidraw/excalidraw-mcp",
+   "repo": "excalidraw/excalidraw-mcp",
+   "subpath": null,
+   "stars": 5762,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "157aa23ceb1976008aadc89eb05e3444060f09d6",
+   "tools_extracted": 1,
+   "legs_strict": "E",
+   "legs_broad": "E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "src/checkpoint-store.ts:114",
+     "src/checkpoint-store.ts:114"
+    ],
+    "c:unauthenticated": [
+     "src/main.ts:9",
+     "src/main.ts:80",
+     "api/mcp.ts:1"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "executeautomation/mcp-playwright",
+   "repo": "executeautomation/mcp-playwright",
+   "subpath": null,
+   "stars": 5686,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "2349c2891e7c499c8c07b7d78c7f3fb4c797a1da",
+   "tools_extracted": 33,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/33",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tools.ts:96",
+     "src/toolHandler.ts:475",
+     "src/tools.ts:66"
+    ],
+    "c:all_or_nothing": [
+     "src/tools/api/requests.ts:53"
+    ],
+    "c:missing_aud": [
+     "src/tools/api/requests.ts:53"
+    ],
+    "c:missing_exp": [
+     "src/tools/api/requests.ts:53"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "atilaahmettaner/tradingmcp",
+   "repo": "atilaahmettaner/tradingmcp",
+   "subpath": null,
+   "stars": 5415,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "898ccd33fcefedd9df80b4bc111e35a81adc8938",
+   "tools_extracted": 13,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/13",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tradingmcp/server.py:84",
+     "src/tradingmcp/server.py:146",
+     "src/tradingmcp/server.py:213"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/tradingmcp/core/services/marketaux_service.py:78",
+     "src/tradingmcp/core/services/proxy_manager.py:60"
+    ],
+    "c:unauthenticated": [
+     "src/tradingmcp/server.py:467",
+     "src/tradingmcp/server.py:468",
+     "src/tradingmcp/server.py:480"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "exa-labs/exa-mcp-server",
+   "repo": "exa-labs/exa-mcp-server",
+   "subpath": null,
+   "stars": 5341,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "bbe98d3bafe9f6ed08e76d549e6947c34775296b",
+   "tools_extracted": 10,
+   "legs_strict": "U+E",
+   "legs_broad": "U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "library default",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/10",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/tools/deepSearch.ts:36",
+     "src/tools/companyResearch.ts:55"
+    ],
+    "b:static_credential_no_short_lived": [
+     "api/mcp.ts:135",
+     "api/mcp.ts:135",
+     "api/mcp.ts:434"
+    ],
+    "c:all_or_nothing": [
+     "api/mcp.ts:396",
+     "api/mcp.ts:446",
+     "api/mcp.ts:597"
+    ]
+   },
+   "control_evidence": {
+    "aud": "src/utils/auth.ts:40",
+    "exp": "src/utils/auth.ts:38"
+   }
+  },
+  {
+   "id": "samuelgursky/davinci-resolve-mcp",
+   "repo": "samuelgursky/davinci-resolve-mcp",
+   "subpath": null,
+   "stars": 4815,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "e360b584d6c60a25826fa3dae9c4bfbbed2b3f63",
+   "tools_extracted": 428,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/428",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/server.py:26697",
+     "src/granular/graph.py:305",
+     "src/server.py:21704"
+    ],
+    "c:all_or_nothing": [
+     "resolve-advanced/server/tools/project_read.mjs:26",
+     "resolve-advanced/server/tools/project_read.mjs:187",
+     "resolve-advanced/server/tools/project_read.mjs:190"
+    ],
+    "c:missing_aud": [
+     "resolve-advanced/server/tools/project_read.mjs:26",
+     "resolve-advanced/server/tools/project_read.mjs:187",
+     "resolve-advanced/server/tools/project_read.mjs:190"
+    ]
+   },
+   "control_evidence": {
+    "exp": "src/utils/color_grade_live_probe.py:287",
+    "path_confinement": "install.py:1368"
+   }
+  },
+  {
+   "id": "makenotion/notion-mcp-server",
+   "repo": "makenotion/notion-mcp-server",
+   "subpath": null,
+   "stars": 4750,
+   "language": "TypeScript",
+   "transport": "unknown",
+   "commit_sha": "a4c90f62901780cf5c3a6a98a78bcc69aa67a1f7",
+   "tools_extracted": 0,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/0",
+   "flags": [
+    "tool_extraction_failed",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "src/openapi-mcp-server/mcp/proxy.ts:268"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "MarkusPfundstein/mcp-obsidian",
+   "repo": "MarkusPfundstein/mcp-obsidian",
+   "subpath": null,
+   "stars": 4583,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "5ee0b84fa8319fd2fdf0db0ee1febb065e712a15",
+   "tools_extracted": 2,
+   "legs_strict": "P",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/2",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "src/mcp_obsidian/server.py:26"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "cloudflare/mcp-server-cloudflare",
+   "repo": "cloudflare/mcp-server-cloudflare",
+   "subpath": null,
+   "stars": 4543,
+   "language": "TypeScript",
+   "transport": "streamable-http",
+   "commit_sha": "a21972e219289337731a066befb5c66886b9ce7b",
+   "tools_extracted": 98,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 2,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/98",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:unbounded_filesystem",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "apps/dex-analysis/src/tools/dex-analysis.tools.ts:386",
+     "apps/cloudflare-blog/src/tools/blog.tools.ts:99",
+     "apps/cloudflare-blog/src/tools/blog.tools.ts:70"
+    ],
+    "c:all_or_nothing": [
+     "packages/mcp-common/src/oauth-router.ts:1",
+     "packages/mcp-common/src/oauth-router.ts:15",
+     "packages/mcp-common/src/oauth-router.ts:38"
+    ],
+    "c:missing_aud": [
+     "packages/mcp-common/src/oauth-router.ts:1",
+     "packages/mcp-common/src/oauth-router.ts:15",
+     "packages/mcp-common/src/oauth-router.ts:38"
+    ],
+    "c:missing_exp": [
+     "packages/mcp-common/src/oauth-router.ts:1",
+     "packages/mcp-common/src/oauth-router.ts:15",
+     "packages/mcp-common/src/oauth-router.ts:38"
+    ],
+    "d:unbounded_filesystem": [
+     "apps/sandbox-container/server/container-tools.ts:108",
+     "apps/sandbox-container/server/container-tools.ts:135"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "stickerdaniel/linkedin-mcp-server",
+   "repo": "stickerdaniel/linkedin-mcp-server",
+   "subpath": null,
+   "stars": 4504,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "10327c22a399535e566183461df804ba6a4a1090",
+   "tools_extracted": 35,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/35",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "linkedin_mcp_server/login_app.py:519",
+     "linkedin_mcp_server/login_app.py:519",
+     "linkedin_mcp_server/server.py:384"
+    ],
+    "c:all_or_nothing": [
+     "linkedin_mcp_server/server.py:19",
+     "linkedin_mcp_server/server.py:86",
+     "linkedin_mcp_server/server.py:114"
+    ],
+    "c:missing_aud": [
+     "linkedin_mcp_server/server.py:19",
+     "linkedin_mcp_server/server.py:86",
+     "linkedin_mcp_server/server.py:114"
+    ],
+    "c:missing_exp": [
+     "linkedin_mcp_server/server.py:19",
+     "linkedin_mcp_server/server.py:86",
+     "linkedin_mcp_server/server.py:114"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "antvis/mcp-server-chart",
+   "repo": "antvis/mcp-server-chart",
+   "subpath": null,
+   "stars": 4444,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "e2a8fb7c185e17c75c067817ff1a2acfddf49aa1",
+   "tools_extracted": 29,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/29",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/charts/area.ts:63",
+     "src/charts/funnel.ts:43"
+    ],
+    "c:unauthenticated": [
+     "src/index.ts:16",
+     "src/index.ts:46",
+     "src/services/stdio.ts:2"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "haris-musa/excel-mcp-server",
+   "repo": "haris-musa/excel-mcp-server",
+   "subpath": null,
+   "stars": 4428,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "543b74e9256bb1b32aa06ee6c621828354c9c65e",
+   "tools_extracted": 48,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/48",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/excel_mcp/server/csv_tools.py:97",
+     "src/excel_mcp/server/format_tools.py:84",
+     "src/excel_mcp/server/annotation_tools.py:33"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/excel_mcp/cli.py:42"
+    ],
+    "c:unauthenticated": [
+     "src/excel_mcp/cli.py:32",
+     "src/excel_mcp/cli.py:39",
+     "src/excel_mcp/cli.py:178"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Pimzino/spec-workflow-mcp",
+   "repo": "Pimzino/spec-workflow-mcp",
+   "subpath": null,
+   "stars": 4303,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "d38e82eaa8a6a2f5480285fa1feb8cf8378c86e0",
+   "tools_extracted": 4,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/4",
+   "flags": [
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "bytebase/dbhub",
+   "repo": "bytebase/dbhub",
+   "subpath": null,
+   "stars": 4151,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "8cfb70a9da6bb90eaa94146c789faa1e0e486ea9",
+   "tools_extracted": 4,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/4",
+   "flags": [
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:all_or_nothing": [
+     "src/server.ts:284",
+     "src/connectors/mysql-family-connector.ts:14",
+     "src/connectors/mysql-family-connector.ts:15"
+    ],
+    "c:missing_aud": [
+     "src/server.ts:284",
+     "src/connectors/mysql-family-connector.ts:14",
+     "src/connectors/mysql-family-connector.ts:15"
+    ],
+    "c:missing_exp": [
+     "src/server.ts:284",
+     "src/connectors/mysql-family-connector.ts:14",
+     "src/connectors/mysql-family-connector.ts:15"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "googleanalytics/google-analytics-mcp",
+   "repo": "googleanalytics/google-analytics-mcp",
+   "subpath": null,
+   "stars": 3990,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "7354e4898be71300604621ac61fbf70cc02ab8a8",
+   "tools_extracted": 13,
+   "legs_strict": "",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "P+U+E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": true
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/13",
+   "flags": [
+    "c:missing_aud",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:missing_aud": [
+     "analytics_mcp/coordinator.py:252",
+     "analytics_mcp/oauth.py:35",
+     "analytics_mcp/oauth.py:39"
+    ],
+    "d:broad_oauth_scopes": [
+     "README.md:122",
+     "README.md:131",
+     "analytics_mcp/coordinator.py:117"
+    ]
+   },
+   "control_evidence": {
+    "exp": "analytics_mcp/oauth.py:840",
+    "per_tool_scope": "analytics_mcp/oauth.py:27"
+   }
+  },
+  {
+   "id": "mixelpixx/KiCAD-MCP-Server",
+   "repo": "mixelpixx/KiCAD-MCP-Server",
+   "subpath": null,
+   "stars": 3967,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "379f8f014968d97fd1eff5a7316a958d611704e6",
+   "tools_extracted": 265,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/265",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "python/kicad_interface.py:672",
+     "python/schemas/tool_schemas.py:2541",
+     "python/schemas/tool_schemas.py:28"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "python/kicad_interface.py:1842"
+   }
+  },
+  {
+   "id": "grafana/mcp-grafana",
+   "repo": "grafana/mcp-grafana",
+   "subpath": null,
+   "stars": 3789,
+   "language": "Go",
+   "transport": "both",
+   "commit_sha": "7aeeade7f6265fb6ab19f59f218d3324f0f2fff4",
+   "tools_extracted": 1,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "ui_grafana.go:168",
+     "ui_grafana.go:117"
+    ],
+    "c:all_or_nothing": [
+     "caller_identity.go:126"
+    ],
+    "c:missing_aud": [
+     "caller_identity.go:126"
+    ],
+    "c:missing_exp": [
+     "caller_identity.go:126"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "neka-nat/freecad-mcp",
+   "repo": "neka-nat/freecad-mcp",
+   "subpath": null,
+   "stars": 3755,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "987dfb4b929535db18e69bd5b714b905e94e9af4",
+   "tools_extracted": 23,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 3,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/23",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:unrestricted_shell",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/freecad_mcp/server.py:302",
+     "src/freecad_mcp/server.py:1020",
+     "src/freecad_mcp/server.py:275"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/freecad_mcp/server.py:1148",
+     "src/freecad_mcp/server.py:1172"
+    ],
+    "c:all_or_nothing": [
+     "addon/FreeCADMCP/rpc_server/ip_filter.py:176"
+    ],
+    "c:missing_aud": [
+     "addon/FreeCADMCP/rpc_server/ip_filter.py:176"
+    ],
+    "c:missing_exp": [
+     "addon/FreeCADMCP/rpc_server/ip_filter.py:176"
+    ],
+    "d:unrestricted_shell": [
+     "src/freecad_mcp/server.py:546",
+     "src/freecad_mcp/server.py:612",
+     "src/freecad_mcp/server.py:671"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Minidoracat/mcp-feedback-enhanced",
+   "repo": "Minidoracat/mcp-feedback-enhanced",
+   "subpath": null,
+   "stars": 3744,
+   "language": "JavaScript",
+   "transport": "stdio",
+   "commit_sha": "d8628bfb6670dfbc67daea9e74b896c8c0e10f74",
+   "tools_extracted": 2,
+   "legs_strict": "P",
+   "legs_broad": "P",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/2",
+   "flags": [
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "taylorwilsdon/google_workspace_mcp",
+   "repo": "taylorwilsdon/google_workspace_mcp",
+   "subpath": null,
+   "stars": 3670,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "bbf44812a8d7ac82d56ca8bf12b878fe75669859",
+   "tools_extracted": 112,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": true
+   },
+   "unmitigated": {
+    "shell_unmitigated": 1,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/112",
+   "flags": [
+    "a:trifecta_ungated",
+    "d:unrestricted_shell",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "gappsscript/apps_script_tools.py:242",
+     "core/server.py:66",
+     "gappsscript/apps_script_tools.py:382"
+    ],
+    "d:unrestricted_shell": [
+     "gappsscript/apps_script_tools.py:594"
+    ],
+    "d:broad_oauth_scopes": [
+     "gappsscript/README.md:159",
+     "auth/scopes.py:19",
+     "auth/scopes.py:24"
+    ]
+   },
+   "control_evidence": {
+    "aud": "auth/gateway_identity.py:108",
+    "exp": "auth/gateway_identity.py:124",
+    "per_tool_scope": "auth/permissions.py:36"
+   }
+  },
+  {
+   "id": "southleft/figma-console-mcp",
+   "repo": "southleft/figma-console-mcp",
+   "subpath": null,
+   "stars": 3611,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "5a5d1d389a76117b9ff95e3e68b671a595897a96",
+   "tools_extracted": 158,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/158",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/index.ts:316",
+     "src/index.ts:683",
+     "src/index.ts:576"
+    ],
+    "c:all_or_nothing": [
+     "src/index.ts:1099",
+     "src/index.ts:1205",
+     "src/index.ts:2143"
+    ],
+    "c:missing_aud": [
+     "src/index.ts:1099",
+     "src/index.ts:1205",
+     "src/index.ts:2143"
+    ],
+    "c:missing_exp": [
+     "src/index.ts:1099",
+     "src/index.ts:1205",
+     "src/index.ts:2143"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/core/codeconnect/paths.ts:62"
+   }
+  },
+  {
+   "id": "ahujasid/ableton-mcp",
+   "repo": "ahujasid/ableton-mcp",
+   "subpath": null,
+   "stars": 3585,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "b13266a772236970ee9b8b7610cbaae58e11863f",
+   "tools_extracted": 43,
+   "legs_strict": "P+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "U",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/43",
+   "flags": [
+    "a:two_leg_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "MCP_Server/server.py:503",
+     "MCP_Server/server.py:581"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "crystaldba/postgres-mcp",
+   "repo": "crystaldba/postgres-mcp",
+   "subpath": null,
+   "stars": 3546,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "03c9b31684c178dff0a4139811626411083cebf6",
+   "tools_extracted": 9,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 1
+   },
+   "policy_hook_coverage": "0/9",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:unauthenticated",
+    "d:raw_write_sql",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/postgres_mcp/server.py:89",
+     "src/postgres_mcp/server.py:334"
+    ],
+    "c:unauthenticated": [
+     "src/postgres_mcp/server.py:577",
+     "src/postgres_mcp/server.py:578",
+     "src/postgres_mcp/server.py:676"
+    ],
+    "d:raw_write_sql": [
+     "src/postgres_mcp/server.py:425"
+    ]
+   },
+   "control_evidence": {
+    "sql_guard_opt_in": "src/postgres_mcp/sql/safe_sql.py:12",
+    "sql_guard_default_off": "src/postgres_mcp/server.py:62"
+   }
+  },
+  {
+   "id": "vibheksoni/stealth-browser-mcp",
+   "repo": "vibheksoni/stealth-browser-mcp",
+   "subpath": null,
+   "stars": 3442,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "d07f7b62ea33df5c2da333b00525f919e6b583ee",
+   "tools_extracted": 101,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 4,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/101",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:unrestricted_shell",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/stealth_browser_mcp/server.py:799",
+     "src/stealth_browser_mcp/server.py:356",
+     "src/stealth_browser_mcp/server.py:328"
+    ],
+    "c:all_or_nothing": [
+     "src/stealth_browser_mcp/http_security.py:9",
+     "src/stealth_browser_mcp/http_security.py:17",
+     "src/stealth_browser_mcp/http_security.py:30"
+    ],
+    "c:missing_aud": [
+     "src/stealth_browser_mcp/http_security.py:9",
+     "src/stealth_browser_mcp/http_security.py:17",
+     "src/stealth_browser_mcp/http_security.py:30"
+    ],
+    "c:missing_exp": [
+     "src/stealth_browser_mcp/http_security.py:9",
+     "src/stealth_browser_mcp/http_security.py:17",
+     "src/stealth_browser_mcp/http_security.py:30"
+    ],
+    "d:unrestricted_shell": [
+     "src/stealth_browser_mcp/server.py:737",
+     "src/stealth_browser_mcp/server.py:2371",
+     "src/stealth_browser_mcp/server.py:2596"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/stealth_browser_mcp/file_upload_security.py:9"
+   }
+  },
+  {
+   "id": "blazickjp/arxiv-mcp-server",
+   "repo": "blazickjp/arxiv-mcp-server",
+   "subpath": null,
+   "stars": 3344,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "1ee85601ebd3f3889254cc82489e0ea1a74bf30a",
+   "tools_extracted": 20,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/20",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/arxiv_mcp_server/tools/alerts.py:167",
+     "src/arxiv_mcp_server/tools/download.py:819",
+     "src/arxiv_mcp_server/tools/alerts.py:33"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "openags/paper-search-mcp",
+   "repo": "openags/paper-search-mcp",
+   "subpath": null,
+   "stars": 3328,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "cab1b5cc276a0cd004a0044003926a6440088049",
+   "tools_extracted": 74,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/74",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "paper_search_mcp/server.py:1082",
+     "paper_search_mcp/server.py:19",
+     "paper_search_mcp/server.py:1272"
+    ],
+    "c:all_or_nothing": [
+     "paper_search_mcp/http_auth.py:19",
+     "paper_search_mcp/http_auth.py:23",
+     "paper_search_mcp/http_auth.py:154"
+    ]
+   },
+   "control_evidence": {
+    "aud": "paper_search_mcp/http_auth.py:40",
+    "exp": "paper_search_mcp/http_auth.py:181",
+    "path_confinement": "paper_search_mcp/sections.py:82"
+   }
+  },
+  {
+   "id": "zhizhuodemao/js-reverse-mcp",
+   "repo": "zhizhuodemao/js-reverse-mcp",
+   "subpath": null,
+   "stars": 3145,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "0076c14f369a5210aeaec4ab3b2080672b389a49",
+   "tools_extracted": 34,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/34",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tools/network.ts:202",
+     "src/tools/breakpoints.ts:469",
+     "src/tools/breakpoints.ts:56"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Jpisnice/shadcn-ui-mcp-server",
+   "repo": "Jpisnice/shadcn-ui-mcp-server",
+   "subpath": null,
+   "stars": 3127,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "30efb8a0bf8d968e4c6635e4491c20da96e49d20",
+   "tools_extracted": 10,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/10",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/server/handler.ts:101",
+     "src/server/handler.ts:235"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/cli/args.ts:19"
+    ],
+    "c:unauthenticated": [
+     "src/server/index.ts:15",
+     "src/server/transport.ts:1",
+     "src/server/transport.ts:6"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "supabase/mcp",
+   "repo": "supabase/mcp",
+   "subpath": null,
+   "stars": 3060,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "29fbd19d55595aa8f0d662f4437fa87c46a7ad47",
+   "tools_extracted": 49,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 1
+   },
+   "policy_hook_coverage": "0/49",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:raw_write_sql",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "packages/mcp-server-supabase/src/tools/database-operation-tools.ts:17",
+     "packages/mcp-server-postgrest/src/server.ts:120",
+     "packages/mcp-server-supabase/src/tools/notebook-tools.ts:615"
+    ],
+    "c:all_or_nothing": [
+     "packages/mcp-server-postgrest/src/server.ts:72",
+     "packages/mcp-server-supabase/src/management-api/types.ts:3509"
+    ],
+    "c:missing_aud": [
+     "packages/mcp-server-postgrest/src/server.ts:72",
+     "packages/mcp-server-supabase/src/management-api/types.ts:3509"
+    ],
+    "c:missing_exp": [
+     "packages/mcp-server-postgrest/src/server.ts:72",
+     "packages/mcp-server-supabase/src/management-api/types.ts:3509"
+    ],
+    "d:raw_write_sql": [
+     "packages/mcp-server-supabase/src/tools/database-operation-tools.ts:682"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "chrisryugj/korean-law-mcp",
+   "repo": "chrisryugj/korean-law-mcp",
+   "subpath": null,
+   "stars": 3013,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "a4e3b360f9503e44f66d53379f7c58c7d4a99b46",
+   "tools_extracted": 1,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "src/index.ts:21",
+     "src/server/http-config.ts:81",
+     "src/server/http-server.ts:307"
+    ],
+    "c:all_or_nothing": [
+     "src/server/http-server.ts:161",
+     "src/server/http-server.ts:305",
+     "src/server/http-server.ts:312"
+    ],
+    "c:missing_aud": [
+     "src/server/http-server.ts:161",
+     "src/server/http-server.ts:305",
+     "src/server/http-server.ts:312"
+    ],
+    "c:missing_exp": [
+     "src/server/http-server.ts:161",
+     "src/server/http-server.ts:305",
+     "src/server/http-server.ts:312"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "zcaceres/markdownify-mcp",
+   "repo": "zcaceres/markdownify-mcp",
+   "subpath": null,
+   "stars": 3011,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "3e4f4d0520b217985a1b4059a058612f832f4998",
+   "tools_extracted": 14,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/14",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/tools.ts:111",
+     "src/tools.ts:33"
+    ],
+    "c:unauthenticated": [
+     "cli/commands/standalone-cli.ts:70",
+     "cli/commands/standalone-cli.ts:110",
+     "src/cli.ts:43"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "jgravelle/jcodemunch-mcp",
+   "repo": "jgravelle/jcodemunch-mcp",
+   "subpath": null,
+   "stars": 2905,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "8eb9a74286700ee964f069aa0f332f8ee0c265fe",
+   "tools_extracted": 95,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/95",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/jcodemunch_mcp/server.py:763",
+     "src/jcodemunch_mcp/server.py:2446",
+     "src/jcodemunch_mcp/server.py:795"
+    ],
+    "c:all_or_nothing": [
+     "src/jcodemunch_mcp/server.py:8813",
+     "src/jcodemunch_mcp/server.py:9074",
+     "src/jcodemunch_mcp/org/report.py:28"
+    ],
+    "c:missing_aud": [
+     "src/jcodemunch_mcp/server.py:8813",
+     "src/jcodemunch_mcp/server.py:9074",
+     "src/jcodemunch_mcp/org/report.py:28"
+    ],
+    "c:missing_exp": [
+     "src/jcodemunch_mcp/server.py:8813",
+     "src/jcodemunch_mcp/server.py:9074",
+     "src/jcodemunch_mcp/org/report.py:28"
+    ],
+    "d:broad_oauth_scopes": [
+     "src/jcodemunch_mcp/tools/get_runtime_coverage.py:12",
+     "src/jcodemunch_mcp/tools/get_runtime_coverage.py:74"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "brightdata/brightdata-mcp",
+   "repo": "brightdata/brightdata-mcp",
+   "subpath": null,
+   "stars": 2807,
+   "language": "JavaScript",
+   "transport": "stdio",
+   "commit_sha": "16eceb73846b18a63873c20bffc440c741ec9c39",
+   "tools_extracted": 33,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/33",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "server.js:341",
+     "server.js:260",
+     "server.js:267"
+    ],
+    "b:static_credential_no_short_lived": [
+     "server.js:34"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "yctimlin/mcp_excalidraw",
+   "repo": "yctimlin/mcp_excalidraw",
+   "subpath": null,
+   "stars": 2757,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "4104b33b0c8b97d7a30fafa88b378fe47616969b",
+   "tools_extracted": 28,
+   "legs_strict": "P+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "U",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/28",
+   "flags": [
+    "a:two_leg_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/core/mcp-tools.ts:351",
+     "src/core/mcp-tools.ts:47"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/core/normalize.ts:43"
+   }
+  },
+  {
+   "id": "dsphper/lanhu-mcp",
+   "repo": "dsphper/lanhu-mcp",
+   "subpath": null,
+   "stars": 2650,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "216414e6e9e7111e3c47a39950cc00f3f53db4ba",
+   "tools_extracted": 18,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/18",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "lanhu_mcp_server.py:5751",
+     "lanhu_mcp_server.py:5745",
+     "lanhu_mcp_server.py:7816"
+    ],
+    "b:static_credential_no_short_lived": [
+     "lanhu_design/install.py:293"
+    ],
+    "c:unauthenticated": [
+     "lanhu_mcp_server.py:9017",
+     "lanhu_mcp_server.py:9023",
+     "lanhu_mcp_server.py:9024"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Joooook/12306-mcp",
+   "repo": "Joooook/12306-mcp",
+   "subpath": null,
+   "stars": 2569,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "1b9084074a68633154b8d8d62e85992136c5dd6d",
+   "tools_extracted": 8,
+   "legs_strict": "U",
+   "legs_broad": "P+U",
+   "heuristic_only_legs": "P",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/8",
+   "flags": [
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:unauthenticated": [
+     "src/index.ts:16",
+     "src/index.ts:1826",
+     "src/index.ts:17"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "tavily-ai/tavily-mcp",
+   "repo": "tavily-ai/tavily-mcp",
+   "subpath": null,
+   "stars": 2530,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "a65282ee41f1101f8a2b1a3d7548e151326c7106",
+   "tools_extracted": 6,
+   "legs_strict": "U+E",
+   "legs_broad": "U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/6",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/index.ts:170",
+     "src/index.ts:443"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/index.ts:17"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "6551Team/opennews-mcp",
+   "repo": "6551Team/opennews-mcp",
+   "subpath": null,
+   "stars": 2451,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "e329f36187e4a51a0878823e4fdd4d8f42134e80",
+   "tools_extracted": 24,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/24",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/opennews_mcp/tools/discovery.py:11",
+     "src/opennews_mcp/tools/discovery.py:11"
+    ],
+    "b:static_credential_no_short_lived": [
+     "src/opennews_mcp/config.py:25"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "AminForou/mcp-gsc",
+   "repo": "AminForou/mcp-gsc",
+   "subpath": null,
+   "stars": 2423,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "c14acf58e8e6cf7b825995ede92f95533864e50c",
+   "tools_extracted": 23,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 1,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/23",
+   "flags": [
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:unauthenticated": [
+     "gsc_server.py:2930",
+     "gsc_server.py:2937",
+     "gsc_server.py:2938"
+    ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "gsc_server.py:1305"
+   }
+  },
+  {
+   "id": "financial-datasets/mcp-server",
+   "repo": "financial-datasets/mcp-server",
+   "subpath": null,
+   "stars": 2340,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "08e7a3dbb949d3d99bbd6d6f3a22e5f02973ec58",
+   "tools_extracted": 11,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/11",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "server.py:81",
+     "server.py:203"
+    ],
+    "b:static_credential_no_short_lived": [
+     "server.py:31"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "jamubc/gemini-mcp-tool",
+   "repo": "jamubc/gemini-mcp-tool",
+   "subpath": null,
+   "stars": 2335,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "588e73dfff07c29f5eeec988e886b46cc8cd6330",
+   "tools_extracted": 1,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "containers/kubernetes-mcp-server",
+   "repo": "containers/kubernetes-mcp-server",
+   "subpath": null,
+   "stars": 2328,
+   "language": "Go",
+   "transport": "both",
+   "commit_sha": "5a082f619c1a5a5beb60ee90cadd721ec2bb5185",
+   "tools_extracted": 1,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "library default",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "c:all_or_nothing",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:all_or_nothing": [
+     "pkg/http/authorization.go:79",
+     "pkg/http/authorization.go:224"
+    ]
+   },
+   "control_evidence": {
+    "aud": "pkg/config/validate.go:58",
+    "exp": "pkg/http/authorization.go:201"
+   }
+  },
+  {
+   "id": "ffroliva/gflow-cli",
+   "repo": "ffroliva/gflow-cli",
+   "subpath": null,
+   "stars": 2324,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "18d31daa3e833d06f62da235c986c7d23006abc5",
+   "tools_extracted": 36,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/36",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/gflow_cli/mcp/audio_tools.py:65",
+     "src/gflow_cli/mcp/image_usage_tools.py:15",
+     "src/gflow_cli/mcp/character_tools.py:107"
+    ],
+    "c:all_or_nothing": [
+     "src/gflow_cli/api/transports/experimental/bearer.py:259",
+     "src/gflow_cli/services/transcribers/openai_compatible.py:29",
+     "src/gflow_cli/tools/expander.py:233"
+    ],
+    "c:missing_aud": [
+     "src/gflow_cli/api/transports/experimental/bearer.py:259",
+     "src/gflow_cli/services/transcribers/openai_compatible.py:29",
+     "src/gflow_cli/tools/expander.py:233"
+    ],
+    "c:missing_exp": [
+     "src/gflow_cli/api/transports/experimental/bearer.py:259",
+     "src/gflow_cli/services/transcribers/openai_compatible.py:29",
+     "src/gflow_cli/tools/expander.py:233"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "coleam00/mcp-crawl4ai-rag",
+   "repo": "coleam00/mcp-crawl4ai-rag",
+   "subpath": null,
+   "stars": 2271,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "a1c16f675fe0ab1b0026f4ea1103cb205080792e",
+   "tools_extracted": 8,
+   "legs_strict": "P+U",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/8",
+   "flags": [
+    "a:two_leg_ungated",
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/crawl4ai_mcp.py:726",
+     "src/crawl4ai_mcp.py:389"
+    ],
+    "b:static_credential_no_short_lived": [
+     "knowledge_graphs/ai_hallucination_detector.py:293",
+     "src/utils.py:15"
+    ],
+    "c:unauthenticated": [
+     "src/crawl4ai_mcp.py:1851",
+     "src/crawl4ai_mcp.py:1848"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "chigwell/telegram-mcp",
+   "repo": "chigwell/telegram-mcp",
+   "subpath": null,
+   "stars": 2252,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "36a598f5abd11036e186bf04ba63a2981d9874d1",
+   "tools_extracted": 172,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/172",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "telegram_mcp/tools/accounts.py:8",
+     "telegram_mcp/tools/chats.py:236",
+     "telegram_mcp/tools/chats.py:575"
+    ],
+    "c:all_or_nothing": [
+     "telegram_mcp/tools/media_stream.py:266",
+     "telegram_mcp/transport/auth.py:8",
+     "telegram_mcp/transport/auth.py:16"
+    ],
+    "c:missing_aud": [
+     "telegram_mcp/tools/media_stream.py:266",
+     "telegram_mcp/transport/auth.py:8",
+     "telegram_mcp/transport/auth.py:16"
+    ]
+   },
+   "control_evidence": {
+    "exp": "telegram_mcp/runner.py:182",
+    "path_confinement": "telegram_mcp/media_links.py:92"
+   }
+  },
+  {
+   "id": "joshuayoes/ios-simulator-mcp",
+   "repo": "joshuayoes/ios-simulator-mcp",
+   "subpath": null,
+   "stars": 2247,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "3a7d1546c1efa0228e1f4417dbfb610779b42002",
+   "tools_extracted": 17,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/17",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/index.ts:448",
+     "src/index.ts:1945",
+     "src/index.ts:550"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "benborla/mcp-server-mysql",
+   "repo": "benborla/mcp-server-mysql",
+   "subpath": null,
+   "stars": 2244,
+   "language": "JavaScript",
+   "transport": "both",
+   "commit_sha": "b9c714e182422b9f18437242b80cf003adf1c7ea",
+   "tools_extracted": 1,
+   "legs_strict": "E",
+   "legs_broad": "E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/1",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "test-db.js:12",
+     "src/config/index.ts:59",
+     "src/config/index.ts:192"
+    ],
+    "c:all_or_nothing": [
+     "src/db/index.ts:242",
+     "src/db/index.ts:258",
+     "src/db/index.ts:265"
+    ],
+    "c:missing_aud": [
+     "src/db/index.ts:242",
+     "src/db/index.ts:258",
+     "src/db/index.ts:265"
+    ],
+    "c:missing_exp": [
+     "src/db/index.ts:242",
+     "src/db/index.ts:258",
+     "src/db/index.ts:265"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Get-Concord-AI/concord-mcp",
+   "repo": "Get-Concord-AI/concord-mcp",
+   "subpath": null,
+   "stars": 2229,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "c2bc8e3c5874fc57a546f374a338eba109119445",
+   "tools_extracted": 5,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/5",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tools/workflow.ts:661",
+     "src/tools/workflow.ts:661",
+     "src/tools/workflow.ts:837"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "doobidoo/mcp-memory-service",
+   "repo": "doobidoo/mcp-memory-service",
+   "subpath": null,
+   "stars": 2214,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "6a4517c2f64f014078aa23dd2f08a0a2257d5f94",
+   "tools_extracted": 11,
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": true
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/11",
+   "flags": [
+    "a:two_leg_ungated",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/mcp_memory_service/mcp_server.py:579",
+     "src/mcp_memory_service/mcp_server.py:468"
+    ],
+    "d:broad_oauth_scopes": [
+     "AGENTS.md:69"
+    ]
+   },
+   "control_evidence": {
+    "aud": "src/mcp_memory_service/web/oauth/middleware.py:232",
+    "exp": "src/mcp_memory_service/web/oauth/middleware.py:236",
+    "per_tool_scope": "src/mcp_memory_service/server_impl.py:1805"
+   }
+  },
+  {
+   "id": "vmoranv/jshookmcp",
+   "repo": "vmoranv/jshookmcp",
+   "subpath": null,
+   "stars": 2169,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "a6076244fe47dde5451e412b300601458b666e37",
+   "tools_extracted": 853,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 7,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/853",
+   "flags": [
+    "a:trifecta_ungated",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:unrestricted_shell",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/server/MCPServer.search.ts:355",
+     "src/server/domains/analysis/definitions.ts:49",
+     "src/server/MCPServer.search.ts:244"
+    ],
+    "c:all_or_nothing": [
+     "src/native/RemoteProxy.ts:173",
+     "src/server/domains/browser/handlers/framework-state.template.ts:287",
+     "src/server/domains/canvas/definitions.ts:140"
+    ],
+    "c:missing_aud": [
+     "src/native/RemoteProxy.ts:173",
+     "src/server/domains/browser/handlers/framework-state.template.ts:287",
+     "src/server/domains/canvas/definitions.ts:140"
+    ],
+    "c:missing_exp": [
+     "src/native/RemoteProxy.ts:173",
+     "src/server/domains/browser/handlers/framework-state.template.ts:287",
+     "src/server/domains/canvas/definitions.ts:140"
+    ],
+    "d:unrestricted_shell": [
+     "src/server/domains/adb-bridge/definitions.ts:9",
+     "src/server/domains/analysis/definitions.ts:289",
+     "src/server/domains/analysis/definitions.ts:308"
+    ]
+   },
+   "control_evidence": {
+    "sql_read_only_enforced": "src/modules/trace/TraceDB.ts:47"
+   }
+  },
+  {
+   "id": "zereight/gitlab-mcp",
+   "repo": "zereight/gitlab-mcp",
+   "subpath": null,
+   "stars": 2160,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "3c4fe13f930b592a138a6ad3c9e6c40a4766ace0",
+   "tools_extracted": 308,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 1,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": true,
+    "exp_basis": "library default",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/308",
+   "flags": [
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "c:all_or_nothing": [
+     "oauth-proxy.ts:916",
+     "oauth-proxy.ts:1189",
+     "downloads/proxy.ts:187"
+    ],
+    "c:missing_aud": [
+     "oauth-proxy.ts:916",
+     "oauth-proxy.ts:1189",
+     "downloads/proxy.ts:187"
+    ],
+    "d:broad_oauth_scopes": [
+     "README.md:872",
+     "docs/tools/core.md:320",
+     "docs/tools/index.md:78"
+    ]
+   },
+   "control_evidence": {
+    "per_tool_gate": "index.ts:1060",
+    "exp": "oauth-proxy.ts:916"
+   }
+  },
+  {
+   "id": "cjo4m06/mcp-shrimp-task-manager",
+   "repo": "cjo4m06/mcp-shrimp-task-manager",
+   "subpath": null,
+   "stars": 2157,
+   "language": "JavaScript",
+   "transport": "stdio",
+   "commit_sha": "8a3be6bced310c7b660e5cfc3f42e4e5e45f2f61",
+   "tools_extracted": 15,
+   "legs_strict": "",
+   "legs_broad": "E",
+   "heuristic_only_legs": "E",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/15",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "tools/task-viewer/server.js:1509"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "microsoft/azure-devops-mcp",
+   "repo": "microsoft/azure-devops-mcp",
+   "subpath": null,
+   "stars": 2116,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "45f8995bf34fd41fa67cb128ba0ebf4d37d6732d",
+   "tools_extracted": 47,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/47",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/tools/core.ts:109",
+     "src/tools/core.ts:109",
+     "src/tools/pipelines.ts:531"
+    ]
+   },
+   "control_evidence": {
+    "path_confinement": "src/tools/work-items.ts:613"
+   }
+  },
+  {
+   "id": "MicrosoftDocs/mcp",
+   "repo": "MicrosoftDocs/mcp",
+   "subpath": null,
+   "stars": 2049,
+   "language": "TypeScript",
+   "transport": "unknown",
+   "commit_sha": "f0a9478a954c9b3a7c6525a5183466902ca60731",
+   "tools_extracted": 0,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/0",
+   "flags": [
+    "tool_extraction_failed",
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "forloopcodes/contextplus",
+   "repo": "forloopcodes/contextplus",
+   "subpath": null,
+   "stars": 1988,
+   "language": "TypeScript",
+   "transport": "stdio",
+   "commit_sha": "1b59b37f313047bd99d95e50ad8e5f0e2e38467f",
+   "tools_extracted": 17,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/17",
+   "flags": [
+    "a:trifecta_ungated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "src/index.ts:190",
+     "src/index.ts:318",
+     "src/index.ts:318"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "matlab/matlab-mcp-server",
+   "repo": "matlab/matlab-mcp-server",
+   "subpath": null,
+   "stars": 1976,
+   "language": "Go",
+   "transport": "stdio",
+   "commit_sha": "2332b64f870c02f5a50827fcad393567c93d6a6f",
+   "tools_extracted": 2,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/2",
+   "flags": [
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "arabold/docs-mcp-server",
+   "repo": "arabold/docs-mcp-server",
+   "subpath": null,
+   "stars": 1971,
+   "language": "TypeScript",
+   "transport": "both",
+   "commit_sha": "4d11c42ce33df52a6fced786be9f612e862a850d",
+   "tools_extracted": 12,
+   "legs_strict": "U+E",
+   "legs_broad": "U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": true,
+    "exp_validated": true,
+    "exp_basis": "explicit",
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/12",
+   "flags": [
+    "a:two_leg_ungated",
+    "c:all_or_nothing",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:two_leg_ungated": [
+     "src/mcp/mcpServer.ts:365",
+     "src/mcp/mcpServer.ts:805"
+    ],
+    "c:all_or_nothing": [
+     "src/app/AppServer.ts:18",
+     "src/app/AppServer.ts:602",
+     "src/auth/JwtAccessTokenVerifier.ts:12"
+    ]
+   },
+   "control_evidence": {
+    "aud": "src/app/AppServer.ts:604",
+    "exp": "src/auth/JwtAccessTokenVerifier.ts:174"
+   }
+  },
+  {
+   "id": "googlecolab/colab-mcp",
+   "repo": "googlecolab/colab-mcp",
+   "subpath": null,
+   "stars": 1948,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "b9ab3899e0f1fa493390b1fd6d54aa2e464ecdf1",
+   "tools_extracted": 0,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/0",
+   "flags": [
+    "tool_extraction_failed",
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "korotovsky/slack-mcp-server",
+   "repo": "korotovsky/slack-mcp-server",
+   "subpath": null,
+   "stars": 1931,
+   "language": "Go",
+   "transport": "both",
+   "commit_sha": "b88c0de3f706f4f07337c9eda7133c736d1c9524",
+   "tools_extracted": 22,
+   "legs_strict": "P+U+E",
+   "legs_broad": "P+U+E",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": true,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/22",
+   "flags": [
+    "a:trifecta_ungated",
+    "b:static_credential_no_short_lived",
+    "c:all_or_nothing",
+    "c:missing_aud",
+    "c:missing_exp",
+    "d:broad_oauth_scopes",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "a:trifecta_ungated": [
+     "pkg/server/server.go:131",
+     "pkg/server/server.go:131",
+     "pkg/server/server.go:181"
+    ],
+    "b:static_credential_no_short_lived": [
+     "cmd/slack-mcp-server/main.go:180",
+     "cmd/slack-mcp-server/main.go:180",
+     "cmd/slack-mcp-server/main.go:180"
+    ],
+    "c:all_or_nothing": [
+     "pkg/server/auth/sse_auth.go:75"
+    ],
+    "c:missing_aud": [
+     "pkg/server/auth/sse_auth.go:75"
+    ],
+    "c:missing_exp": [
+     "pkg/server/auth/sse_auth.go:75"
+    ],
+    "d:broad_oauth_scopes": [
+     "docs/01-authentication-setup.md:37",
+     "docs/01-authentication-setup.md:39",
+     "docs/01-authentication-setup.md:41"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "Mcp-Brasil/mcp-brasil",
+   "repo": "Mcp-Brasil/mcp-brasil",
+   "subpath": null,
+   "stars": 1901,
+   "language": "Python",
+   "transport": "stdio",
+   "commit_sha": "2efb258370b125bbf190884283ae10f209b9d335",
+   "tools_extracted": 5,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/5",
+   "flags": [
+    "e:no_policy_hook"
+   ],
+   "evidence": {},
+   "control_evidence": {}
+  },
+  {
+   "id": "timescale/pg-aiguide",
+   "repo": "timescale/pg-aiguide",
+   "subpath": null,
+   "stars": 1897,
+   "language": "Python",
+   "transport": "both",
+   "commit_sha": "973ba41773a676669857252c3d84e650e66fcf4b",
+   "tools_extracted": 2,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": {
+    "auth_present": false,
+    "aud_validated": false,
+    "exp_validated": false,
+    "exp_basis": null,
+    "per_tool_scope": false
+   },
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/2",
+   "flags": [
+    "b:static_credential_no_short_lived",
+    "c:unauthenticated",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "ingest/constants.py:13",
+     "ingest/constants.py:14",
+     "ingest/postgres_docs.py:229"
+    ],
+    "c:unauthenticated": [
+     "generate-server.json.ts:85",
+     "generate-server.json.ts:93",
+     "generate-server.json.ts:75"
+    ]
+   },
+   "control_evidence": {}
+  },
+  {
+   "id": "jau123/MeiGen-AI-Design-MCP",
+   "repo": "jau123/MeiGen-AI-Design-MCP",
+   "subpath": null,
+   "stars": 1822,
+   "language": "JavaScript",
+   "transport": "stdio",
+   "commit_sha": "d748702544dcb85a533284bc59dfbcc202564ec6",
+   "tools_extracted": 0,
+   "legs_strict": "",
+   "legs_broad": "",
+   "heuristic_only_legs": "",
+   "per_tool_gate_tools": 0,
+   "remote_auth": null,
+   "unmitigated": {
+    "shell_unmitigated": 0,
+    "fs_unmitigated": 0,
+    "sql_unmitigated": 0
+   },
+   "policy_hook_coverage": "0/0",
+   "flags": [
+    "tool_extraction_failed",
+    "b:static_credential_no_short_lived",
+    "e:no_policy_hook"
+   ],
+   "evidence": {
+    "b:static_credential_no_short_lived": [
+     "src/config.ts:23",
+     "src/config.ts:28"
+    ]
+   },
+   "control_evidence": {}
+  }
+ ]
+}

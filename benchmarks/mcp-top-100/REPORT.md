@@ -8,6 +8,12 @@ Michael Good · corpus pinned 2026-12-16 · scanner 1.2.0 · data and code:
 > Every number in this report is rendered from `results-summary.json` by `render_report.py`; nothing is estimated
 > or extrapolated. Every finding links to the exact line, at the pinned commit, that it was derived from.
 
+> **Historical v1 numbers (scanner 1.2.0), not yet human-verified.** This report is kept exactly as
+> first published so it can be checked against the data. Its counts are raw scanner output: the false-positive spot
+> check in `audit-spotcheck.md` has not been stamped, so no precision is claimed. The v2 draft
+> ([`REPORT-v2-DRAFT.md`](REPORT-v2-DRAFT.md)) leads with verified trifecta composition and measured precision
+> instead of the absence-of-a-policy-hook headline below, and lists what this v1 scanner got wrong.
+
 ---
 
 ## Executive summary

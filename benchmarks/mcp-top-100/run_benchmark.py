@@ -50,7 +50,7 @@ from raivana.guard import ToolProfile  # noqa: E402
 from raivana.nhi.redact import PATTERNS as SECRET_PATTERNS  # noqa: E402
 from raivana.nhi.redact import SECRETISH_KEY_RE, find_secrets, is_placeholder  # noqa: E402
 
-SCANNER_VERSION = "1.2.0"
+SCANNER_VERSION = "1.3.0"  # 1.2.0 = the locked v1 results committed at 642b914 (see audit-spotcheck.md)
 CODE_EXT = {".py": "python", ".ts": "ts", ".tsx": "ts", ".mts": "ts", ".cts": "ts", ".js": "ts", ".mjs": "ts",
             ".cjs": "ts", ".jsx": "ts", ".go": "go"}
 DOC_EXT = {".md", ".mdx", ".json", ".yaml", ".yml", ".toml", ".example", ".env", ".txt"}
@@ -62,6 +62,32 @@ SKIP_DIRS = {".git", "node_modules", "dist", "build", "out", "vendor", "__pycach
 TEST_FILE_RE = re.compile(r"(\.test\.|\.spec\.|_test\.go$|(^|/)test_[^/]*\.py$|_test\.py$|\.d\.ts$|\.min\.js$|"
                           r"(^|/)conftest\.py$|\.stories\.)")
 DOC_ONLY_DIRS = {"docs", "doc", "documentation", "site", "website", "devdocs", "guides"}
+# Path classes for evidence (scanner >= 1.3.0). Code under these directories is not a tool's production handler:
+# a hit there never backs a strict leg, and a cross-file dispatcher is never resolved into it.
+NONPROD_DIRS = {
+    "test": {"test", "tests", "__tests__", "__mocks__", "mocks", "spec", "specs", "e2e", "testing", "testdata",
+             "fixtures", "fixture"},
+    "demo": {"demo", "demos", "example", "examples", "sample", "samples", "playground", "storybook", "stories"},
+    "docs": {"docs", "doc", "documentation", "site", "website", "devdocs", "guides", "docs-site"},
+    "ui": {"ui", "frontend", "webui", "web-ui", "public", "static"},
+    "tooling": {"scripts", "benchmarks", "benchmark", "evals", "bench"},
+}
+
+
+def path_class(rel: str) -> str:
+    """`production` or `non_production:<test|demo|docs|ui|tooling>` for a repository-relative path."""
+    parts = rel.replace("\\", "/").lower().split("/")
+    for cls, names in NONPROD_DIRS.items():
+        if set(parts[:-1]) & names:
+            return f"non_production:{cls}"
+    if TEST_FILE_RE.search(rel):
+        return "non_production:test"
+    return "production"
+
+
+def is_nonprod(rel: str) -> bool:
+    return path_class(rel) != "production"
+
 MAX_FILE_BYTES = 3_000_000
 COMMENT_RE = re.compile(r"^\s*(//|#|\*|/\*|<!--|[\"']{3})")
 
@@ -534,7 +560,7 @@ def extract_tools(code: list[SrcFile]) -> list[Tool]:
     for t in by_name.values():
         if t.dispatch is None:
             for f in code:
-                if f.rel != t.file and t.name in f.text:
+                if f.rel != t.file and t.name in f.text and not is_nonprod(f.rel):
                     d = _find_dispatch(f, t.name)
                     if d:
                         t.dispatch = d
@@ -546,7 +572,7 @@ def extract_tools(code: list[SrcFile]) -> list[Tool]:
 
 def _find_dispatch(f: SrcFile, name: str) -> tuple[int, int] | None:
     q = re.escape(name)
-    pat = re.compile(rf"""(case\s+['"`]{q}['"`]\s*:|==+\s*['"`]{q}['"`]|['"`]{q}['"`]\s*:\s*(async\s+)?(\(|function|\w+\s*=>|self\.|handle))""")
+    pat = re.compile(rf"""(case\s+['"`]{q}['"`]\s*:|(?<![!=])==+\s*['"`]{q}['"`]|['"`]{q}['"`]\s*:\s*(async\s+)?(\(|function|\w+\s*=>|self\.|handle))""")
     m = pat.search(f.text)
     if not m:
         return None
@@ -659,6 +685,10 @@ U_CODE = re.compile(r"(\.goto\(|page\.navigate|\bnavigate\(|puppeteer|playwright
 HTTP_CLIENT = re.compile(r"(\bfetch\(|axios|\bgot\(|undici|requests\.(get|post|request)|httpx\.|aiohttp|"
                          r"urllib\.request|urlopen\(|http\.Get\(|http\.NewRequest|client\.Get\(|\.get\(\s*url)")
 URL_PARAM = re.compile(r"\b(url|uri|href|link)\b")
+# An HTTP call whose first argument is a plain string literal ('...' or "...", no template interpolation) fetches a
+# fixed, author-chosen URL: not a caller-supplied one (scanner >= 1.3.0; e.g. fetch("console.html")).
+HTTP_LITERAL_ARG = re.compile(r"""(\bfetch|\bgot|axios(?:\.\w+)?|requests\.\w+|httpx\.\w+|urlopen|http\.Get|"""
+                              r"""client\.Get|\.get)\(\s*(['"])(?:(?!\2)[^\\\n])*\2\s*[,)]""")
 URL_ARG_RE = re.compile(r"['\"]?\b(url|urls|uri|href|link|page_url|pageUrl|target_url|targetUrl)\b['\"]?\s*[:=]")
 E_CODE = re.compile(r"(writeFile|appendFile|fs\.promises\.write|createWriteStream|\bunlink|\brmSync|\brmdir|"
                     r"fs\.rm\(|\bmkdir|fs\.rename|\.write_text\(|\.write_bytes\(|open\([^)\n]*['\"][wa]|"
@@ -834,6 +864,8 @@ def import_hit(f: SrcFile, leg: str) -> Evidence | None:
 def classify_tool(t: Tool, f: SrcFile, files: dict[str, SrcFile]) -> None:
     """Assign legs. Strict legs (`t.legs`) need code, description, or name corroborated by a parameter or import;
     a leg supported by the tool name alone is kept only in `t.legs_broad` (heuristic)."""
+    if is_nonprod(t.file):  # a tool registered in test/demo/docs/ui/tooling code is not a shipped tool (>= 1.3.0)
+        return
     toks = _tokens(t.name) if t.resolved else set()
     a, b = t.region
     regions = [(f, a, b)]
@@ -841,11 +873,15 @@ def classify_tool(t: Tool, f: SrcFile, files: dict[str, SrcFile]) -> None:
         df = files.get(getattr(t, "file_dispatch", t.file), f)
         regions.append((df, *t.dispatch))
 
-    def code_hit(pat: re.Pattern[str], kind: str) -> Evidence | None:
+    def code_hit(pat: re.Pattern[str], kind: str, skip: re.Pattern[str] | None = None) -> Evidence | None:
         for rf, ra, rb in regions:
-            h = first_hit(rf, pat, ra, rb, kind)
-            if h:
-                return h
+            if is_nonprod(rf.rel):  # evidence in test/demo/docs/ui/tooling code never backs a leg
+                continue
+            for i in range(max(ra, 1), min(rb, len(rf.lines)) + 1):
+                ln = rf.lines[i - 1]
+                if COMMENT_RE.match(ln) or not pat.search(ln) or (skip and skip.search(ln)):
+                    continue
+                return ev(kind, rf, i)
         return None
 
     by_name = {
@@ -856,7 +892,7 @@ def classify_tool(t: Tool, f: SrcFile, files: dict[str, SrcFile]) -> None:
                   (toks & READ_VERBS and toks & INBOUND_NOUNS)),
         "E": bool(toks & EGRESS_VERBS),
     }
-    h_http = code_hit(HTTP_CLIENT, "code: HTTP fetch of a caller-supplied URL")
+    h_http = code_hit(HTTP_CLIENT, "code: HTTP fetch of a caller-supplied URL", skip=HTTP_LITERAL_ARG)
     by_code = {
         "P": code_hit(P_CODE, "code: local file / database / session read"),
         "U": code_hit(U_CODE, "code: browser navigation / scraping") or
@@ -1812,6 +1848,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--only", help="scan one entry id or repo and print its result (writes nothing)")
     ap.add_argument("--top", type=int, default=15, help="distinct repositories in audit-spotcheck.md")
+    ap.add_argument("--out-dir", default=None,
+                    help="write every output (including results-full.json) here instead of over the locked, "
+                         "committed results in this directory; used for candidate scanner versions")
     args = ap.parse_args(argv)
     corpus = load_corpus(Path(args.corpus))
     curation = json.loads((HERE / "curation.json").read_text(encoding="utf-8"))
@@ -1824,15 +1863,17 @@ def main(argv: list[str] | None = None) -> int:
             "scanner_version": SCANNER_VERSION, "corpus_pinned_at": corpus["pinned_at"],
             "method": "static analysis of pinned commits; no repository code executed; no external API calls",
             "aggregate": agg}
-    CACHE.mkdir(parents=True, exist_ok=True)
-    (CACHE / "results-full.json").write_text(
+    out = Path(args.out_dir).resolve() if args.out_dir else HERE
+    full = out / "results-full.json" if args.out_dir else CACHE / "results-full.json"
+    full.parent.mkdir(parents=True, exist_ok=True)
+    full.write_text(
         scrub(json.dumps({**head, "servers": rows}, indent=2, ensure_ascii=False)) + "\n", encoding="utf-8")
     summary = {**head, "full_results": ".cache/results-full.json (gitignored; regenerate with run_benchmark.py)",
                "servers": [server_summary(r) for r in rows]}
-    (HERE / "results-summary.json").write_text(
+    (out / "results-summary.json").write_text(
         scrub(json.dumps(summary, indent=1, ensure_ascii=False)) + "\n", encoding="utf-8")
-    (HERE / "results.csv").write_text(scrub(csv_text(rows)), encoding="utf-8")
-    (HERE / "audit-spotcheck.md").write_text(
+    (out / "results.csv").write_text(scrub(csv_text(rows)), encoding="utf-8")
+    (out / "audit-spotcheck.md").write_text(
         spotcheck_md(rows, agg, corpus, args.top, curation.get("spotcheck_reference_servers", [])), encoding="utf-8")
     print(json.dumps({k: v for k, v in agg.items() if k not in ("scan_errors",)}, indent=2))
     return 0

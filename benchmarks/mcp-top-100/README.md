@@ -177,3 +177,17 @@ Nothing is extrapolated.
   modes the study measures: the lethal trifecta in a session, the remote auth boundary (`aud`, `exp`, per-tool
   scope), and unbounded shell, SQL and filesystem arguments. CI runs `regal lint`, `opa check --strict`,
   `opa fmt` and `opa test` on the Rego pack, and the test suite checks the Cedar pack against its schema and cases.
+
+## Spot-check evidence and precision (v2)
+
+- `evidence_packets.py` writes `spotcheck-packets/` (`packets.json`, `packets.md`, `REVIEW.md`). There is one row
+  per flagged finding. Each row lists every hit behind the flag: repo, commit, file:line, snippet, trigger, call
+  chain, and a path class (`production_handler`, `production_other_file`, `non_production:<test|demo|docs|ui|tooling>`).
+  Every triage note is a proposal marked `PROPOSED_PENDING_HUMAN_REVIEW`. The human columns (`human_label`,
+  `human_reviewer`, `human_note`) are never filled in by the script, and they survive regeneration.
+- `precision.py` computes TP / (TP + FP) per check from stamped rows only, in `audit-spotcheck.md` or
+  `packets.json`. With nothing stamped it prints "not measured".
+- Scanner false positives become permanent regressions in `tests/fixtures/scanner_false_positives.yaml`
+  (`tests/test_scanner_fp_regressions.py`).
+- Scanner 1.3.0 is a candidate (`v2-candidate/`). The committed results above stay the locked 1.2.0 run until a
+  human re-locks them. `run_benchmark.py --out-dir DIR` writes a run anywhere else, without touching them.
