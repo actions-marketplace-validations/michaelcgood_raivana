@@ -66,7 +66,11 @@ Patent = "https://patents.google.com/patent/US10606957B1/en"
 packages = ["src/raivana"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src/raivana", "tests", "docs", "examples", "scripts", "README.md", "LICENSE", "NOTICE", "PATENTS.md"]
+# Leading slashes anchor each pattern at the repository root: an unanchored "tests" or "docs" also matches those
+# directory names inside benchmarks/mcp-top-100/.cache (third-party clones), which must never ship.
+include = ["/src/raivana", "/tests", "/docs", "/examples", "/scripts", "/README.md", "/LICENSE", "/NOTICE",
+           "/PATENTS.md"]
+exclude = ["/benchmarks", "/outreach", "/contributions", "**/.cache", "**/__pycache__", "**/.DS_Store"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

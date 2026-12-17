@@ -604,8 +604,25 @@ def archive_show(policy_id: str, version: str | None) -> None:
 
 
 @main.command()
-def doctor() -> None:
-    """Check your installation and configuration (Python, extras, API key, verifiers)."""
+@click.option("--claude-code", "claude_code", is_flag=True,
+              help="Check that Claude Code hard-blocks a raivana hook deny (version, settings, canary self-test).")
+@click.option("--live", is_flag=True, help="With --claude-code: also run 3 short `claude -p` canary calls in a temp "
+                                           "project (uses your Claude Code login; nothing else is touched).")
+@click.option("--project-dir", default=None, type=click.Path(exists=True, file_okay=False),
+              help="With --claude-code: project whose .claude/ settings to inspect (default: cwd).")
+def doctor(claude_code: bool, live: bool, project_dir: str | None) -> None:
+    """Check your installation and configuration (Python, extras, API key, verifiers).
+
+    \b
+    raivana doctor
+    raivana doctor --claude-code          # PASS / WARN / FAIL with remediation steps
+    raivana doctor --claude-code --live
+    """
+    if live and not claude_code:
+        raise click.UsageError("--live needs --claude-code")
+    if claude_code:
+        _doctor_claude_code(live, project_dir)
+        return
     import os
     import platform
     import shutil
@@ -644,6 +661,23 @@ def doctor() -> None:
     opa = shutil.which("opa")
     row(None if not opa else True, "OPA (Rego verifier)", opa or "not on PATH (optional)")
     console.print("\nTry: [bold]raivana demo[/]   then   [bold]raivana serve[/]")
+
+
+def _doctor_claude_code(live: bool, project_dir: str | None) -> None:
+    from .doctor_claude import run_doctor
+
+    style = {"PASS": "bold green", "WARN": "bold yellow", "FAIL": "bold red"}
+    with console.status("Checking Claude Code hook enforcement...", spinner="line"):
+        checks = run_doctor(Path(project_dir) if project_dir else None, live=live)
+    console.print("[bold]raivana doctor --claude-code[/]")
+    for c in checks:
+        console.print(f"  [{style[c.status]}]{c.status}[/] {c.name:<34} {escape(c.detail)}", highlight=False)
+        if c.fix and c.status != "PASS":
+            console.print(f"       [dim]fix: {escape(c.fix)}[/]", highlight=False)
+    worst = "FAIL" if any(c.status == "FAIL" for c in checks) else (
+        "WARN" if any(c.status == "WARN" for c in checks) else "PASS")
+    console.print(f"\noverall: [{style[worst]}]{worst}[/]")
+    sys.exit(1 if worst == "FAIL" else 0)
 
 
 # --------------------------------------------------------------------------- servers & demos
@@ -876,33 +910,102 @@ def _print_audit_summary(result: Any) -> None:
         console.print(t)
 
 
+def _command_prefix() -> str:
+    """How the user can run raivana again: plain `raivana` when it is on PATH, else through uvx."""
+    import shutil
+
+    return "raivana" if shutil.which("raivana") else "uvx raivana"
+
+
+def _local_mcp(project_dirs: tuple[str, ...], no_home: bool) -> tuple[list[Any], Any, dict[str, Any]]:
+    """Read local MCP client configs (user-level + the given projects, or the current directory) and analyze them."""
+    from .mcp_risk import analyze
+    from .nhi.collectors import mcp
+
+    dirs = project_dirs or (str(Path.cwd()),)
+    res = mcp.collect(project_dirs=dirs, include_home=not no_home)
+    return res.entities, res, analyze(res.entities, _command_prefix())
+
+
+def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) -> None:
+    from .mcp_risk import CLIENT_LABEL
+
+    servers = analysis["servers"]
+    clients = sorted({CLIENT_LABEL.get(s.client, s.client) for s in servers})
+    files = sorted({s.config_path for s in servers})
+    console.print(f"[bold]raivana scan[/] [dim]local MCP configs, read-only, offline[/]\n"
+                  f"  {len(servers)} MCP server(s) in {len(files)} config file(s)"
+                  + (f" ({', '.join(clients)})" if clients else ""), highlight=False)
+    for w in res.warnings:
+        console.print(f"  [dim]{escape(w)}[/]")
+    n_secret = sum(e.has_plaintext_secret for e in entities)
+    if n_secret:
+        console.print(f"  [bold red]{n_secret}[/] config entr(ies) hold a plaintext secret: redacted here, never "
+                      "stored or printed.")
+    findings = analysis["findings"]
+    if not servers:
+        console.print("\n  Nothing to check. Point at a repository with [bold]--project-dir PATH[/], or add MCP "
+                      "servers to Claude Code, Cursor or VS Code.")
+        return
+    if not findings:
+        console.print("\n  [green]No lethal trifecta:[/] no set of servers loaded together covers private data + "
+                      "untrusted input + egress.")
+    for f in findings:
+        where = "user-level, every project" if f.session == "user" else f.session.split(":", 1)[-1]
+        kind = "single-server" if f.kind == "single_server" else "cross-server"
+        conf = "" if f.confidence == "manifest" else " [yellow](heuristic: no capability manifest for a server)[/]"
+        console.print(f"\n  [bold red]{f.id}[/]  {kind} lethal trifecta  [dim]{CLIENT_LABEL.get(f.client, f.client)} "
+                      f"({escape(where)})[/]{conf}", highlight=False)
+        console.print(f"    servers: [bold]{escape(' + '.join(f.servers))}[/]", highlight=False)
+        for leg, label in (("P", "private data"), ("U", "untrusted input"), ("E", "egress")):
+            console.print(f"    {leg} {label:<15} {escape('; '.join(f.legs[leg]))[:150]}", highlight=False)
+        console.print(f"    why: {escape(f.reason)}", highlight=False)
+        console.print(f"    fix: [bold cyan]{escape(f.fix_command)}[/]", highlight=False)
+    console.print("")
+
+
 @main.command()
-@click.option("--mcp", "c_mcp", is_flag=True, help="Local MCP client configs (Claude Desktop/Code, Cursor, VS Code).")
+@click.option("--mcp", "c_mcp", is_flag=True,
+              help="Local MCP client configs (Claude Desktop/Code, Cursor, VS Code, Copilot CLI, Windsurf).")
 @click.option("--aws", "c_aws", is_flag=True, help="AWS IAM users with access keys and automation/agent roles.")
 @click.option("--github", "c_github", is_flag=True, help="GitHub Apps, tokens, OAuth apps and deploy keys of an org.")
 @click.option("--okta", "c_okta", is_flag=True, help="Okta API tokens and OAuth service apps.")
 @click.option("--entra", "c_entra", is_flag=True, help="Entra ID app registrations and service principals.")
 @click.option("--all", "c_all", is_flag=True, help="Run every collector (those without credentials are skipped).")
 @click.option("--project-dir", "project_dirs", multiple=True, type=click.Path(exists=True, file_okay=False),
-              help="Repository to check for project-scoped MCP configs (repeatable).")
-@click.option("--no-home", is_flag=True, help="With --mcp: skip user-level configs, scan only --project-dir.")
+              help="Repository to check for project-scoped MCP configs (repeatable). With no collector flag: "
+                   "default is the current directory.")
+@click.option("--no-home", is_flag=True, help="Skip user-level MCP configs, scan only project configs.")
 @click.option("--github-org", default=None, help="GitHub organization (default: $RAIVANA_GITHUB_ORG).")
 @click.option("--aws-profile", default=None, help="AWS named profile (default: the standard credential chain).")
 @click.option("--owners", "owners_file", default=None, type=click.Path(exists=True, dir_okay=False),
               help="YAML map of identity name/id glob -> owner, for owners not recorded in the source system.")
 @click.option("--org", "organization", default=None, help="Organization name recorded in the inventory.")
 @click.option("--host-label", default=None, help="Label for this machine in the inventory (hostname is never recorded).")
-@click.option("-o", "--out", default="nhi_inventory.json", show_default=True, type=click.Path(dir_okay=False))
+@click.option("-o", "--out", default=None, type=click.Path(dir_okay=False),
+              help="Inventory file. Default with a collector flag: nhi_inventory.json. With no collector flag "
+                   "nothing is written unless this is given.")
+@click.option("--json", "as_json", is_flag=True, help="With no collector flag: print the trifecta analysis as JSON.")
+@click.option("--export-evidence", "evidence_dir", default=None, type=click.Path(file_okay=False),
+              help="Write a local evidence bundle (fail-closed hook, Cedar/Rego, redacted OWASP-mapped summary).")
+@click.option("--no-branding", is_flag=True, help="With --export-evidence: neutral open-source attribution only.")
+@click.option("--fail-on-trifecta", is_flag=True, help="Exit 1 when a lethal trifecta is found (for CI).")
 def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, c_all: bool,
          project_dirs: tuple[str, ...], no_home: bool, github_org: str | None, aws_profile: str | None,
-         owners_file: str | None, organization: str | None, host_label: str | None, out: str) -> None:
-    """Discover non-human identities, read-only, and write a sanitized inventory you can share.
+         owners_file: str | None, organization: str | None, host_label: str | None, out: str | None,
+         as_json: bool, evidence_dir: str | None, no_branding: bool, fail_on_trifecta: bool) -> None:
+    """Find MCP servers that combine into a lethal trifecta; or discover non-human identities (read-only).
 
-    Collectors only call List/Get APIs and read local config files. Secret values are detected and
-    redacted before anything is written or printed; the output is re-scanned and refused if anything
-    still looks like a credential.
+    With no collector flag: read the local MCP client configs (Claude Code, Cursor, VS Code, Claude Desktop,
+    Copilot CLI, Windsurf; user-level and the current directory) and report which servers, loaded together, give
+    an agent private data + untrusted input + egress, with one command per finding to block it. Offline; no API
+    key; secrets are redacted and never printed or stored.
+
+    With collector flags: write a sanitized NHI inventory for `raivana audit` (the original behavior).
 
     \b
+    raivana scan                                   # local MCP trifecta check, zero setup
+    raivana scan --export-evidence raivana-evidence
     raivana scan --mcp --project-dir ~/src/payments-api
     raivana scan --aws --github --github-org acme --okta --entra
     raivana scan --all --owners owners.yaml --org "Acme Corp" --out nhi_inventory.json
@@ -913,8 +1016,24 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
 
     flags = {"mcp": c_mcp, "aws": c_aws, "github": c_github, "okta": c_okta, "entra": c_entra}
     selected = list(COLLECTOR_FLAGS) if c_all else [k for k in COLLECTOR_FLAGS if flags[k]]
-    if not selected:
-        raise click.UsageError("choose at least one collector: --mcp, --aws, --github, --okta, --entra or --all")
+    if not selected:  # zero-flag mode: local MCP trifecta check
+        entities, res, analysis = _local_mcp(project_dirs, no_home)
+        if as_json:
+            click.echo(json.dumps({"servers": [s.__dict__ for s in analysis["servers"]],
+                                   "findings": [f.to_dict() for f in analysis["findings"]],
+                                   "warnings": res.warnings}, indent=2))
+        else:
+            _print_trifectas(entities, res, analysis)
+        if out:
+            inv, _ = run_scan(["mcp"], {"project_dirs": project_dirs or (str(Path.cwd()),), "no_home": no_home},
+                         organization=organization, owners_file=owners_file, host_label=host_label)
+            try:
+                console.print(f"[green]wrote[/] {write_json(inv, out, 'inventory')}")
+            except SecretLeakError as e:
+                raise click.ClickException(str(e)) from e
+        if evidence_dir:
+            _write_evidence(evidence_dir, entities, analysis, not no_branding, quiet=as_json)
+        sys.exit(1 if fail_on_trifecta and analysis["findings"] else 0)
     with console.status("Scanning (read-only)...", spinner="line") as status:
         inv, results = run_scan(selected, {"project_dirs": project_dirs, "no_home": no_home, "github_org": github_org,
                                            "aws_profile": aws_profile},
@@ -930,12 +1049,116 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
         console.print(f"  [bold red]{secrets}[/] plaintext secret(s) found and redacted in "
                       f"{sum(e.has_plaintext_secret for e in inv.entities)} config entr(ies); values were not stored.")
     try:
-        path = write_json(inv, out, "inventory")
+        path = write_json(inv, out or "nhi_inventory.json", "inventory")
     except SecretLeakError as e:
         raise click.ClickException(str(e)) from e
     console.print(f"[green]wrote[/] {path}  ({len(inv.entities)} identities). Contains no secret values; safe to "
                   "share for the audit.")
-    sys.exit(1 if results and all(r.error for r in results) else 0)
+    findings: list[Any] = []
+    if "mcp" in selected and (evidence_dir or fail_on_trifecta):
+        from .mcp_risk import analyze
+
+        mcp_entities = [e for e in inv.entities if e.source == "mcp"]
+        analysis = analyze(mcp_entities, _command_prefix())
+        findings = analysis["findings"]
+        if evidence_dir:
+            _write_evidence(evidence_dir, mcp_entities, analysis, not no_branding)
+    elif evidence_dir:
+        raise click.UsageError("--export-evidence covers MCP configs: add --mcp (or run raivana scan with no flags)")
+    sys.exit(1 if (results and all(r.error for r in results)) or (fail_on_trifecta and findings) else 0)
+
+
+def _write_evidence(outdir: str, entities: list[Any], analysis: dict[str, Any], branding: bool,
+                    quiet: bool = False) -> None:
+    from .evidence import export_evidence
+    from .nhi.redact import SecretLeakError
+
+    try:
+        res = export_evidence(outdir, entities, analysis, branding=branding)
+    except SecretLeakError as e:
+        raise click.ClickException(str(e)) from e
+    if not quiet:
+        console.print(f"[green]wrote[/] evidence bundle {res['dir']}/  ({len(res['files'])} files: "
+                      "summary.md/.json, hooks/, policy/, MANIFEST.json)")
+
+
+# =========================================================================== hooks
+@main.group("hook")
+def hook_group() -> None:
+    """Export a fail-closed Claude Code PreToolUse hook for findings from `raivana scan`."""
+
+
+@hook_group.command("export")
+@click.option("--finding", "finding_ids", multiple=True, help="Finding id from `raivana scan` (repeatable).")
+@click.option("--all", "all_findings", is_flag=True, help="Every Claude Code finding.")
+@click.option("-o", "--out", "outdir", default="raivana-hooks", show_default=True, type=click.Path(file_okay=False),
+              help="Folder for the hook script, settings snippet and README (when not --install).")
+@click.option("--install", is_flag=True, help="Install the hook and merge it into Claude Code settings (backed up).")
+@click.option("--scope", type=click.Choice(["project", "user"]), default="project", show_default=True,
+              help="--install target: project = <project>/.claude/settings.local.json, user = ~/.claude/settings.json.")
+@click.option("--project-dir", "project_dirs", multiple=True, type=click.Path(exists=True, file_okay=False),
+              help="Project scanned for configs, and the --install target with --scope project (default: cwd).")
+@click.option("--no-home", is_flag=True, help="Skip user-level MCP configs when resolving findings.")
+@click.option("--decision-format", type=click.Choice(["exit2", "json"]), default="exit2", show_default=True,
+              help="How the hook denies: exit code 2 + stderr, or a JSON permissionDecision deny.")
+@click.option("--include-builtins", is_flag=True,
+              help="Also feed Read/Grep/Glob (private data) and WebFetch/WebSearch (untrusted input) into the taint.")
+def hook_export(finding_ids: tuple[str, ...], all_findings: bool, outdir: str, install: bool, scope: str,
+                project_dirs: tuple[str, ...], no_home: bool, decision_format: str, include_builtins: bool) -> None:
+    """Write (or --install) a deterministic local PreToolUse hook: no proxy, no Docker, no cloud account.
+
+    \b
+    raivana hook export --finding RVN-1A2B3C4D --install --scope user
+    raivana hook export --all -o raivana-hooks          # review first, then merge settings.snippet.json yourself
+    """
+    from .hooks import CAVEATS, export
+    from .hooks import install as do_install
+
+    _, _, analysis = _local_mcp(project_dirs, no_home)
+    hookable = [f for f in analysis["findings"] if f.client == "claude_code"]
+    if all_findings:
+        chosen = hookable
+    else:
+        if not finding_ids:
+            raise click.UsageError("give --finding ID (from `raivana scan`) or --all")
+        known = {f.id: f for f in analysis["findings"]}
+        missing = [i for i in finding_ids if i.upper() not in known]
+        if missing:
+            raise click.ClickException(f"no current finding {', '.join(missing)}: run `raivana scan` again with the "
+                                       "same --project-dir / --no-home (ids follow your configs)")
+        chosen = [known[i.upper()] for i in finding_ids]
+        other = [f.id for f in chosen if f.client != "claude_code"]
+        if other:
+            raise click.ClickException(f"{', '.join(other)} are not Claude Code sessions: use "
+                                       "`raivana scan --export-evidence DIR` for Cedar/Rego/AuthZEN instead")
+    if not chosen:
+        console.print("No Claude Code trifecta findings: nothing to export.")
+        return
+    if install:
+        target = project_dirs[0] if project_dirs else None
+        r = do_install(chosen, analysis["servers"], scope, target, decision_format, include_builtins)
+        console.print(f"[green]installed[/] {r['script']}\n[green]updated[/] {r['settings']}"
+                      + (f"  (backup {r['backup'].name})" if r["backup"] else "")
+                      + (f", replaced {r['replaced']} earlier raivana entr(ies)" if r["replaced"] else ""))
+        console.print("Restart Claude Code (or open /hooks) to load it. Verify: [bold]raivana doctor --claude-code"
+                      "[/]   Undo: [bold]raivana hook uninstall" + (" --scope user" if scope == "user" else "")
+                      + "[/]")
+    else:
+        files = export(chosen, analysis["servers"], outdir, decision_format, include_builtins)
+        console.print(f"[green]wrote[/] {files['script']}, {files['snippet']}, {files['readme']}")
+    console.print(f"[dim]{escape(CAVEATS)}[/]")
+
+
+@hook_group.command("uninstall")
+@click.option("--scope", type=click.Choice(["project", "user"]), default="project", show_default=True)
+@click.option("--project-dir", default=None, type=click.Path(exists=True, file_okay=False))
+def hook_uninstall(scope: str, project_dir: str | None) -> None:
+    """Remove raivana's PreToolUse entry (other hooks are kept; the settings file is backed up first)."""
+    from .hooks import uninstall
+
+    r = uninstall(scope, project_dir)
+    console.print(f"removed {r['removed']} raivana entr(ies) from {r['settings']}"
+                  + (f" (backup {r['backup'].name})" if r["backup"] else ""))
 
 
 @main.command()

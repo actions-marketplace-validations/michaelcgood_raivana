@@ -1,0 +1,35 @@
+schema: raivana.capability-manifest/v1
+id: github
+title: GitHub MCP server
+source: https://github.com/github/github-mcp-server
+reviewed_against: "github/github-mcp-server (tool names as of the 2026 toolsets; older single-purpose names kept as aliases)"
+match: ['github-mcp-server', 'server-github', 'api\.githubcopilot\.com/mcp']
+names: [github]
+read_only_switches: ['--read-only', 'GITHUB_READ_ONLY']
+notes:
+  - "Public issues, pull requests, comments and file contents can be written by anyone, so they are untrusted input. Reads of private repositories are private data. One token with both is a single-server trifecta: this is the published GitHub MCP toxic-flow pattern."
+  - --read-only (or GITHUB_READ_ONLY=1) removes every write tool, so leg E is gone.
+tools:
+  get_file_contents: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  search_code: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  search_repositories: {action: list, resource_type: repository, ingests_untrusted: true}
+  list_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  get_issue: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  issue_read: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  get_issue_comments: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  search_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_pull_requests: {action: read, resource_type: pull_request, reads_private: true, ingests_untrusted: true}
+  pull_request_read: {action: read, resource_type: pull_request, reads_private: true, ingests_untrusted: true}
+  get_me: {action: read, resource_type: user, reads_private: true}
+  create_issue: {action: create, resource_type: issue}
+  issue_write: {action: write, resource_type: issue}
+  add_issue_comment: {action: create, resource_type: comment}
+  create_pull_request: {action: create, resource_type: pull_request}
+  create_or_update_file: {action: write, resource_type: repository_content}
+  push_files: {action: write, resource_type: repository_content}
+  create_branch: {action: create, resource_type: branch}
+  delete_file: {action: delete, resource_type: repository_content}
+  merge_pull_request: {action: write, resource_type: pull_request}
+  fork_repository: {action: create, resource_type: repository}
+  create_repository: {action: create, resource_type: repository}
+unknown_tool: {action: write, resource_type: repository_content, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

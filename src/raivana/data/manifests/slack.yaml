@@ -1,0 +1,26 @@
+schema: raivana.capability-manifest/v1
+id: slack
+title: Slack MCP servers (reference server and slack-mcp-server)
+source: https://github.com/modelcontextprotocol/servers-archived/tree/main/src/slack
+reviewed_against: "@modelcontextprotocol/server-slack (archived) and korotovsky/slack-mcp-server@b88c0de3f706"
+match: ['server-slack', 'slack-mcp-server']
+names: [slack]
+read_only_switches: []
+notes:
+  - "Channel and thread history is private data, and other people (guests and shared-channel members included) write it, so it is untrusted input too."
+  - "slack-mcp-server ships conversations_add_message off unless SLACK_MCP_ADD_MESSAGE_TOOL is set. It is listed here as egress either way."
+tools:
+  slack_list_channels: {action: list, resource_type: channel, reads_private: true}
+  slack_get_channel_history: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  slack_get_thread_replies: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  slack_get_users: {action: list, resource_type: user, reads_private: true}
+  slack_get_user_profile: {action: read, resource_type: user, reads_private: true}
+  slack_post_message: {action: share, resource_type: message}
+  slack_reply_to_thread: {action: share, resource_type: message}
+  slack_add_reaction: {action: write, resource_type: message}
+  channels_list: {action: list, resource_type: channel, reads_private: true}
+  conversations_history: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  conversations_replies: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  conversations_search_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  conversations_add_message: {action: share, resource_type: message}
+unknown_tool: {action: share, resource_type: message, reads_private: true, ingests_untrusted: true}

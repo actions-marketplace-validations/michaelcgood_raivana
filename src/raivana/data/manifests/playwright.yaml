@@ -1,0 +1,34 @@
+schema: raivana.capability-manifest/v1
+id: playwright
+title: Playwright MCP
+source: https://github.com/microsoft/playwright-mcp
+reviewed_against: "@playwright/mcp (browser_* tool set)"
+match: ['@playwright/mcp', 'playwright-mcp']
+names: [playwright]
+read_only_switches: []
+notes:
+  - "Every page is untrusted input. Navigation to a caller-chosen URL is also an egress channel."
+  - "Snapshots, screenshots and network logs of pages where the browser profile is signed in are private data. With an isolated, signed-out profile, drop reads_private from them."
+tools:
+  browser_navigate: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
+  browser_navigate_back: {action: fetch, resource_type: web_page, ingests_untrusted: true}
+  browser_snapshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  browser_take_screenshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  browser_console_messages: {action: read, resource_type: web_page, ingests_untrusted: true}
+  browser_network_requests: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  browser_click: {action: execute, resource_type: web_page}
+  browser_type: {action: write, resource_type: web_page}
+  browser_fill_form: {action: write, resource_type: web_page}
+  browser_select_option: {action: write, resource_type: web_page}
+  browser_press_key: {action: execute, resource_type: web_page}
+  browser_drag: {action: execute, resource_type: web_page}
+  browser_hover: {action: read, resource_type: web_page}
+  browser_evaluate: {action: execute, resource_type: web_page, reads_private: true}
+  browser_file_upload: {action: upload, resource_type: file, reads_private: true}
+  browser_handle_dialog: {action: execute, resource_type: web_page}
+  browser_tabs: {action: read, resource_type: web_page}
+  browser_wait_for: {action: read, resource_type: web_page}
+  browser_resize: {action: read, resource_type: web_page}
+  browser_close: {action: read, resource_type: web_page}
+  browser_install: {action: read, resource_type: software}
+unknown_tool: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read, ingest and act"}

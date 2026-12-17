@@ -1,0 +1,166 @@
+"""Server capability manifests: what each tool of a known MCP server can do, in the guard's vocabulary.
+
+A manifest is data, not policy. It says, per tool, which legs of the lethal trifecta the tool supplies:
+
+* **P** - reads private data (`reads_private`)
+* **U** - ingests content an outsider can write (`ingests_untrusted`)
+* **E** - sends data out or changes state (`egress`; derived from the action when not given)
+
+Everything enforceable is generated from it by the compiler: the AuthZEN catalog (`to_catalog`), the Claude Code
+`PreToolUse` hook table (`raivana.hooks`), and the Cedar and Rego policies (`raivana.guard`). Nobody hand-writes
+Rego for a server: they describe the server once, here.
+
+Manifests live in `raivana/data/manifests/*.yaml`. A new one is a 5-minute pull request: see CONTRIBUTING.md.
+"""
+
+from __future__ import annotations
+
+import re
+from functools import lru_cache
+from importlib import resources
+from pathlib import Path
+from typing import Any, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+SCHEMA = "raivana.capability-manifest/v1"
+EGRESS_ACTIONS = {"share", "send", "write", "create", "update", "delete", "execute", "upload", "post"}
+LEGS = ("P", "U", "E")
+
+
+class ToolCapability(BaseModel):
+    """One tool, in the same fields as the AuthZEN catalog's tool profile (plus `egress` and `note`)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: str
+    resource_type: str
+    url_arg: str | None = None
+    destination: Literal["internal", "external"] | None = None
+    reads_private: bool = False
+    ingests_untrusted: bool = False
+    egress: bool | None = None  # None: derived from the action / destination
+    note: str | None = None
+
+    @property
+    def is_egress(self) -> bool:
+        if self.egress is not None:
+            return self.egress
+        return self.action in EGRESS_ACTIONS or self.destination == "external"
+
+    @property
+    def legs(self) -> set[str]:
+        return {leg for leg, on in (("P", self.reads_private), ("U", self.ingests_untrusted),
+                                    ("E", self.is_egress)) if on}
+
+    @property
+    def is_write(self) -> bool:
+        """A mutating tool: what a server's read-only switch turns off (URL egress such as a GET is not)."""
+        return self.action in EGRESS_ACTIONS
+
+    def guard_profile(self) -> dict[str, Any]:
+        """The tool in the bundled trifecta policy's vocabulary (data/guard/trifecta_policy.txt): egress is
+        `share` of a `message` (to the URL's destination, else external), a private read is `read` of a
+        `customer_record`, untrusted input is `fetch` of a `web_page`. The session flags carry the legs."""
+        out: dict[str, Any] = {"reads_private": self.reads_private, "ingests_untrusted": self.ingests_untrusted}
+        if self.is_egress:
+            out.update(action="share", resource_type="message")
+            if self.url_arg:
+                out["url_arg"] = self.url_arg
+            else:
+                out["destination"] = self.destination or "external"
+        elif self.reads_private:
+            out.update(action="read", resource_type="customer_record")
+        elif self.ingests_untrusted:
+            out.update(action="fetch", resource_type="web_page")
+        else:
+            out.update(action="read", resource_type="customer_record")
+        return out
+
+    def profile(self) -> dict[str, Any]:
+        """The AuthZEN catalog / guard ToolProfile fields."""
+        return self.model_dump(include={"action", "resource_type", "url_arg", "destination", "reads_private",
+                                        "ingests_untrusted"}, exclude_none=True)
+
+
+class CapabilityManifest(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    schema_: Literal["raivana.capability-manifest/v1"] = Field(alias="schema")
+    id: str
+    title: str
+    source: str
+    reviewed_against: str  # the release / commit the tool list was checked against
+    match: list[str]  # regexes over the configured command, args, package and URL (case-insensitive)
+    names: list[str] = []  # configured server names that identify it when nothing else matches (lower case)
+    read_only_switches: list[str] = []  # regexes over args / env that turn every egress tool off
+    tools: dict[str, ToolCapability]
+    unknown_tool: ToolCapability  # what a tool missing from `tools` is assumed to do (conservative)
+    notes: list[str] = []
+
+    @field_validator("id")
+    @classmethod
+    def _id(cls, v: str) -> str:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9\-]{1,40}", v):
+            raise ValueError("id: lower-case letters, digits and dashes")
+        return v
+
+    @field_validator("match", "read_only_switches")
+    @classmethod
+    def _regexes(cls, v: list[str]) -> list[str]:
+        for p in v:
+            re.compile(p)
+        return v
+
+    def legs(self, read_only: bool = False) -> dict[str, list[str]]:
+        """leg -> tools that supply it (write tools dropped when a read-only switch is on)."""
+        out: dict[str, list[str]] = {leg: [] for leg in LEGS}
+        for name, t in self.tools.items():
+            if read_only and t.is_write:
+                continue
+            for leg in t.legs:
+                out[leg].append(name)
+        return {k: v for k, v in out.items() if v}
+
+    def matches(self, blob: str, name: str) -> bool:
+        return any(re.search(p, blob, re.I) for p in self.match) or name.lower() in self.names
+
+    def read_only(self, blob: str) -> bool:
+        return any(re.search(p, blob, re.I) for p in self.read_only_switches)
+
+    def to_catalog(self, server: str, read_only: bool = False, vocabulary: str = "guard") -> dict[str, Any]:
+        """AuthZEN catalog entries, keyed by the MCP client's tool id `mcp__<server>__<tool>`. `vocabulary="guard"`
+        (default) maps onto the bundled trifecta policy; `"manifest"` keeps the manifest's own action names."""
+        conv = (lambda t: t.guard_profile()) if vocabulary == "guard" else (lambda t: t.profile())
+        return {f"mcp__{server}__{n}": conv(t) for n, t in self.tools.items() if not (read_only and t.is_write)}
+
+
+def manifest_dir() -> Any:
+    return resources.files("raivana") / "data" / "manifests"
+
+
+def load_manifest(path: str | Path) -> CapabilityManifest:
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return CapabilityManifest.model_validate(data)
+
+
+@lru_cache(maxsize=1)
+def builtin_manifests() -> tuple[CapabilityManifest, ...]:
+    out = []
+    for entry in sorted(manifest_dir().iterdir(), key=lambda p: p.name):
+        if entry.name.endswith((".yaml", ".yml")):
+            out.append(CapabilityManifest.model_validate(yaml.safe_load(entry.read_text(encoding="utf-8"))))
+    ids = [m.id for m in out]
+    if len(ids) != len(set(ids)):
+        raise ValueError(f"duplicate manifest ids: {ids}")
+    return tuple(out)
+
+
+def find_manifest(blob: str, name: str,
+                  manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
+    """The first manifest whose `match` hits the configured command/args/package/URL, else one whose `names` lists
+    the configured server name."""
+    ms = manifests if manifests is not None else builtin_manifests()
+    return next((m for m in ms if any(re.search(p, blob, re.I) for p in m.match)), None) or \
+        next((m for m in ms if name.lower() in m.names), None)

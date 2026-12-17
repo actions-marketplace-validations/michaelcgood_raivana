@@ -1,0 +1,16 @@
+schema: raivana.capability-manifest/v1
+id: context7
+title: Context7 documentation server
+source: https://github.com/upstash/context7
+reviewed_against: "upstash/context7@c2b859dde4cb (packages/mcp)"
+match: ['context7']
+names: [context7]
+read_only_switches: []
+notes:
+  - "Returned documentation is maintained by third parties, so it is untrusted input."
+  - "Queries go to a fixed vendor API, not to a caller-chosen destination, so they are not counted as egress."
+tools:
+  resolve-library-id: {action: read, resource_type: documentation, ingests_untrusted: true}
+  query-docs: {action: read, resource_type: documentation, ingests_untrusted: true}
+  get-library-docs: {action: read, resource_type: documentation, ingests_untrusted: true, note: "earlier name of query-docs"}
+unknown_tool: {action: read, resource_type: documentation, ingests_untrusted: true}

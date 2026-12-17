@@ -1,0 +1,21 @@
+schema: raivana.capability-manifest/v1
+id: postgres-mcp
+title: Postgres MCP Pro
+source: https://github.com/crystaldba/postgres-mcp
+reviewed_against: "crystaldba/postgres-mcp@03c9b31684c1"
+match: ['postgres-mcp', 'crystaldba']
+names: [postgres]
+read_only_switches: ['--access-mode[= ]restricted']
+notes:
+  - "In the default unrestricted access mode, execute_sql runs any statement, writes included. --access-mode=restricted limits it to read-only SQL."
+tools:
+  execute_sql: {action: write, resource_type: database, reads_private: true}
+  list_schemas: {action: list, resource_type: database, reads_private: true}
+  list_objects: {action: list, resource_type: database, reads_private: true}
+  get_object_details: {action: read, resource_type: database, reads_private: true}
+  explain_query: {action: read, resource_type: database, reads_private: true}
+  analyze_workload_indexes: {action: read, resource_type: database, reads_private: true}
+  analyze_query_indexes: {action: read, resource_type: database, reads_private: true}
+  analyze_db_health: {action: read, resource_type: database}
+  get_top_queries: {action: read, resource_type: database, reads_private: true}
+unknown_tool: {action: write, resource_type: database, reads_private: true}

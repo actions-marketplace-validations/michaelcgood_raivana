@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+- **`raivana scan` with no flags** reads the local MCP client configs (Claude Code user-level and per-project,
+  Claude Desktop, Cursor, VS Code, Copilot CLI, Windsurf, and the current directory's `.mcp.json`). It reports which
+  enabled servers, loaded into one session, give an agent private data + untrusted input + egress (the lethal
+  trifecta), with a plain-English reason and one fix command per finding. Read-only and offline. Secrets are
+  redacted and never printed. Missing or malformed configs are warnings. Previously, `scan` without a collector
+  flag was a usage error. With collector flags it behaves as before, except that `--out` now defaults to
+  `nhi_inventory.json` only when a collector flag is given. New flags: `--json`, `--export-evidence DIR`,
+  `--no-branding`, `--fail-on-trifecta`.
+- **Capability manifests** (`raivana/data/manifests/`, schema `raivana.capability-manifest/v1`) for filesystem,
+  fetch, GitHub, Playwright, Context7, PostgreSQL (reference and Postgres MCP Pro) and Slack. The AuthZEN catalog,
+  the hook table, and the Cedar and Rego used to enforce them are generated from the manifests, never hand-written.
+- **`raivana hook export`** writes a fail-closed Claude Code `PreToolUse` hook. It is a standalone Python script
+  that denies an egress call once the session holds private data and untrusted input (exit 2, or
+  `permissionDecision: "deny"` with `--decision-format json`). Any internal error also exits 2. The settings entry
+  sets `"onFailure": "block"`. The hook keeps a hash-chained decision log without tool arguments. `--install`
+  merges into `.claude/settings.local.json` (or `--scope user`) after a backup. `raivana hook uninstall` reverses it.
+- **`raivana doctor --claude-code`** prints PASS / WARN / FAIL for: the Claude Code version (`onFailure` needs
+  2.1.295+); `disableAllHooks`; installed raivana hooks and their `onFailure`; and an offline canary run of the
+  generated hook. `--live` adds three isolated `claude -p` canary runs.
+- **`--export-evidence`** writes a local bundle: the hook, Cedar and Rego, an AuthZEN tool catalog, a redacted
+  summary (Markdown + JSON) mapped to OWASP ASI02:2026, ASI03:2026, NHI1:2025 and NHI2:2025 with checked / not
+  checked lists, and a SHA-256 manifest. The bundle is re-scanned for secrets and refused if any remain.
+- **Release workflow** (`release.yml`): PyPI Trusted Publishing with attestations, on version tags or manual
+  dispatch only. Setup: `docs/releasing.md`.
+- **Fix: sdist contents.** Unanchored include patterns (`tests`, `docs`) also matched directories inside the
+  benchmark's cached third-party clones. Patterns are now anchored at the root, and `benchmarks/`, `outreach/` and
+  `contributions/` are excluded.
+- **MCP top-100 benchmark:** evidence packets, the measured-precision script, the false-positive regression
+  fixture and the scanner 1.3.0 candidate. See `benchmarks/mcp-top-100/README.md`.
+
 - **AuthZEN 1.0 decision point.** `raivana serve-authzen` serves the OpenID AuthZEN Authorization API 1.0
   (`/.well-known/authzen-configuration`, `/access/v1/evaluation`, `/access/v1/evaluations`) for MCP tool calls and
   resource reads in the COAZ-MCP shape. Flags: `--policy`, `--engine builtin|rego|cedar`, `--host`, `--port`,

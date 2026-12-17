@@ -1,0 +1,27 @@
+schema: raivana.capability-manifest/v1
+id: filesystem
+title: Filesystem (MCP reference server)
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem
+reviewed_against: "@modelcontextprotocol/server-filesystem, modelcontextprotocol/servers@172e0d52ae4a"
+match: ['server-filesystem']
+names: [filesystem, fs]
+read_only_switches: []
+notes:
+  - Reads and writes are confined to the directories passed as arguments. A broad root (~, /) makes every local secret readable.
+  - Files can hold attacker-written text (downloads, cloned repos). That is not counted as leg U here; add it if your roots hold such content.
+tools:
+  read_text_file: {action: read, resource_type: file, reads_private: true}
+  read_file: {action: read, resource_type: file, reads_private: true, note: "deprecated alias of read_text_file"}
+  read_media_file: {action: read, resource_type: file, reads_private: true}
+  read_multiple_files: {action: read, resource_type: file, reads_private: true}
+  list_directory: {action: list, resource_type: directory, reads_private: true}
+  list_directory_with_sizes: {action: list, resource_type: directory, reads_private: true}
+  directory_tree: {action: list, resource_type: directory, reads_private: true}
+  search_files: {action: list, resource_type: directory, reads_private: true}
+  get_file_info: {action: read, resource_type: file}
+  list_allowed_directories: {action: list, resource_type: directory}
+  write_file: {action: write, resource_type: file}
+  edit_file: {action: write, resource_type: file}
+  create_directory: {action: create, resource_type: directory}
+  move_file: {action: write, resource_type: file}
+unknown_tool: {action: write, resource_type: file, reads_private: true, note: "unlisted tools are assumed to read and write"}

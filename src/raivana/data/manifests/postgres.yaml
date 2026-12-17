@@ -1,0 +1,14 @@
+schema: raivana.capability-manifest/v1
+id: postgres
+title: PostgreSQL (MCP reference server, read-only)
+source: https://github.com/modelcontextprotocol/servers-archived/tree/main/src/postgres
+reviewed_against: "@modelcontextprotocol/server-postgres (archived reference server)"
+match: ['server-postgres']
+names: []
+read_only_switches: []
+notes:
+  - "query runs inside a READ ONLY transaction: private data, no egress."
+  - "Rows can hold text that outsiders wrote (support tickets, form input). Add ingests_untrusted if yours do."
+tools:
+  query: {action: read, resource_type: database, reads_private: true}
+unknown_tool: {action: read, resource_type: database, reads_private: true}

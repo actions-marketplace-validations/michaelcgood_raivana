@@ -1,0 +1,13 @@
+schema: raivana.capability-manifest/v1
+id: fetch
+title: Fetch (MCP reference server)
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/fetch
+reviewed_against: "mcp-server-fetch, modelcontextprotocol/servers@172e0d52ae4a"
+match: ['mcp-server-fetch']
+names: [fetch]
+read_only_switches: []
+notes:
+  - "fetch takes a caller-chosen URL, so it is both an untrusted-input source and an egress channel: a GET to an attacker's URL can carry data in its path or query string."
+tools:
+  fetch: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
+unknown_tool: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
