@@ -1,0 +1,142 @@
+name: Raivana MCP Scan
+description: >-
+  Find MCP server combinations that give an AI agent private data, untrusted input and egress (the lethal trifecta),
+  and report them in GitHub code scanning.
+author: michaelcgood
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Repository folder or MCP config file to scan. Folders are searched for .mcp.json, .cursor/mcp.json and .vscode/mcp.json.
+    required: false
+    default: "."
+  fail-on:
+    description: Fail the step when a finding has this severity or higher (none, low, medium, high or critical). Use none to report only.
+    required: false
+    default: high
+  sarif-file:
+    description: Where to write the SARIF 2.1.0 report.
+    required: false
+    default: raivana.sarif
+  upload-sarif:
+    description: >-
+      Upload the report to GitHub code scanning. Needs `permissions: security-events: write` on the job. When the
+      upload is not permitted (for example on pull requests from forks), the action warns and carries on.
+    required: false
+    default: "true"
+  version:
+    description: >-
+      Raivana version to run from PyPI, such as 0.3.0, or latest. Empty (the default) means the version this action
+      was released with. `local` runs the action's own source, for testing the action itself.
+    required: false
+    default: ""
+
+outputs:
+  findings-count:
+    description: Number of findings in the report.
+    value: ${{ steps.summary.outputs.findings-count }}
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ steps.summary.outputs.sarif-file }}
+  trifecta-found:
+    description: "`true` when at least one lethal trifecta was found, otherwise `false`."
+    value: ${{ steps.summary.outputs.trifecta-found }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: false
+
+    - name: Run raivana scan
+      id: scan
+      shell: bash
+      env:
+        RAIVANA_PATH: ${{ inputs.path }}
+        RAIVANA_FAIL_ON: ${{ inputs.fail-on }}
+        RAIVANA_SARIF: ${{ inputs.sarif-file }}
+        RAIVANA_VERSION: ${{ inputs.version }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -uo pipefail
+        case "$RAIVANA_VERSION" in
+          local)  spec=(--from "$ACTION_PATH" raivana) ;;
+          latest) spec=(raivana@latest) ;;
+          "")
+            v=$(sed -n 's/^version = "\([^"]*\)"/\1/p' "$ACTION_PATH/pyproject.toml" | head -n 1)
+            if [ -z "$v" ]; then echo "::error title=Raivana::could not read the action's version; set the version input"; exit 2; fi
+            spec=("raivana@$v") ;;
+          *)
+            if ! [[ "$RAIVANA_VERSION" =~ ^[0-9A-Za-z.+!-]+$ ]]; then echo "::error title=Raivana::invalid version input"; exit 2; fi
+            spec=("raivana@$RAIVANA_VERSION") ;;
+        esac
+        rm -f "$RAIVANA_SARIF"
+        code=0
+        uvx "${spec[@]}" scan "$RAIVANA_PATH" --sarif "$RAIVANA_SARIF" --fail-on "$RAIVANA_FAIL_ON" || code=$?
+        if [ ! -s "$RAIVANA_SARIF" ]; then
+          echo "::error title=Raivana::raivana scan exited with $code and wrote no report"
+          exit $(( code > 0 ? code : 1 ))
+        fi
+        if [ "$code" -gt 1 ]; then exit "$code"; fi
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+
+    - name: Summarize findings
+      id: summary
+      shell: bash
+      env:
+        RAIVANA_SARIF: ${{ inputs.sarif-file }}
+        RAIVANA_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        uv run --no-project --quiet python - <<'PY'
+        import json, os
+        from collections import Counter
+
+        path = os.environ["RAIVANA_SARIF"]
+        with open(path, encoding="utf-8") as f:
+            run = json.load(f)["runs"][0]
+        results = run["results"]
+        trifecta = any(r["ruleId"] in ("RVN001", "RVN002") for r in results)
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"findings-count={len(results)}\nsarif-file={path}\ntrifecta-found={str(trifecta).lower()}\n")
+        names = {r["id"]: r["shortDescription"]["text"] for r in run["tool"]["driver"]["rules"]}
+        counts = Counter((r["ruleId"], r["properties"]["severity"]) for r in results)
+        lines = ["### Raivana MCP scan", "",
+                 f"{len(results)} finding(s); fail-on: `{os.environ['RAIVANA_FAIL_ON']}`; report: `{path}`", ""]
+        if counts:
+            lines += ["| Rule | Severity | Findings | |", "|---|---|---|---|"]
+            lines += [f"| {rid} | {sev} | {n} | {names.get(rid, '')} |" for (rid, sev), n in sorted(counts.items())]
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            out.write("\n".join(lines) + "\n")
+        PY
+
+    - name: Upload to code scanning
+      id: upload
+      if: inputs.upload-sarif == 'true'
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: raivana
+
+    - name: Note a skipped upload
+      if: inputs.upload-sarif == 'true' && steps.upload.outcome == 'failure'
+      shell: bash
+      env:
+        RAIVANA_SARIF: ${{ inputs.sarif-file }}
+      run: >-
+        echo "::warning title=Raivana::The SARIF report was not uploaded to code scanning. Give the job
+        'permissions: security-events: write' (code scanning must be available for the repository; pull requests
+        from forks get a read-only token). The report is still at $RAIVANA_SARIF."
+
+    - name: Apply fail-on
+      if: steps.scan.outputs.exit-code == '1'
+      shell: bash
+      env:
+        RAIVANA_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        echo "::error title=Raivana::A finding is at or above fail-on: $RAIVANA_FAIL_ON. See the log above or the code scanning alerts."
+        exit 1

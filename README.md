@@ -77,28 +77,48 @@ The tools are complementary: run a description scanner, then raivana for composi
 your gateway or client. Other projects are described from their own READMEs as of December 2026. Corrections are
 welcome via an issue.
 
-## In CI
+## GitHub Actions (CI & Code Scanning)
 
-Copy into `.github/workflows/mcp-trifecta.yml` to fail a pull request that adds a trifecta to a repository's
-`.mcp.json`:
+Copy into `.github/workflows/raivana.yml`. Every pull request is scanned, findings show up in the repository's
+**Security > Code scanning** tab and as annotations on the changed config lines, and a high or critical finding
+fails the check:
 
 ```yaml
-name: MCP trifecta check
-on: [pull_request]
+name: Raivana
+on: [push, pull_request]
 permissions:
   contents: read
+  security-events: write # upload the SARIF report to code scanning
 jobs:
   raivana:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v6
-      - run: uvx raivana scan --no-home --project-dir . --fail-on-trifecta --export-evidence raivana-evidence
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: raivana-evidence
-          path: raivana-evidence
+      - uses: michaelcgood/raivana@v0.3.0
+```
+
+| Input | Default | |
+|---|---|---|
+| `path` | `.` | Repository folder or MCP config file. Folders are searched for `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. |
+| `fail-on` | `high` | Fail the step at this severity or higher: `none` (report only), `low`, `medium`, `high`, `critical`. |
+| `sarif-file` | `raivana.sarif` | Where the SARIF 2.1.0 report is written. |
+| `upload-sarif` | `true` | Upload to code scanning. Without `security-events: write` (or on pull requests from forks) the action warns and carries on. |
+| `version` | the action's release | Raivana version from PyPI, or `latest`. |
+
+Outputs: `findings-count`, `sarif-file` and `trifecta-found` (`true` or `false`).
+
+| Rule | Severity | Finding |
+|---|---|---|
+| `RVN001` | critical | Lethal trifecta: every server's capabilities come from a capability manifest |
+| `RVN002` | high | Likely lethal trifecta: at least one server's capabilities are inferred by heuristic |
+| `RVN003` | high | Plaintext secret in an MCP config (location and kind only; the value is never reported) |
+| `RVN004` | medium | Remote MCP server over unencrypted `http://` |
+| `RVN005` | low | MCP server package without a pinned version |
+
+Any other CI system can run the same scan. Paths limit the scan to the repository (no user-level configs):
+
+```bash
+uvx raivana scan . --sarif raivana.sarif --fail-on high
 ```
 
 ## Evidence, not adjectives

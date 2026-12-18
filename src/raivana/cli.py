@@ -917,13 +917,15 @@ def _command_prefix() -> str:
     return "raivana" if shutil.which("raivana") else "uvx raivana"
 
 
-def _local_mcp(project_dirs: tuple[str, ...], no_home: bool) -> tuple[list[Any], Any, dict[str, Any]]:
-    """Read local MCP client configs (user-level + the given projects, or the current directory) and analyze them."""
+def _local_mcp(project_dirs: tuple[str, ...], no_home: bool,
+               config_files: tuple[str, ...] = ()) -> tuple[list[Any], Any, dict[str, Any]]:
+    """Read local MCP client configs (user-level + the given projects and files, or the current directory) and
+    analyze them."""
     from .mcp_risk import analyze
     from .nhi.collectors import mcp
 
-    dirs = project_dirs or (str(Path.cwd()),)
-    res = mcp.collect(project_dirs=dirs, include_home=not no_home)
+    dirs = project_dirs or (() if config_files else (str(Path.cwd()),))
+    res = mcp.collect(project_dirs=dirs, include_home=not no_home, config_files=config_files)
     return res.entities, res, analyze(res.entities, _command_prefix())
 
 
@@ -990,10 +992,19 @@ def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) ->
               help="Write a local evidence bundle (fail-closed hook, Cedar/Rego, redacted OWASP-mapped summary).")
 @click.option("--no-branding", is_flag=True, help="With --export-evidence: neutral open-source attribution only.")
 @click.option("--fail-on-trifecta", is_flag=True, help="Exit 1 when a lethal trifecta is found (for CI).")
+@click.option("--format", "output_format", type=click.Choice(["text", "json", "sarif"]), default="text",
+              show_default=True, help="With no collector flag: how to print the result (sarif: SARIF 2.1.0 for code "
+                                      "scanning; --json is the same as --format json).")
+@click.option("--sarif", "sarif_out", default=None, type=click.Path(dir_okay=False),
+              help="With no collector flag: also write a SARIF 2.1.0 report to this file.")
+@click.option("--fail-on", type=click.Choice(["none", "low", "medium", "high", "critical"]), default="none",
+              show_default=True, help="With no collector flag: exit 1 if any finding has this severity or higher.")
+@click.argument("paths", nargs=-1, type=click.Path(exists=True))
 def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, c_all: bool,
          project_dirs: tuple[str, ...], no_home: bool, github_org: str | None, aws_profile: str | None,
          owners_file: str | None, organization: str | None, host_label: str | None, out: str | None,
-         as_json: bool, evidence_dir: str | None, no_branding: bool, fail_on_trifecta: bool) -> None:
+         as_json: bool, evidence_dir: str | None, no_branding: bool, fail_on_trifecta: bool, output_format: str,
+         sarif_out: str | None, fail_on: str, paths: tuple[str, ...]) -> None:
     """Find MCP servers that combine into a lethal trifecta; or discover non-human identities (read-only).
 
     With no collector flag: read the local MCP client configs (Claude Code, Cursor, VS Code, Claude Desktop,
@@ -1001,10 +1012,15 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     an agent private data + untrusted input + egress, with one command per finding to block it. Offline; no API
     key; secrets are redacted and never printed or stored.
 
+    PATHS (repository folders or MCP config files) scan only those, without user-level configs: the form for CI.
+    --format sarif or --sarif FILE gives SARIF 2.1.0 for GitHub code scanning, and --fail-on SEVERITY sets the exit
+    code.
+
     With collector flags: write a sanitized NHI inventory for `raivana audit` (the original behavior).
 
     \b
     raivana scan                                   # local MCP trifecta check, zero setup
+    raivana scan . --sarif raivana.sarif --fail-on high   # a repository, in CI
     raivana scan --export-evidence raivana-evidence
     raivana scan --mcp --project-dir ~/src/payments-api
     raivana scan --aws --github --github-org acme --okta --entra
@@ -1016,24 +1032,53 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
 
     flags = {"mcp": c_mcp, "aws": c_aws, "github": c_github, "okta": c_okta, "entra": c_entra}
     selected = list(COLLECTOR_FLAGS) if c_all else [k for k in COLLECTOR_FLAGS if flags[k]]
+    fmt = "json" if as_json else output_format
     if not selected:  # zero-flag mode: local MCP trifecta check
-        entities, res, analysis = _local_mcp(project_dirs, no_home)
-        if as_json:
+        from . import sarif
+
+        dirs = tuple(p for p in paths if Path(p).is_dir())
+        files = tuple(p for p in paths if not Path(p).is_dir())
+        entities, res, analysis = _local_mcp(project_dirs + dirs, no_home or bool(paths), files)
+        log = sarif.report(entities, analysis, Path.cwd(), res.warnings) \
+            if fmt == "sarif" or sarif_out or fail_on != "none" else None
+        if fmt == "json":
             click.echo(json.dumps({"servers": [s.__dict__ for s in analysis["servers"]],
                                    "findings": [f.to_dict() for f in analysis["findings"]],
                                    "warnings": res.warnings}, indent=2))
+        elif fmt == "sarif":
+            click.echo(json.dumps(log, indent=2))
         else:
             _print_trifectas(entities, res, analysis)
+            if log:
+                _print_other_results(log)
+        if sarif_out:
+            Path(sarif_out).parent.mkdir(parents=True, exist_ok=True)
+            Path(sarif_out).write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
+            if fmt == "text":
+                console.print(f"[green]wrote[/] {sarif_out}  (SARIF 2.1.0, {len(log['runs'][0]['results'])} "
+                              "result(s))", highlight=False)
         if out:
-            inv, _ = run_scan(["mcp"], {"project_dirs": project_dirs or (str(Path.cwd()),), "no_home": no_home},
+            inv, _ = run_scan(["mcp"], {"project_dirs": project_dirs + dirs or (str(Path.cwd()),),
+                                        "no_home": no_home or bool(paths)},
                          organization=organization, owners_file=owners_file, host_label=host_label)
             try:
-                console.print(f"[green]wrote[/] {write_json(inv, out, 'inventory')}")
+                path = write_json(inv, out, "inventory")
             except SecretLeakError as e:
                 raise click.ClickException(str(e)) from e
+            if fmt == "text":
+                console.print(f"[green]wrote[/] {path}")
         if evidence_dir:
-            _write_evidence(evidence_dir, entities, analysis, not no_branding, quiet=as_json)
-        sys.exit(1 if fail_on_trifecta and analysis["findings"] else 0)
+            _write_evidence(evidence_dir, entities, analysis, not no_branding, quiet=fmt != "text")
+        failed = bool(fail_on_trifecta and analysis["findings"])
+        if log and sarif.meets(sarif.highest(log), fail_on):
+            failed = True
+            if fmt == "text":
+                console.print(f"[bold red]failing:[/] a finding is {sarif.highest(log)} severity, at or above "
+                              f"--fail-on {fail_on}", highlight=False)
+        sys.exit(1 if failed else 0)
+    if paths or fmt == "sarif" or sarif_out or fail_on != "none":
+        raise click.UsageError("PATHS, --format sarif, --sarif and --fail-on apply to the MCP config scan: run "
+                               "raivana scan without collector flags")
     with console.status("Scanning (read-only)...", spinner="line") as status:
         inv, results = run_scan(selected, {"project_dirs": project_dirs, "no_home": no_home, "github_org": github_org,
                                            "aws_profile": aws_profile},
@@ -1066,6 +1111,20 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     elif evidence_dir:
         raise click.UsageError("--export-evidence covers MCP configs: add --mcp (or run raivana scan with no flags)")
     sys.exit(1 if (results and all(r.error for r in results)) or (fail_on_trifecta and findings) else 0)
+
+
+def _print_other_results(log: dict[str, Any]) -> None:
+    """The SARIF results that are not trifectas (those are printed above): secrets, transport, pinning."""
+    other = [r for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")]
+    if not other:
+        return
+    console.print("  [bold]Other findings[/]")
+    for r in other:
+        loc = r["locations"][0]["physicalLocation"]
+        where = loc["artifactLocation"]["uri"] + (f":{loc['region']['startLine']}" if "region" in loc else "")
+        console.print(f"    {r['ruleId']} {r['properties']['severity']:<8} {escape(r['message']['text'])}  "
+                      f"[dim]{escape(where)}[/]", highlight=False)
+    console.print("")
 
 
 def _write_evidence(outdir: str, entities: list[Any], analysis: dict[str, Any], branding: bool,

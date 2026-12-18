@@ -67,6 +67,27 @@ def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = 
     return out
 
 
+# file name (or parent folder/name) -> client, for a config file named explicitly (raivana scan PATH)
+FILE_CLIENTS = {".mcp.json": "claude_code", ".claude.json": "claude_code", ".cursor/mcp.json": "cursor",
+                ".vscode/mcp.json": "vscode", "claude_desktop_config.json": "claude_desktop",
+                "mcp-config.json": "copilot_cli", "mcp_config.json": "windsurf"}
+
+
+def file_location(path: Path) -> ConfigLocation:
+    """The location of a config file named explicitly. Its servers form one project-scoped session; a file whose
+    name no client uses is read as a generic MCP client config (`mcpServers`, or VS Code's `servers`)."""
+    client = FILE_CLIENTS.get(f"{path.parent.name}/{path.name}") or FILE_CLIENTS.get(path.name, "mcp")
+    key = "servers" if client == "vscode" else "mcpServers"
+    if client == "mcp":
+        try:
+            data = load_config(path)
+        except (OSError, ValueError):
+            data = {}
+        if isinstance(data, dict) and "mcpServers" not in data and ("servers" in data or "mcp" in data):
+            key = "servers"
+    return ConfigLocation(client, path, key, "project")
+
+
 def strip_jsonc(text: str) -> str:
     """Remove // and /* */ comments and trailing commas, respecting string literals (VS Code mcp.json is JSONC)."""
     out, i, n, in_str = [], 0, len(text), False
@@ -362,12 +383,20 @@ def parse_config(loc: ConfigLocation, data: dict[str, Any], home: Path) -> list[
 
 
 def collect(project_dirs: tuple[str, ...] = (), home: str | None = None,
-            include_home: bool = True) -> CollectorResult:
+            include_home: bool = True, config_files: tuple[str, ...] = ()) -> CollectorResult:
+    """Read MCP servers from the user-level configs (unless include_home is false), the known config files of each
+    project directory, and any config files named explicitly."""
     res = CollectorResult("mcp")
     h = Path(home) if home else Path.home()
     projects = tuple(Path(p).expanduser().resolve() for p in project_dirs)
     locs = config_locations(h, projects) if include_home else \
         [loc for loc in config_locations(h, projects) if loc.scope == "project"]
+    known = {loc.path.resolve() for loc in locs}
+    for f in config_files:
+        path = Path(f).expanduser().resolve()
+        if path not in known:
+            known.add(path)
+            locs.append(file_location(path))
     found = 0
     for loc in locs:
         if not loc.path.is_file():
@@ -383,5 +412,5 @@ def collect(project_dirs: tuple[str, ...] = (), home: str | None = None,
         res.entities.extend(parse_config(loc, data, h))
     if not found:
         res.warnings.append("no MCP client config files found" +
-                            ("" if projects else " (use --project-dir to include repository configs)"))
+                            ("" if projects or config_files else " (use --project-dir to include repository configs)"))
     return res

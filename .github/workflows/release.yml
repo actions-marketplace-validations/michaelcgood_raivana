@@ -47,7 +47,7 @@ jobs:
       - name: Only first-party files ship
         shell: bash
         run: |
-          if tar tzf dist/*.tar.gz | grep -E '/(benchmarks|integrations|outreach|contributions)/|/\.cache/'; then
+          if tar tzf dist/*.tar.gz | grep -E '/(benchmarks|integrations|outreach|contributions|\.github)/|/\.cache/|/action\.yml$'; then
             echo "sdist contains files that must not ship"; exit 1
           fi
       - name: Smoke test the wheel offline, with no API key and core dependencies only

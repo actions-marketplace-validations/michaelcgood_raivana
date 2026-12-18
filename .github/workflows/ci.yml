@@ -133,3 +133,71 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/api/health && break; sleep 1; done
           curl -sf http://127.0.0.1:8000/ | grep -qi raivana
           docker rm -f ui
+
+  action:
+    name: GitHub Action (uses ./)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - name: Known lethal trifecta, report only
+        id: trifecta
+        uses: ./
+        with:
+          path: .github/action-test/trifecta
+          version: local
+          fail-on: none
+          sarif-file: trifecta.sarif
+          upload-sarif: "true" # this workflow has no security-events permission: the upload fails and the action carries on
+      - name: Same config with fail-on high (must fail)
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          path: .github/action-test/trifecta/.mcp.json
+          version: local
+          fail-on: high
+          sarif-file: gate.sarif
+          upload-sarif: "false"
+      - name: Clean config with fail-on low (must pass)
+        id: clean
+        uses: ./
+        with:
+          path: .github/action-test/clean
+          version: local
+          fail-on: low
+          sarif-file: clean.sarif
+          upload-sarif: "false"
+      - name: Check outputs and validate the SARIF reports
+        env:
+          TRIFECTA_COUNT: ${{ steps.trifecta.outputs.findings-count }}
+          TRIFECTA_FOUND: ${{ steps.trifecta.outputs.trifecta-found }}
+          TRIFECTA_FILE: ${{ steps.trifecta.outputs.sarif-file }}
+          GATE_OUTCOME: ${{ steps.gate.outcome }}
+          CLEAN_COUNT: ${{ steps.clean.outputs.findings-count }}
+          CLEAN_FOUND: ${{ steps.clean.outputs.trifecta-found }}
+          SCHEMA: https://raw.githubusercontent.com/oasis-tcs/sarif-spec/a560296ca8c921f3bdb8d4a8db57ab83dae968a7/sarif-2.1/schema/sarif-schema-2.1.0.json
+        run: |
+          set -x
+          test "$TRIFECTA_COUNT" = 1
+          test "$TRIFECTA_FOUND" = true
+          test "$TRIFECTA_FILE" = trifecta.sarif
+          test "$GATE_OUTCOME" = failure
+          test "$CLEAN_COUNT" = 0
+          test "$CLEAN_FOUND" = false
+          uvx check-jsonschema --schemafile "$SCHEMA" trifecta.sarif gate.sarif clean.sarif
+          uv run --no-project python - <<'PY'
+          import json
+          [res] = json.load(open("trifecta.sarif", encoding="utf-8"))["runs"][0]["results"]
+          loc = res["locations"][0]["physicalLocation"]
+          assert res["ruleId"] == "RVN001" and res["level"] == "error", res
+          assert loc["artifactLocation"] == {"uri": ".github/action-test/trifecta/.mcp.json", "uriBaseId": "%SRCROOT%"}, loc
+          assert loc["region"]["startLine"] == 3, loc
+          assert json.load(open("clean.sarif", encoding="utf-8"))["runs"][0]["results"] == []
+          PY

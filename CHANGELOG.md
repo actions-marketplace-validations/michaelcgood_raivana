@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **GitHub Action with SARIF output.** `uses: michaelcgood/raivana@<tag>` scans a repository's MCP configs in CI,
+  uploads the findings to GitHub code scanning and fails the check at a chosen severity (`fail-on`, default `high`).
+  Outputs `findings-count`, `sarif-file` and `trifecta-found`. Composite action (`action.yml`); it is not part of
+  the Python package.
+- **`raivana scan PATHS`, `--format sarif`, `--sarif FILE`, `--fail-on SEVERITY`.** Paths (repository folders or
+  MCP config files with any name) scan only those, without user-level configs. SARIF 2.1.0 output has five stable
+  rules: lethal trifecta (`RVN001`, manifest-confirmed, critical; `RVN002`, heuristic, high), plaintext secret
+  (`RVN003`, high), unencrypted remote server (`RVN004`, medium) and unpinned package (`RVN005`, low), each with a
+  `security-severity` and the line of the server entry in its config file. `--fail-on` (default `none`) exits 1 at
+  that severity or higher.
 - **Changed: `serve-authzen` returns no obligations.** A denial that human approval would lift now carries only the
   ARAP `access_request` hint (plus `reason: "approval_required"`). The `arap_step_up` obligation and the empty
   `obligations` array on every response are gone: under AuthZEN Obligations a PDP returns obligations only to a PEP
