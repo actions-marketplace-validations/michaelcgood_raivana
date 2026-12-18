@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 - 2026-12-18
 
 - **Official MCP Registry.** `server.json` describes the MCP server (`raivana mcp`, stdio) as
   `io.github.michaelcgood/raivana`, and the release workflow publishes it to registry.modelcontextprotocol.io with
