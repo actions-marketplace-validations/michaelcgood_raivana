@@ -118,3 +118,9 @@ def test_bad_configuration_fails_at_startup():
         RaivanaGuardrail(guardrail_name="r", tool_legs={"a": "PX"})
     with pytest.raises(ValueError, match="enforcement"):
         RaivanaGuardrail(guardrail_name="r", enforcement="warn")
+
+
+def test_streamed_tool_calls_are_held_until_the_end_of_stream_check():
+    guard = RaivanaGuardrail(servers=SERVERS)
+    assert guard.streaming_end_of_stream_only is True
+    assert guard.streaming_hold_tool_calls is True

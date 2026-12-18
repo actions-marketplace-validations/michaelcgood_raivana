@@ -104,6 +104,11 @@ class RaivanaGuardrail(CustomGuardrail):
         self.enforcement = enforcement
         kwargs.setdefault("supported_event_hooks", [GuardrailEventHooks.post_call])
         super().__init__(**kwargs)
+        # Streamed responses: the decision needs complete tool calls, so check once when the stream ends,
+        # and hold tool-call chunks until that check passes. Text before a tool call still streams live,
+        # and a blocked tool call never reaches the client. The proxy reads these attributes.
+        self.streaming_end_of_stream_only = True
+        self.streaming_hold_tool_calls = True
 
     @classmethod
     def get_supported_event_hooks(cls) -> list[GuardrailEventHooks]:
