@@ -30,7 +30,9 @@ Environment attributes are computed by the PDP and cannot be set directly by the
 * ``human_approval`` - true only when ``context.approval.status`` is ``"approved"``
 
 A denial that human approval would lift (the same request, re-evaluated with ``human_approval`` true, is permitted)
-carries an ``arap_step_up`` obligation and an ARAP ``access_request`` hint. Any other denial is a hard block.
+carries an ARAP ``access_request`` hint, which makes it requestable. Any other denial is a hard block. Responses
+carry no obligations: under AuthZEN Obligations a PDP returns them only to a PEP that has opted in, and the ARAP
+hint alone is enough for a requestable denial.
 """
 
 from __future__ import annotations
@@ -473,8 +475,7 @@ class AuthZenPDP:
         norm = normalize(req, self.catalog, now)
         request = norm.request
         out = self._decide(request)
-        ctx: dict[str, Any] = {"id": self._id(request), "reasons": [self._reason(r) for r in out.reasons],
-                               "obligations": []}
+        ctx: dict[str, Any] = {"id": self._id(request), "reasons": [self._reason(r) for r in out.reasons]}
         if not out.allowed:
             ctx["reason"] = out.code
             if out.error:
@@ -495,9 +496,6 @@ class AuthZenPDP:
         rule_id = out.reasons[0] if out.reasons else None
         text = self._rules[rule_id].source_text if rule_id in self._rules else "No rule permits this call without " \
             "human approval."
-        ctx["obligations"].append({
-            "type": "arap_step_up", "required_approval": "human_in_the_loop", "policy_rule_id": rule_id,
-            "reason": text, "re_evaluate_with": {"context": {"approval": {"status": "approved"}}}})
         ctx["reason"] = "approval_required"
         ctx["evaluation_id"] = ctx["id"]
         ctx["evaluated_at"] = _rfc3339(now)
@@ -532,7 +530,7 @@ class AuthZenPDP:
                     raise RequestError("each evaluation must be an object")
                 resp = self.evaluation(merged)
             except RequestError as e:
-                resp = {"decision": False, "context": {"id": self._id(merged), "reasons": [], "obligations": [],
+                resp = {"decision": False, "context": {"id": self._id(merged), "reasons": [],
                                                        "reason": "invalid_request",
                                                        "error": {"status": 400, "message": str(e)}}}
             results.append(resp)

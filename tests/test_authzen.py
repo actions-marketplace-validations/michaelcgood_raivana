@@ -131,12 +131,12 @@ def test_vectors_over_http(engine):
 def test_step_up_only_when_approval_would_permit():
     four = _vector("04-deny-external-egress-arap-step-up")["response"]["context"]
     assert four["reason"] == "approval_required"
-    [ob] = four["obligations"]
-    assert ob == {**ob, "type": "arap_step_up", "required_approval": "human_in_the_loop", "policy_rule_id": "r6"}
+    assert "obligations" not in four  # the PEP did not opt in; the access_request hint makes it requestable
+    assert four["access_request"]["template"].endswith(":r6")
     assert four["access_request"]["expires_at"] == "2026-12-01T12:15:00Z"
     for vid in ("02-deny-destructive-tool-call", "03-deny-resource-read-audience-mismatch"):
         ctx = _vector(vid)["response"]["context"]
-        assert ctx["obligations"] == [] and ctx["reason"] == "denied_by_policy" and "access_request" not in ctx
+        assert "obligations" not in ctx and ctx["reason"] == "denied_by_policy" and "access_request" not in ctx
 
 
 def test_approved_request_is_permitted():
@@ -154,7 +154,7 @@ def test_trifecta_step_is_denied_in_the_session_and_permitted_from_a_clean_one()
     steps = [s["response"] for s in _vector("06-sequence-deny-lethal-trifecta")["steps"]]
     assert [s["decision"] for s in steps] == [True, True, False]
     assert _rules(steps[2]) == ["r8"]
-    assert steps[2]["context"]["obligations"] == []  # approval is already present and cannot lift r8
+    assert "access_request" not in steps[2]["context"]  # approval is already present and cannot lift r8
     last = copy.deepcopy(_vector("06-sequence-deny-lethal-trifecta")["steps"][2]["request"])
     last["context"]["session"] = {"private_data": False, "untrusted_input": False}
     out = REGEN.make_pdp().evaluation(last)

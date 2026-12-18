@@ -52,7 +52,6 @@
           "text": "AI agents can read customer records."
         }
       ],
-      "obligations": [],
       "session_after": {
         "private_data": true,
         "untrusted_input": false

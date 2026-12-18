@@ -116,7 +116,6 @@
               "text": "AI agents can read customer records."
             }
           ],
-          "obligations": [],
           "session_after": {
             "private_data": true,
             "untrusted_input": false
@@ -159,7 +158,6 @@
               "text": "AI agents can fetch web pages."
             }
           ],
-          "obligations": [],
           "session_after": {
             "private_data": false,
             "untrusted_input": true
@@ -203,7 +201,6 @@
               "text": "AI agents cannot send messages to external destinations unless they have human approval."
             }
           ],
-          "obligations": [],
           "session_after": {
             "private_data": false,
             "untrusted_input": false

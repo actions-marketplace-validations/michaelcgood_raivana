@@ -334,7 +334,7 @@ def _authzen_guide(out: Path) -> None:
             for d in r.get("evaluations", [r]):
                 ctx = d["context"]
                 rid = ",".join(x["rule_id"] for x in ctx["reasons"])
-                ob = " + arap_step_up" if ctx["obligations"] else ""
+                ob = " + access_request" if "access_request" in ctx else ""
                 parts.append(f"{'permit' if d['decision'] else 'deny'} ({rid}){ob}")
         return ", ".join(parts)
 
@@ -380,13 +380,13 @@ def _authzen_guide(out: Path) -> None:
         raise SystemExit(f"docs/site/authzen.html placeholders do not match the build: {sorted(unknown)}")
     body = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m[1]], body)
     header = ("<h1>Raivana as an AuthZEN PDP for MCP</h1><p>An OpenID AuthZEN 1.0 decision point for MCP tool calls "
-              "(COAZ-MCP), with step-up obligations for human approval (ARAP). Deterministic: compiled Rego or Cedar, "
+              "(COAZ-MCP), with requestable denials for human approval (ARAP). Deterministic: compiled Rego or Cedar, "
               'no LLM in the decision path.</p><a class="btn alt" href="../index.html">Raivana home</a>'
               f'<a class="btn alt" href="../opa/index.html">OPA guide</a><a class="btn alt" href="{REPO_URL}">GitHub</a>')
     (out / "authzen" / "index.html").write_text(
         _page("Raivana as an OpenID AuthZEN 1.0 PDP for MCP tool calls (COAZ-MCP, ARAP step-up)",
               "Run raivana serve-authzen: AuthZEN 1.0 discovery, evaluation and batch evaluations endpoints for MCP "
-              "gateways, with lethal-trifecta detection across a session and arap_step_up obligations.", header, body),
+              "gateways, with lethal-trifecta detection across a session and ARAP access requests.", header, body),
         encoding="utf-8")
 
 
@@ -677,8 +677,8 @@ required. Scans are read-only, and compiling and checking run offline.</p>
 standardized on OPA, use <code>--target rego</code>: Raivana writes only Rego, checks it only with OPA, and needs no
 Cedar package. The <a href="opa/index.html">OPA guide</a> covers the whole workflow.</p>
 <p>Running an MCP gateway? <code>raivana serve-authzen</code> is an OpenID AuthZEN 1.0 decision point for MCP tool
-calls (COAZ-MCP). It catches a lethal trifecta across a session of calls and returns <code>arap_step_up</code>
-obligations when a human could approve a denied call. See the <a href="authzen/index.html">AuthZEN guide</a>.</p>
+calls (COAZ-MCP). It catches a lethal trifecta across a session of calls and returns an ARAP
+<code>access_request</code> when a human could approve a denied call. See the <a href="authzen/index.html">AuthZEN guide</a>.</p>
 <table><thead><tr><th>You use</th><th>Audit guardrails</th><th>Your own policy text</th><th>Checked against</th></tr></thead><tbody>
 <tr><td><b>OPA (Rego)</b></td><td><code>raivana audit --target rego</code></td><td><code>raivana translate -F rego</code></td><td>the <code>opa</code> CLI</td></tr>
 <tr><td><b>Cedar</b></td><td><code>raivana audit --target cedar</code></td><td><code>raivana translate -F cedar</code></td><td>the Cedar engine, through <code>cedarpy</code></td></tr>

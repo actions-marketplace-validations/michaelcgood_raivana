@@ -5,8 +5,8 @@ how an enforcement point asks a decision point one question: may this subject pe
 <code>resources/read</code> as an AuthZEN request (the COAZ-MCP binding). Raivana normalizes it into a policy input,
 decides it against guardrails compiled from plain English, and returns <code>decision: true</code> or
 <code>false</code> with the rules that decided it.</p>
-<p>When a human could lift a denial, the response carries an <code>arap_step_up</code> obligation, so the gateway can
-hold the call for asynchronous approval (ARAP) instead of failing it. A call that approval would not change is a hard
+<p>When a human could lift a denial, the response carries an ARAP <code>access_request</code>, so the gateway can
+hold the call for asynchronous approval instead of failing it. A call that approval would not change is a hard
 block.</p>
 <p>The guardrails compile to <a href="files/mcp-authzen.rego.html">Regal-clean Rego v1</a> or Cedar, and OPA, Cedar
 or Raivana's own evaluator makes the decision. No language model is in the decision path. With OPA or Cedar, the
@@ -53,15 +53,16 @@ request as follows. Attributes in the second column are set by the PDP only. A c
 <p class="note">The PDP trusts the request's <code>context</code>. Your gateway must set <code>approval</code> only after a
 human approves, and take <code>delegation</code> from a token it has validated. Never take either from the agent.</p>
 
-<h2 id="step-up">Step-up: an ARAP obligation</h2>
+<h2 id="step-up">Step-up: a requestable denial (ARAP)</h2>
 <p>The same agent posts to an external URL from a clean session. Rule <code>r6</code> denies it. The PDP re-evaluates
 the input with <code>human_approval</code> set, and that would be permitted, so the denial is eligible for approval:</p>
 <pre>{{stepup_curl}}</pre>
 <pre>{{stepup_response}}</pre>
 <p>The gateway can hold the call and ask a human (the <code>access_request</code> hint has the text to show and an
 expiry). Once the human approves, it re-sends the request with <code>context.approval.status</code> set to
-<code>"approved"</code>, and rule <code>r7</code> permits it. A denial without an obligation, such as a delete
-(<code>r2</code>) or an expired or mismatched token (<code>r5</code>), is final.</p>
+<code>"approved"</code>, and rule <code>r7</code> permits it. A denial without an <code>access_request</code>, such
+as a delete (<code>r2</code>) or an expired or mismatched token (<code>r5</code>), is final. Responses carry no
+obligations: a PDP returns them only to a PEP that has opted in.</p>
 {{rule_r6}}
 
 <h2 id="session">A session: catching a multi-step lethal trifecta</h2>
@@ -76,7 +77,7 @@ carries a human approval, and from a clean session it would be permitted.</p>
 <p>The third request:</p>
 <pre>{{session_curl}}</pre>
 <details><summary>Full response</summary><pre>{{session_response}}</pre></details>
-<p>Rule <code>r8</code> is a hard block. Approval cannot lift it, so there is no obligation:</p>
+<p>Rule <code>r8</code> is a hard block. Approval cannot lift it, so there is no <code>access_request</code>:</p>
 {{rule_r8}}
 <p>A PEP should leave a permitted call's taint out of the session only when it knows the call never ran, for example
 because it was cancelled before dispatch (vector 10). If the outcome is unknown, such as a timeout after dispatch,

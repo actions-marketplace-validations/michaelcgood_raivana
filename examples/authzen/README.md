@@ -20,7 +20,7 @@ raivana serve-authzen --engine rego --port 8080          # decide with `opa eval
 | 1 | [`01-permit-read-only-tool-call.json`](vectors/01-permit-read-only-tool-call.json) | `/access/v1/evaluation` | permit (`r1`) |
 | 2 | [`02-deny-destructive-tool-call.json`](vectors/02-deny-destructive-tool-call.json) | `/access/v1/evaluation` | deny (`r2`), hard block |
 | 3 | [`03-deny-resource-read-audience-mismatch.json`](vectors/03-deny-resource-read-audience-mismatch.json) | `/access/v1/evaluation` | deny (`r5`): token `aud` does not name the server |
-| 4 | [`04-deny-external-egress-arap-step-up.json`](vectors/04-deny-external-egress-arap-step-up.json) | `/access/v1/evaluation` | deny (`r6`) with an `arap_step_up` obligation |
+| 4 | [`04-deny-external-egress-arap-step-up.json`](vectors/04-deny-external-egress-arap-step-up.json) | `/access/v1/evaluation` | deny (`r6`), requestable: ARAP `access_request` hint |
 | 5 | [`05-sequence-permit-safe-chain.json`](vectors/05-sequence-permit-safe-chain.json) | `/access/v1/evaluation` ×3, one session | permit, permit, permit |
 | 6 | [`06-sequence-deny-lethal-trifecta.json`](vectors/06-sequence-deny-lethal-trifecta.json) | `/access/v1/evaluation` ×3, one session | permit, permit, deny (`r8`) |
 | 7 | [`07-batch-deny-on-first-deny.json`](vectors/07-batch-deny-on-first-deny.json) | `/access/v1/evaluations` | permit, deny; third call not evaluated |
@@ -108,13 +108,15 @@ send single evaluations in order, as in vectors 5, 6 and 10.
 When a call is denied, the PDP re-evaluates the same input with `human_approval` set. If that would be permitted,
 the response says so:
 
-- `context.reason` is `approval_required`, and `context.obligations` holds one object with `type: "arap_step_up"`,
-  `required_approval: "human_in_the_loop"`, the `policy_rule_id` that denied it, the rule's text as `reason`, and
-  `re_evaluate_with`, the context to send once a human has approved.
-- `context.access_request` is a hint for ARAP: a `template` id, `expires_at` (`--approval-ttl`, default 900 s) and
-  `display` text for the approver.
+- `context.reason` is `approval_required`.
+- `context.access_request` is the ARAP hint that makes the denial requestable: a `template` id (naming the rule that
+  denied it), `expires_at` (`--approval-ttl`, default 900 s) and `display` text for the approver. Once a human
+  approves, the PEP re-sends the request with `context.approval.status: "approved"`.
 
-Otherwise the denial is a hard block (`reason: "denied_by_policy"` or `"no_matching_permit"`, no obligations), and
+Responses carry no obligations. Under AuthZEN Obligations a PDP returns them only to a PEP that has opted in, and the
+`access_request` hint alone makes a denial requestable.
+
+Otherwise the denial is a hard block (`reason: "denied_by_policy"` or `"no_matching_permit"`, no `access_request`), and
 asking a human would not help. Vector 6 shows the difference: its third call carries an approval, yet rule `r8`
 still denies it, because the session holds both private data and untrusted input.
 

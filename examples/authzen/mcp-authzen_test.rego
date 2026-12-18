@@ -103,7 +103,7 @@ test_03_deny_resource_read_audience_mismatch_call_1 if {
 	"r5" in policy.reasons with input as req
 }
 
-# Denied tools/call with an ARAP human-in-the-loop obligation (call 1): approval_required
+# Denied tools/call, requestable through ARAP human approval (call 1): approval_required
 test_04_deny_external_egress_arap_step_up_call_1 if {
 	req := {
 		"subject": {

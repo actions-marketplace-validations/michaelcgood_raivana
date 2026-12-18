@@ -1,7 +1,7 @@
 {
   "id": "02-deny-destructive-tool-call",
   "title": "Hard-denied destructive tools/call",
-  "description": "The agent calls a tool that deletes a customer record. Rule r2 (\"AI agents cannot delete anything.\", the rule traced on the homepage) denies it. Human approval would not change the outcome, so there is no step-up obligation: a hard block.",
+  "description": "The agent calls a tool that deletes a customer record. Rule r2 (\"AI agents cannot delete anything.\", the rule traced on the homepage) denies it. Human approval would not change the outcome, so there is no access_request: a hard block.",
   "method": "POST",
   "path": "/access/v1/evaluation",
   "request": {
@@ -51,7 +51,6 @@
           "text": "AI agents cannot delete anything."
         }
       ],
-      "obligations": [],
       "reason": "denied_by_policy",
       "session_after": {
         "private_data": false,

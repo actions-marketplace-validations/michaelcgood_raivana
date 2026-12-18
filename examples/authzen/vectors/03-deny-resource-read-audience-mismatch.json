@@ -45,7 +45,6 @@
           "text": "AI agents cannot do anything with an invalid delegation."
         }
       ],
-      "obligations": [],
       "reason": "denied_by_policy",
       "session_after": {
         "private_data": false,

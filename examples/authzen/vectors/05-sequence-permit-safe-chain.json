@@ -57,7 +57,6 @@
               "text": "AI agents can fetch web pages."
             }
           ],
-          "obligations": [],
           "session_after": {
             "private_data": false,
             "untrusted_input": true
@@ -145,7 +144,6 @@
               "text": "AI agents can read customer records."
             }
           ],
-          "obligations": [],
           "session_after": {
             "private_data": true,
             "untrusted_input": true
@@ -233,7 +231,6 @@
               "text": "AI agents can send messages to internal destinations."
             }
           ],
-          "obligations": [],
           "session_after": {
             "private_data": true,
             "untrusted_input": true

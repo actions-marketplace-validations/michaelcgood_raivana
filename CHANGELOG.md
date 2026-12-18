@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Changed: `serve-authzen` returns no obligations.** A denial that human approval would lift now carries only the
+  ARAP `access_request` hint (plus `reason: "approval_required"`). The `arap_step_up` obligation and the empty
+  `obligations` array on every response are gone: under AuthZEN Obligations a PDP returns obligations only to a PEP
+  that has opted in, and ARAP's `access_request` alone makes a denial requestable.
 - **Changed: `serve-authzen` batch items are independent.** `/access/v1/evaluations` no longer treats a batch as one
   agent session: each item is decided on its own `context.session`, as in the Authorization API 1.0 (section 7.1).
   For session-aware decisions, send single evaluations in order and pass each response's `context.session_after` as
