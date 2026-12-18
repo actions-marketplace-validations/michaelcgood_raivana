@@ -191,3 +191,14 @@ def test_severity_buckets_match_github():
         ["critical", "high", "high", "medium", "medium", "low"]
     assert not meets("critical", "none") and meets("high", "high") and not meets("medium", "high")
     assert SEVERITIES == ("none", "low", "medium", "high", "critical")
+
+
+def test_action_metadata_fits_the_marketplace():
+    """GitHub Marketplace rejects an action whose description is longer than 125 characters."""
+    action = Path(__file__).resolve().parents[1] / "action.yml"
+    if not action.is_file():
+        pytest.skip("action.yml is not part of the sdist")
+    text = action.read_text(encoding="utf-8")
+    [description] = re.findall(r"^description: (.+)$", text, re.M)
+    assert len(description) <= 125, len(description)
+    assert re.search(r"^branding:\n  icon: \w+\n  color: \w+$", text, re.M)

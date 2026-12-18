@@ -1,7 +1,5 @@
 name: Raivana MCP Scan
-description: >-
-  Find MCP server combinations that give an AI agent private data, untrusted input and egress,
-  and report them in GitHub code scanning.
+description: Find MCP servers that together give an AI agent private data, untrusted input and egress, for GitHub code scanning.
 author: michaelcgood
 branding:
   icon: shield
