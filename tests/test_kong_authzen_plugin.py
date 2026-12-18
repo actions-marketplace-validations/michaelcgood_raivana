@@ -349,6 +349,12 @@ def test_passthrough_batches_and_unreadable_bodies(lua):
     n = len(lua.requests)
     init = {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {}}
     assert lua.access(lua.conf(), consumer=CONSUMER, json=init)["exit"] is None and len(lua.requests) == n
+    # pass-through skips the decision, not the subject check
+    assert lua.access(lua.conf(), json=init)["exit"]["status"] == 401
+    assert lua.access(lua.conf(subject_source="header"), json=init)["exit"]["status"] == 401
+    ping = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
+    assert lua.access(lua.conf(subject_source="header"), headers={"X-Subject-Id": "u7"}, json=ping)["exit"] is None
+    assert len(lua.requests) == n
     assert lua.access(lua.conf(), consumer=CONSUMER, json=[tools_call("x")])["exit"]["status"] == 400
     r = lua.access(lua.conf(), consumer=CONSUMER, headers={"Content-Type": "application/json",
                                                            "Content-Length": "9999999"})

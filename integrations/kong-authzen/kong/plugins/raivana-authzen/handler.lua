@@ -280,10 +280,6 @@ function RaivanaAuthzen:access(conf)
   if msg == nil then
     return reject(status, perr)
   end
-  if msg and in_list(conf.passthrough_methods, msg.method) then
-    return
-  end
-
   local claims, cerr
   if conf.subject_source == "jwt_claim" or conf.delegation_from_jwt then
     claims, cerr = jwt_claims(conf)
@@ -294,6 +290,10 @@ function RaivanaAuthzen:access(conf)
   local subject, serr = subject_id(conf, claims)
   if not subject then
     return reject(401, "Unauthorized: " .. serr, msg or nil)
+  end
+  -- pass-through methods skip the decision, not the subject check above
+  if msg and in_list(conf.passthrough_methods, msg.method) then
+    return
   end
 
   local server = server_id(conf)

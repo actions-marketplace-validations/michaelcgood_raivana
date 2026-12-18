@@ -35,7 +35,8 @@ return {
           { tool_id_template = { type = "string", required = true, default = "{server}.{tool}" } },
           -- Send tools/call arguments to the PDP (needed to classify URL destinations).
           { forward_arguments = { type = "boolean", required = true, default = true } },
-          -- JSON-RPC methods that carry no tool authority and pass without a decision.
+          -- JSON-RPC methods that carry no tool authority and pass without a decision. They still need a
+          -- subject: a caller this plugin would refuse with 401 is refused for these too.
           { passthrough_methods = { type = "array", required = true, elements = { type = "string" },
                                     default = { "initialize", "notifications/initialized", "ping" } } },
 

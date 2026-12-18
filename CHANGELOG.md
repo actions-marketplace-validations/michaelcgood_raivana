@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed: the Kong plugin's pass-through methods skipped the subject check.** `initialize`,
+  `notifications/initialized` and `ping` (the default `passthrough_methods`) returned before the plugin resolved the
+  subject, so a caller it would refuse with `401` on `tools/call` could still reach the MCP server with them, for
+  example behind an auth plugin that admits anonymous consumers, or with `subject_source` set to `header` or
+  `jwt_claim`. They now need a subject like every other request; they still skip the PDP.
+
 ## 0.3.1 - 2026-12-18
 
 - **Official MCP Registry.** `server.json` describes the MCP server (`raivana mcp`, stdio) as

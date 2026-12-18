@@ -74,7 +74,7 @@ plugins:
 | `mcp_server` | Kong service name | MCP server id used in the resource and the tool id |
 | `tool_id_template` | `{server}.{tool}` | how a tool name becomes the catalog id, e.g. `mcp__{server}__{tool}` |
 | `forward_arguments` | `true` | send `tools/call` arguments to the PDP |
-| `passthrough_methods` | `initialize`, `notifications/initialized`, `ping` | JSON-RPC methods that pass without a decision |
+| `passthrough_methods` | `initialize`, `notifications/initialized`, `ping` | JSON-RPC methods that pass without a decision. They still need a subject: a caller refused with `401` on other methods is refused on these too |
 | `session_scope` | `header` | `header`: taint per (subject, session header). `subject`: one taint per subject for `session_ttl` |
 | `session_header` | `Mcp-Session-Id` | the session id header |
 | `require_session` | `false` | reject MCP requests without the session header (400) |
