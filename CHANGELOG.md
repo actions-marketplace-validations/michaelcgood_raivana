@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **LiteLLM proxy guardrail (`raivana.litellm_guardrail.RaivanaGuardrail`).** A post-call guardrail that blocks a
+  model response whose tool call would send data out once the conversation already holds private data and untrusted
+  input. Tool legs come from Raivana's capability manifests (mapped by MCP server prefix) or `tool_legs` globs;
+  `enforcement: log` records without blocking. Local and deterministic, no API key. Install with
+  `pip install "raivana[litellm]"`.
 - **Fixed: the Kong plugin's pass-through methods skipped the subject check.** `initialize`,
   `notifications/initialized` and `ping` (the default `passthrough_methods`) returned before the plugin resolved the
   subject, so a caller it would refuse with `401` on `tools/call` could still reach the MCP server with them, for
