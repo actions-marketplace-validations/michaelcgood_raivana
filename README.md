@@ -12,6 +12,8 @@ writes the fail-closed rule that blocks the chain.
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 [![raivana MCP server](https://glama.ai/mcp/servers/michaelcgood/raivana/badges/score.svg)](https://glama.ai/mcp/servers/michaelcgood/raivana)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-michaelcgood-raivana-53ac4578/badge.svg)](https://www.tensorblock.co/mcp/servers/github-michaelcgood-raivana-53ac4578)
+
 
 </div>
 
