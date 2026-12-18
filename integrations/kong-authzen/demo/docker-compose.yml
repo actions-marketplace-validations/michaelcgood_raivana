@@ -10,7 +10,7 @@ services:
       - ../../..:/src:ro
       - ./:/demo:ro
     environment:
-      # install from this checkout; set RAIVANA_SPEC=raivana==0.2.0 to use the PyPI release instead
+      # install from this checkout; set RAIVANA_SPEC=raivana==0.3.0 to use the PyPI release instead
       RAIVANA_SPEC: ${RAIVANA_SPEC:-/src}
     command: >
       sh -c "pip install --no-cache-dir --quiet \"$$RAIVANA_SPEC\" &&

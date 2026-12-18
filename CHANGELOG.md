@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-18
 
 - **GitHub Action with SARIF output.** `uses: michaelcgood/raivana@<tag>` scans a repository's MCP configs in CI,
   uploads the findings to GitHub code scanning and fails the check at a chosen severity (`fail-on`, default `high`).
