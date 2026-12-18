@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Official MCP Registry.** `server.json` describes the MCP server (`raivana mcp`, stdio) as
+  `io.github.michaelcgood/raivana`, and the release workflow publishes it to registry.modelcontextprotocol.io with
+  GitHub OIDC once the matching version is on PyPI. The README carries the `mcp-name` line the registry uses to
+  confirm ownership of the PyPI package.
+- The README shows a terminal demo GIF; `docs/assets/` media stay out of the sdist.
+
 ## 0.3.0 - 2026-12-18
 
 - **GitHub Action with SARIF output.** `uses: michaelcgood/raivana@<tag>` scans a repository's MCP configs in CI,
