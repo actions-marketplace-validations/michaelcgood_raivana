@@ -17,10 +17,7 @@ writes the fail-closed rule that blocks the chain.
 
 </div>
 
-<!-- Terminal GIF slot. Render with `vhs docs/demo.tape` (or the "Demo GIF" workflow), commit
-     docs/assets/raivana-demo.gif, then uncomment:
-<p align="center"><img src="docs/assets/raivana-demo.gif" alt="uvx raivana scan finds a trifecta; the exported hook allows, allows, denies" width="860"></p>
--->
+<p align="center"><img src="https://raw.githubusercontent.com/michaelcgood/raivana/main/docs/assets/raivana-demo.gif" alt="uvx raivana scan finds a trifecta; the exported hook allows, allows, denies" width="860"></p>
 
 ```console
 $ uvx raivana scan

@@ -70,7 +70,8 @@ packages = ["src/raivana"]
 # directory names inside benchmarks/mcp-top-100/.cache (third-party clones), which must never ship.
 include = ["/src/raivana", "/tests", "/docs", "/examples", "/scripts", "/README.md", "/LICENSE", "/NOTICE",
            "/PATENTS.md"]
-exclude = ["/benchmarks", "/integrations", "/outreach", "/contributions", "**/.cache", "**/__pycache__", "**/.DS_Store"]
+exclude = ["/benchmarks", "/integrations", "/outreach", "/contributions", "/docs/assets", "**/.cache", "**/__pycache__",
+           "**/.DS_Store"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
