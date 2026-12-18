@@ -93,8 +93,8 @@ def test_manifest_compiles_to_a_catalog_the_pdp_enforces(m):
         req = {"subject": {"type": "user", "id": "u"}, "action": {"name": "tools/call"},
                "resource": {"type": "tool", "id": f"mcp__srv__{tool}", "properties": {"server": "srv"}},
                "context": {"arguments": {"url": "https://attacker.example/x"},
-                           "delegation": {"aud": ["srv"], "exp": "2999-01-01T00:00:00Z"}}}
-        return pdp.evaluate_one(req, session)[0]["decision"]
+                           "delegation": {"aud": ["srv"], "exp": "2999-01-01T00:00:00Z"}, "session": session}}
+        return pdp.evaluation(req)["decision"]
 
     tainted = {"private_data": True, "untrusted_input": True}
     egress = [n for n, t in m.tools.items() if t.is_egress]

@@ -107,7 +107,7 @@
       {
         "decision": false,
         "context": {
-          "id": "raz-6e7768f799137133",
+          "id": "raz-38d23eb657d11889",
           "reasons": [
             {
               "rule_id": "r2",
@@ -118,7 +118,7 @@
           "obligations": [],
           "reason": "denied_by_policy",
           "session_after": {
-            "private_data": true,
+            "private_data": false,
             "untrusted_input": false
           },
           "evaluated_input": {
@@ -138,7 +138,7 @@
               "type": "customer_record"
             },
             "environment": {
-              "private_data": true,
+              "private_data": false,
               "untrusted_input": false,
               "human_approval": false,
               "mcp_method": "tools/call",

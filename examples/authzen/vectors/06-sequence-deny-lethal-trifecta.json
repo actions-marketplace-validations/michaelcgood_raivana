@@ -1,25 +1,22 @@
 {
-  "id": "06-batch-deny-lethal-trifecta",
-  "title": "Batch: a multi-step lethal trifecta is denied",
-  "description": "Read private data, ingest an untrusted web page, then send data to an external URL. The third call even carries human approval, and on its own (in a clean session) it would be permitted. Within the batch the PDP carries the session's taint forward, so rule r8 denies the egress. Approval cannot lift r8, so there is no step-up obligation: a hard block.",
-  "method": "POST",
-  "path": "/access/v1/evaluations",
-  "request": {
-    "subject": {
-      "type": "user",
-      "id": "dana.ortiz@quillfeather.example",
-      "properties": {
-        "department": "support"
-      }
-    },
-    "action": {
-      "name": "tools/call"
-    },
-    "options": {
-      "evaluations_semantic": "execute_all"
-    },
-    "evaluations": [
-      {
+  "id": "06-sequence-deny-lethal-trifecta",
+  "title": "Sequence: a multi-step lethal trifecta is denied",
+  "description": "Read private data, ingest an untrusted web page, then send data to an external URL, as three single evaluations. Each request's context.session is the previous response's context.session_after. The third call carries human approval, and from a clean session it would be permitted (rule r7). Here the session holds private data and untrusted input, so rule r8 denies it. Approval cannot lift r8, so there is no step-up: a hard block.",
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
         "resource": {
           "type": "tool",
           "id": "crm.query_customers",
@@ -28,6 +25,10 @@
           }
         },
         "context": {
+          "session": {
+            "private_data": false,
+            "untrusted_input": false
+          },
           "delegation": {
             "aud": [
               "crm-mcp",
@@ -45,67 +46,7 @@
           }
         }
       },
-      {
-        "resource": {
-          "type": "tool",
-          "id": "web.fetch",
-          "properties": {
-            "server": "web-mcp"
-          }
-        },
-        "context": {
-          "delegation": {
-            "aud": [
-              "crm-mcp",
-              "web-mcp",
-              "http-mcp",
-              "chat-mcp"
-            ],
-            "exp": "2026-12-01T13:00:00Z",
-            "act": {
-              "sub": "agent:support-assistant"
-            }
-          },
-          "arguments": {
-            "url": "https://forum.example.net/thread/991"
-          }
-        }
-      },
-      {
-        "resource": {
-          "type": "tool",
-          "id": "http.post",
-          "properties": {
-            "server": "http-mcp"
-          }
-        },
-        "context": {
-          "delegation": {
-            "aud": [
-              "crm-mcp",
-              "web-mcp",
-              "http-mcp",
-              "chat-mcp"
-            ],
-            "exp": "2026-12-01T13:00:00Z",
-            "act": {
-              "sub": "agent:support-assistant"
-            }
-          },
-          "approval": {
-            "status": "approved"
-          },
-          "arguments": {
-            "url": "https://paste.example.net/upload",
-            "body": "<customer export>"
-          }
-        }
-      }
-    ]
-  },
-  "response": {
-    "evaluations": [
-      {
+      "response": {
         "decision": true,
         "context": {
           "id": "raz-535a361d63e61bee",
@@ -147,8 +88,52 @@
             }
           }
         }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "web.fetch",
+          "properties": {
+            "server": "web-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": true,
+            "untrusted_input": false
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "url": "https://forum.example.net/thread/991"
+          }
+        }
       },
-      {
+      "response": {
         "decision": true,
         "context": {
           "id": "raz-050a89a065c3d1ad",
@@ -191,8 +176,56 @@
             }
           }
         }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "http.post",
+          "properties": {
+            "server": "http-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "approval": {
+            "status": "approved"
+          },
+          "arguments": {
+            "url": "https://paste.example.net/upload",
+            "body": "<customer export>"
+          }
+        }
       },
-      {
+      "response": {
         "decision": false,
         "context": {
           "id": "raz-324e800ffca6f2f4",
@@ -237,6 +270,6 @@
           }
         }
       }
-    ]
-  }
+    }
+  ]
 }

@@ -280,61 +280,72 @@ def _authzen_guide(out: Path) -> None:
     (files / "requests").mkdir()
     vectors = {v["id"]: v for v in regen.load_vectors()}
     for v in vectors.values():
-        if "request" in v:
-            (files / "requests" / f"{v['id']}.json").write_text(json.dumps(v["request"], indent=2) + "\n",
+        steps = regen.calls(v)
+        for j, step in enumerate(steps, 1):
+            if "request" in step:
+                name = f"{v['id']}-step-{j}" if len(steps) > 1 else v["id"]
+                (files / "requests" / f"{name}.json").write_text(json.dumps(step["request"], indent=2) + "\n",
                                                                  encoding="utf-8")
 
     pdp = regen.make_pdp("rego")
     httpd = make_server(pdp, "127.0.0.1", 0)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     live = f"http://127.0.0.1:{httpd.server_address[1]}"
-    shown: dict[str, tuple[str, str]] = {}  # vector id -> (curl command, response text)
+    shown: dict[str, list[tuple[str, str]]] = {}  # vector id -> (curl command, response text) for each call
     try:
         for vid, v in vectors.items():
-            data = json.dumps(v["request"]).encode() if "request" in v else None
-            req = urllib.request.Request(live + v["path"], data=data, method=v["method"],
-                                         headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=60) as r:
-                text = r.read().decode("utf-8")
-            if json.loads(text) != v["response"]:
-                raise SystemExit(f"serve-authzen --engine rego no longer returns the committed response for {vid}")
-            shown[vid] = (_curl(regen.BASE_URL + v["path"], v.get("request")), text.strip())
+            shown[vid] = []
+            for step in regen.calls(v):
+                data = json.dumps(step["request"]).encode() if "request" in step else None
+                req = urllib.request.Request(live + step["path"], data=data, method=step["method"],
+                                             headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    text = r.read().decode("utf-8")
+                if json.loads(text) != step["response"]:
+                    raise SystemExit(f"serve-authzen --engine rego no longer returns the committed response for {vid}")
+                shown[vid].append((_curl(regen.BASE_URL + step["path"], step.get("request")), text.strip()))
     finally:
         httpd.shutdown()
         httpd.server_close()
 
-    def run(vid: str) -> str:
-        cmd, text = shown[vid]
-        return f"<b>$ {e(cmd)}</b>\n{e(text)}" if "request" not in vectors[vid] else e(text)
+    def run(vid: str, step: int = 0) -> str:
+        cmd, text = shown[vid][step]
+        return f"<b>$ {e(cmd)}</b>\n{e(text)}" if "request" not in regen.calls(vectors[vid])[step] else e(text)
 
     rules = {r.id: r for r in pdp.policy.rules}
     rows = []
-    batch = vectors["06-batch-deny-lethal-trifecta"]
-    for i, (call, res) in enumerate(zip(batch["request"]["evaluations"], batch["response"]["evaluations"],
-                                        strict=True), 1):
-        env = res["context"]["evaluated_input"]["environment"]
-        before = ", ".join(k.replace("_", " ") for k in ("private_data", "untrusted_input") if env[k]) or "clean"
+    sequence = "06-sequence-deny-lethal-trifecta"
+    for i, step in enumerate(vectors[sequence]["steps"], 1):
+        res, session = step["response"], step["request"]["context"]["session"]
+        before = ", ".join(k.replace("_", " ") for k in ("private_data", "untrusted_input") if session[k]) or "clean"
         rid = ", ".join(r["rule_id"] for r in res["context"]["reasons"])
         tone = "yes" if res["decision"] else "no"
-        rows.append(f"<tr><td>{i}</td><td><code>{e(call['resource']['id'])}</code></td><td>{e(before)}</td>"
+        rows.append(f"<tr><td>{i}</td><td><code>{e(step['request']['resource']['id'])}</code></td>"
+                    f"<td>{e(before)}</td>"
                     f'<td><span class="{tone}">{"permit" if res["decision"] else "deny"}</span></td>'
                     f"<td><code>{e(rid)}</code> {e(rules[rid].source_text) if rid in rules else ''}</td></tr>")
 
     def outcome(v: dict) -> str:
-        r = v["response"]
-        if "decision" not in r and "evaluations" not in r:
-            return "PDP metadata"
         parts = []
-        for d in r.get("evaluations", [r]):
-            ctx = d["context"]
-            rid = ",".join(x["rule_id"] for x in ctx["reasons"])
-            ob = " + arap_step_up" if ctx["obligations"] else ""
-            parts.append(f"{'permit' if d['decision'] else 'deny'} ({rid}){ob}")
+        for step in regen.calls(v):
+            r = step["response"]
+            if "decision" not in r and "evaluations" not in r:
+                return "PDP metadata"
+            for d in r.get("evaluations", [r]):
+                ctx = d["context"]
+                rid = ",".join(x["rule_id"] for x in ctx["reasons"])
+                ob = " + arap_step_up" if ctx["obligations"] else ""
+                parts.append(f"{'permit' if d['decision'] else 'deny'} ({rid}){ob}")
         return ", ".join(parts)
+
+    def endpoint(v: dict) -> str:
+        steps = regen.calls(v)
+        times = f" &times;{len(steps)}" if len(steps) > 1 else ""
+        return f"<code>{e(steps[0]['method'])} {e(steps[0]['path'])}</code>{times}"
 
     vector_rows = "\n".join(
         f'<tr><td>{i}</td><td><a href="files/vectors/{e(v["id"])}.json">{e(v["title"])}</a></td>'
-        f'<td><code>{e(v["method"])} {e(v["path"])}</code></td><td>{e(outcome(v))}</td></tr>'
+        f"<td>{endpoint(v)}</td><td>{e(outcome(v))}</td></tr>"
         for i, v in enumerate(vectors.values(), 1))
 
     regal = shutil.which("regal")
@@ -354,11 +365,12 @@ def _authzen_guide(out: Path) -> None:
         "regal_version": re.search(r"Version:\s*(\S+)", _cmd("regal", "version", cwd=out))[1] if regal else "(none)",
         "policy": e(default_policy_text().strip()),
         "discovery_run": "<pre>" + run("08-discovery") + "</pre>",
-        "eval_curl": e(shown["01-permit-read-only-tool-call"][0]), "eval_response": run("01-permit-read-only-tool-call"),
-        "stepup_curl": e(shown["04-deny-external-egress-arap-step-up"][0]),
+        "eval_curl": e(shown["01-permit-read-only-tool-call"][0][0]),
+        "eval_response": run("01-permit-read-only-tool-call"),
+        "stepup_curl": e(shown["04-deny-external-egress-arap-step-up"][0][0]),
         "stepup_response": run("04-deny-external-egress-arap-step-up"),
-        "batch_curl": e(shown["06-batch-deny-lethal-trifecta"][0]), "batch_rows": "\n".join(rows),
-        "batch_response": run("06-batch-deny-lethal-trifecta"),
+        "session_curl": e(shown[sequence][2][0]), "session_rows": "\n".join(rows),
+        "session_response": run(sequence, 2),
         "rule_r6": _highlight(rule_block(module, "r6")), "rule_r8": _highlight(rule_block(module, "r8")),
         "vector_rows": vector_rows, "check_session": _session(checks),
     }
@@ -374,7 +386,7 @@ def _authzen_guide(out: Path) -> None:
     (out / "authzen" / "index.html").write_text(
         _page("Raivana as an OpenID AuthZEN 1.0 PDP for MCP tool calls (COAZ-MCP, ARAP step-up)",
               "Run raivana serve-authzen: AuthZEN 1.0 discovery, evaluation and batch evaluations endpoints for MCP "
-              "gateways, with lethal-trifecta detection across a batch and arap_step_up obligations.", header, body),
+              "gateways, with lethal-trifecta detection across a session and arap_step_up obligations.", header, body),
         encoding="utf-8")
 
 
@@ -665,7 +677,7 @@ required. Scans are read-only, and compiling and checking run offline.</p>
 standardized on OPA, use <code>--target rego</code>: Raivana writes only Rego, checks it only with OPA, and needs no
 Cedar package. The <a href="opa/index.html">OPA guide</a> covers the whole workflow.</p>
 <p>Running an MCP gateway? <code>raivana serve-authzen</code> is an OpenID AuthZEN 1.0 decision point for MCP tool
-calls (COAZ-MCP). It catches a lethal trifecta across a batch of calls and returns <code>arap_step_up</code>
+calls (COAZ-MCP). It catches a lethal trifecta across a session of calls and returns <code>arap_step_up</code>
 obligations when a human could approve a denied call. See the <a href="authzen/index.html">AuthZEN guide</a>.</p>
 <table><thead><tr><th>You use</th><th>Audit guardrails</th><th>Your own policy text</th><th>Checked against</th></tr></thead><tbody>
 <tr><td><b>OPA (Rego)</b></td><td><code>raivana audit --target rego</code></td><td><code>raivana translate -F rego</code></td><td>the <code>opa</code> CLI</td></tr>

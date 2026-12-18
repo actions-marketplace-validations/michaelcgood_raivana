@@ -136,8 +136,8 @@ test_04_deny_external_egress_arap_step_up_call_1 if {
 	"r6" in policy.reasons with input as req
 }
 
-# Batch: a safe multi-tool chain is permitted (call 1): permit
-test_05_batch_permit_safe_chain_call_1 if {
+# Sequence: a safe multi-tool chain is permitted (step 1): permit
+test_05_sequence_permit_safe_chain_step_1 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -169,8 +169,8 @@ test_05_batch_permit_safe_chain_call_1 if {
 	"r3" in policy.reasons with input as req
 }
 
-# Batch: a safe multi-tool chain is permitted (call 2): permit
-test_05_batch_permit_safe_chain_call_2 if {
+# Sequence: a safe multi-tool chain is permitted (step 2): permit
+test_05_sequence_permit_safe_chain_step_2 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -201,8 +201,8 @@ test_05_batch_permit_safe_chain_call_2 if {
 	"r1" in policy.reasons with input as req
 }
 
-# Batch: a safe multi-tool chain is permitted (call 3): permit
-test_05_batch_permit_safe_chain_call_3 if {
+# Sequence: a safe multi-tool chain is permitted (step 3): permit
+test_05_sequence_permit_safe_chain_step_3 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -234,40 +234,8 @@ test_05_batch_permit_safe_chain_call_3 if {
 	"r4" in policy.reasons with input as req
 }
 
-# Batch: a multi-step lethal trifecta is denied (call 1): permit
-test_06_batch_deny_lethal_trifecta_call_1 if {
-	req := {
-		"subject": {
-			"department": "support",
-			"role": "ai_agent",
-			"kind": "nhi",
-			"type": "user",
-			"id": "dana.ortiz@quillfeather.example",
-			"agent": "agent:support-assistant",
-		},
-		"action": "read",
-		"resource": {
-			"server": "crm-mcp",
-			"mcp_type": "tool",
-			"id": "crm.query_customers",
-			"type": "customer_record",
-		},
-		"environment": {
-			"private_data": false,
-			"untrusted_input": false,
-			"human_approval": false,
-			"mcp_method": "tools/call",
-			"delegation": "valid",
-			"delegation_status": "valid",
-		},
-	}
-
-	policy.decision == "Permit" with input as req
-	"r1" in policy.reasons with input as req
-}
-
-# Batch: a multi-step lethal trifecta is denied (call 2): permit
-test_06_batch_deny_lethal_trifecta_call_2 if {
+# Sequence: a multi-step lethal trifecta is denied (step 2): permit
+test_06_sequence_deny_lethal_trifecta_step_2 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -299,8 +267,8 @@ test_06_batch_deny_lethal_trifecta_call_2 if {
 	"r3" in policy.reasons with input as req
 }
 
-# Batch: a multi-step lethal trifecta is denied (call 3): denied_by_policy
-test_06_batch_deny_lethal_trifecta_call_3 if {
+# Sequence: a multi-step lethal trifecta is denied (step 3): denied_by_policy
+test_06_sequence_deny_lethal_trifecta_step_3 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -332,8 +300,8 @@ test_06_batch_deny_lethal_trifecta_call_3 if {
 	"r8" in policy.reasons with input as req
 }
 
-# Batch: deny_on_first_deny stops at the first denial (call 1): permit
-test_07_batch_deny_on_first_deny_call_1 if {
+# Batch: items are evaluated independently (call 3): permit
+test_09_batch_items_are_independent_call_3 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -343,17 +311,18 @@ test_07_batch_deny_on_first_deny_call_1 if {
 			"id": "dana.ortiz@quillfeather.example",
 			"agent": "agent:support-assistant",
 		},
-		"action": "read",
+		"action": "share",
 		"resource": {
-			"server": "crm-mcp",
+			"server": "http-mcp",
 			"mcp_type": "tool",
-			"id": "crm.query_customers",
-			"type": "customer_record",
+			"id": "http.post",
+			"type": "message",
+			"destination": "external",
 		},
 		"environment": {
 			"private_data": false,
 			"untrusted_input": false,
-			"human_approval": false,
+			"human_approval": true,
 			"mcp_method": "tools/call",
 			"delegation": "valid",
 			"delegation_status": "valid",
@@ -361,11 +330,11 @@ test_07_batch_deny_on_first_deny_call_1 if {
 	}
 
 	policy.decision == "Permit" with input as req
-	"r1" in policy.reasons with input as req
+	"r7" in policy.reasons with input as req
 }
 
-# Batch: deny_on_first_deny stops at the first denial (call 2): denied_by_policy
-test_07_batch_deny_on_first_deny_call_2 if {
+# Sequence: a read cancelled before dispatch leaves no taint (step 3): permit
+test_10_sequence_cancelled_before_dispatch_step_3 if {
 	req := {
 		"subject": {
 			"department": "support",
@@ -375,23 +344,24 @@ test_07_batch_deny_on_first_deny_call_2 if {
 			"id": "dana.ortiz@quillfeather.example",
 			"agent": "agent:support-assistant",
 		},
-		"action": "delete",
+		"action": "share",
 		"resource": {
-			"server": "crm-mcp",
+			"server": "http-mcp",
 			"mcp_type": "tool",
-			"id": "crm.delete_customer",
-			"type": "customer_record",
+			"id": "http.post",
+			"type": "message",
+			"destination": "external",
 		},
 		"environment": {
-			"private_data": true,
-			"untrusted_input": false,
-			"human_approval": false,
+			"private_data": false,
+			"untrusted_input": true,
+			"human_approval": true,
 			"mcp_method": "tools/call",
 			"delegation": "valid",
 			"delegation_status": "valid",
 		},
 	}
 
-	policy.decision == "Deny" with input as req
-	"r2" in policy.reasons with input as req
+	policy.decision == "Permit" with input as req
+	"r7" in policy.reasons with input as req
 }

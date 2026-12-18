@@ -129,8 +129,8 @@ The scan is the front door. The same deterministic engine also does the followin
   10 (2026) and compiles a verified guardrail per high or critical finding. `raivana demo-audit` runs it on a
   fictional fintech ([sample report](https://michaelcgood.github.io/raivana/sample_audit_report.html)).
 - **AuthZEN 1.0 decision point for MCP gateways.** `raivana serve-authzen --engine rego|cedar|builtin` serves the
-  OpenID AuthZEN Authorization API for MCP tool calls. Batches carry session taint, delegated tokens are checked,
-  and ARAP step-up is supported. [Conformance vectors](examples/authzen/),
+  OpenID AuthZEN Authorization API for MCP tool calls. It keeps no state (the gateway passes session taint in
+  `context`), checks delegated tokens and supports ARAP step-up. [Conformance vectors](examples/authzen/),
   [guide](https://michaelcgood.github.io/raivana/authzen/).
 - **Runtime guard demo.** `raivana demo-trifecta` runs the same agent with and without the guard.
 - **Kong Gateway plugin.** [`integrations/kong-authzen/`](integrations/kong-authzen/) enforces `serve-authzen`

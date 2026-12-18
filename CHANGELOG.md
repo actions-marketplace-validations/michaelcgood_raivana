@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Changed: `serve-authzen` batch items are independent.** `/access/v1/evaluations` no longer treats a batch as one
+  agent session: each item is decided on its own `context.session`, as in the Authorization API 1.0 (section 7.1).
+  For session-aware decisions, send single evaluations in order and pass each response's `context.session_after` as
+  the next request's `context.session`. Conformance vectors 5 and 6 are now sequences of single evaluations. New
+  vector 9 shows that a batch carries no state between items, and vector 10 pairs vector 6 with a read cancelled
+  before dispatch.
 - **Kong Gateway plugin** (`integrations/kong-authzen/`, not part of the Python package): `raivana-authzen`
   authorizes MCP tool calls and API requests at Kong through an OpenID AuthZEN 1.0 PDP such as
   `raivana serve-authzen`. It fails closed (403 on deny, 503 when the PDP is unavailable) and keeps session taint

@@ -351,8 +351,9 @@ can actually do. For MCP gateways that means:
 
 - **Run a ready-made PDP.** `raivana serve-authzen` serves the AuthZEN 1.0 evaluation and batch endpoints for
   requests in the COAZ-MCP shape. It decides with its built-in evaluator, Rego or Cedar; with Rego or Cedar the
-  built-in evaluator cross-checks the result, and any disagreement fails closed. It treats a batch as one session,
-  so a multi-step trifecta is denied, and checks a delegated token's `aud` and `exp`. A denial that human
+  built-in evaluator cross-checks the result, and any disagreement fails closed. It keeps no state: the gateway
+  passes session taint in `context`, so a multi-step trifecta is denied. It also checks a delegated token's `aud`
+  and `exp`. A denial that human
   approval would lift carries a step-up obligation and an ARAP access-request hint. Its conformance vectors are
   in `examples/authzen/`.
 - **Write the rule once in English** ("agents can send messages to external destinations unless the session

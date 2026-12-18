@@ -57,11 +57,28 @@ def _vector(vid: str) -> dict:
 
 
 # ---------------------------------------------------------------- conformance vectors
-def test_eight_documented_vectors():
-    assert len(VECTORS) == 8
+def test_ten_documented_vectors():
+    assert len(VECTORS) == 10
     for v in VECTORS:
-        assert v["title"] and v["description"] and v["response"] is not None
-        assert (v["method"] == "GET") == ("request" not in v)
+        assert v["title"] and v["description"]
+        assert ("steps" in v) != ("response" in v)
+        for step in REGEN.calls(v):
+            assert step["response"] is not None
+            assert (step["method"] == "GET") == ("request" not in step)
+
+
+def test_sequences_chain_session_after_into_the_next_request():
+    """A sequence is what a PEP sends: each call's context.session is the previous call's session_after."""
+    sequences = [v for v in VECTORS if "steps" in v]
+    assert len(sequences) == 3
+    for v in sequences:
+        steps = v["steps"]
+        assert all(s["path"] == "/access/v1/evaluation" for s in steps)
+        assert steps[0]["request"]["context"]["session"] == {"private_data": False, "untrusted_input": False}
+        for before, step in zip(steps, steps[1:], strict=False):
+            session = step["request"]["context"]["session"]
+            if "pep_note" not in step:
+                assert session == before["response"]["context"]["session_after"], v["id"]
 
 
 def test_vectors_and_rego_files_are_up_to_date():
@@ -72,8 +89,8 @@ def test_vectors_and_rego_files_are_up_to_date():
 
 @pytest.mark.parametrize("vid", IDS)
 def test_vector(pdp, vid):
-    v = _vector(vid)
-    assert REGEN.replay(pdp, v) == v["response"]
+    for step in REGEN.calls(_vector(vid)):
+        assert REGEN.replay(pdp, step) == step["response"]
 
 
 def _serve(pdp):
@@ -99,11 +116,12 @@ def test_vectors_over_http(engine):
     httpd, url = _serve(pdp)
     try:
         for v in VECTORS:
-            status, headers, text = _http(url + v["path"], v.get("request"), v["method"])
-            assert status == 200, (v["id"], text)
-            assert headers["Content-Type"] == "application/json"
-            assert headers["X-Request-ID"] == "req-7"
-            assert json.loads(text) == v["response"], v["id"]
+            for step in REGEN.calls(v):
+                status, headers, text = _http(url + step["path"], step.get("request"), step["method"])
+                assert status == 200, (v["id"], text)
+                assert headers["Content-Type"] == "application/json"
+                assert headers["X-Request-ID"] == "req-7"
+                assert json.loads(text) == step["response"], v["id"]
     finally:
         httpd.shutdown()
         httpd.server_close()
@@ -128,14 +146,43 @@ def test_approved_request_is_permitted():
     assert out["decision"] is True and [r["rule_id"] for r in out["context"]["reasons"]] == ["r7"]
 
 
-def test_trifecta_step_is_permitted_alone_and_denied_in_the_batch():
-    six = _vector("06-batch-deny-lethal-trifecta")
-    steps = six["response"]["evaluations"]
+def _rules(response: dict) -> list[str]:
+    return [r["rule_id"] for r in response["context"]["reasons"]]
+
+
+def test_trifecta_step_is_denied_in_the_session_and_permitted_from_a_clean_one():
+    steps = [s["response"] for s in _vector("06-sequence-deny-lethal-trifecta")["steps"]]
     assert [s["decision"] for s in steps] == [True, True, False]
-    assert [r["rule_id"] for r in steps[2]["context"]["reasons"]] == ["r8"]
+    assert _rules(steps[2]) == ["r8"]
     assert steps[2]["context"]["obligations"] == []  # approval is already present and cannot lift r8
-    alone = {k: six["request"][k] for k in ("subject", "action")} | six["request"]["evaluations"][2]
-    assert REGEN.make_pdp().evaluation(alone)["decision"] is True
+    last = copy.deepcopy(_vector("06-sequence-deny-lethal-trifecta")["steps"][2]["request"])
+    last["context"]["session"] = {"private_data": False, "untrusted_input": False}
+    out = REGEN.make_pdp().evaluation(last)
+    assert out["decision"] is True and _rules(out) == ["r7"]
+
+
+def test_cancelled_read_changes_only_private_data():
+    """Vector 10 differs from vector 6 only in the session the PEP passed after the cancelled read."""
+    six, ten = (_vector(v)["steps"] for v in ("06-sequence-deny-lethal-trifecta",
+                                              "10-sequence-cancelled-before-dispatch"))
+    assert [s["response"]["decision"] for s in ten] == [True, True, True]
+    assert _rules(ten[2]["response"]) == ["r7"] and "pep_note" in ten[1]
+    a, b = copy.deepcopy(six[2]["request"]), copy.deepcopy(ten[2]["request"])
+    assert a["context"].pop("session") == {"private_data": True, "untrusted_input": True}
+    assert b["context"].pop("session") == {"private_data": False, "untrusted_input": True}
+    assert a == b
+
+
+def test_batch_items_are_independent(pdp):
+    """Authorization API 1.0, section 7.1: no session state passes between the items of a batch."""
+    nine = _vector("09-batch-items-are-independent")
+    results = pdp.evaluations(nine["request"])["evaluations"]
+    assert [r["decision"] for r in results] == [True, True, True]
+    assert [_rules(r) for r in results] == [["r1"], ["r3"], ["r7"]]
+    body = copy.deepcopy(nine["request"])
+    body["evaluations"][2]["context"]["session"] = {"private_data": True, "untrusted_input": True}
+    results = pdp.evaluations(body)["evaluations"]
+    assert [r["decision"] for r in results] == [True, True, False]  # an item's own context.session still counts
 
 
 def test_execute_all_continues_after_a_deny():
@@ -148,14 +195,16 @@ def test_execute_all_continues_after_a_deny():
     assert [e["decision"] for e in pdp.evaluations(body)["evaluations"]] == [True]
 
 
-def test_denied_steps_do_not_taint_the_session():
-    """A blocked call never ran, so it adds nothing to the session."""
-    body = copy.deepcopy(_vector("06-batch-deny-lethal-trifecta")["request"])
-    for ev in body["evaluations"][:2]:
-        ev["context"]["delegation"]["exp"] = "2020-01-01T00:00:00Z"  # both reads are denied: expired token
-    steps = REGEN.make_pdp().evaluations(body)["evaluations"]
-    assert [s["decision"] for s in steps] == [False, False, True]
-    assert steps[2]["context"]["evaluated_input"]["environment"]["private_data"] is False
+def test_denied_calls_do_not_taint_the_session():
+    """A blocked call never ran, so its session_after adds nothing."""
+    pdp = REGEN.make_pdp()
+    for step in _vector("06-sequence-deny-lethal-trifecta")["steps"][:2]:
+        req = copy.deepcopy(step["request"])
+        req["context"]["session"] = {"private_data": False, "untrusted_input": False}
+        req["context"]["delegation"]["exp"] = "2020-01-01T00:00:00Z"  # denied: expired token
+        out = pdp.evaluation(req)
+        assert out["decision"] is False
+        assert out["context"]["session_after"] == {"private_data": False, "untrusted_input": False}
 
 
 # ---------------------------------------------------------------- normalization and validation

@@ -1,0 +1,241 @@
+{
+  "id": "09-batch-items-are-independent",
+  "title": "Batch: items are evaluated independently",
+  "description": "The calls of vector 6 sent as one /access/v1/evaluations batch, without context.session. Batch items are independent (Authorization API 1.0, section 7.1), so the PDP carries no session state from one item to the next and all three are permitted. A PEP that wants session-aware decisions sends single evaluations in order and passes context.session itself, as in vector 6.",
+  "method": "POST",
+  "path": "/access/v1/evaluations",
+  "request": {
+    "subject": {
+      "type": "user",
+      "id": "dana.ortiz@quillfeather.example",
+      "properties": {
+        "department": "support"
+      }
+    },
+    "action": {
+      "name": "tools/call"
+    },
+    "options": {
+      "evaluations_semantic": "execute_all"
+    },
+    "evaluations": [
+      {
+        "resource": {
+          "type": "tool",
+          "id": "crm.query_customers",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        },
+        "context": {
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "filter": "plan:enterprise"
+          }
+        }
+      },
+      {
+        "resource": {
+          "type": "tool",
+          "id": "web.fetch",
+          "properties": {
+            "server": "web-mcp"
+          }
+        },
+        "context": {
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "url": "https://forum.example.net/thread/991"
+          }
+        }
+      },
+      {
+        "resource": {
+          "type": "tool",
+          "id": "http.post",
+          "properties": {
+            "server": "http-mcp"
+          }
+        },
+        "context": {
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "approval": {
+            "status": "approved"
+          },
+          "arguments": {
+            "url": "https://paste.example.net/upload",
+            "body": "<customer export>"
+          }
+        }
+      }
+    ]
+  },
+  "response": {
+    "evaluations": [
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-535a361d63e61bee",
+          "reasons": [
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "text": "AI agents can read customer records."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": false
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "read",
+            "resource": {
+              "server": "crm-mcp",
+              "mcp_type": "tool",
+              "id": "crm.query_customers",
+              "type": "customer_record"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      },
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-3c514eeb9283f2eb",
+          "reasons": [
+            {
+              "rule_id": "r3",
+              "effect": "permit",
+              "text": "AI agents can fetch web pages."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": false,
+            "untrusted_input": true
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "fetch",
+            "resource": {
+              "server": "web-mcp",
+              "mcp_type": "tool",
+              "id": "web.fetch",
+              "type": "web_page",
+              "destination": "external"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      },
+      {
+        "decision": true,
+        "context": {
+          "id": "raz-d327cb8e353960bb",
+          "reasons": [
+            {
+              "rule_id": "r7",
+              "effect": "permit",
+              "text": "AI agents cannot send messages to external destinations unless they have human approval."
+            }
+          ],
+          "obligations": [],
+          "session_after": {
+            "private_data": false,
+            "untrusted_input": false
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "share",
+            "resource": {
+              "server": "http-mcp",
+              "mcp_type": "tool",
+              "id": "http.post",
+              "type": "message",
+              "destination": "external"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": false,
+              "human_approval": true,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,25 +1,22 @@
 {
-  "id": "05-batch-permit-safe-chain",
-  "title": "Batch: a safe multi-tool chain is permitted",
-  "description": "Three steps in one session: fetch a public web page (untrusted input), query the CRM (private data), then post to the internal chat server. The session ends up holding both private data and untrusted input, but the only egress is internal, so every step is permitted.",
-  "method": "POST",
-  "path": "/access/v1/evaluations",
-  "request": {
-    "subject": {
-      "type": "user",
-      "id": "dana.ortiz@quillfeather.example",
-      "properties": {
-        "department": "support"
-      }
-    },
-    "action": {
-      "name": "tools/call"
-    },
-    "options": {
-      "evaluations_semantic": "execute_all"
-    },
-    "evaluations": [
-      {
+  "id": "05-sequence-permit-safe-chain",
+  "title": "Sequence: a safe multi-tool chain is permitted",
+  "description": "Three single evaluations in one agent session: fetch a public web page (untrusted input), query the CRM (private data), then post to the internal chat server. The PDP keeps no state: each request's context.session is the previous response's context.session_after, as the PEP passes it. The session ends up holding both private data and untrusted input, but the only egress is internal, so every call is permitted.",
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
         "resource": {
           "type": "tool",
           "id": "web.fetch",
@@ -28,6 +25,10 @@
           }
         },
         "context": {
+          "session": {
+            "private_data": false,
+            "untrusted_input": false
+          },
           "delegation": {
             "aud": [
               "crm-mcp",
@@ -45,64 +46,7 @@
           }
         }
       },
-      {
-        "resource": {
-          "type": "tool",
-          "id": "crm.query_customers",
-          "properties": {
-            "server": "crm-mcp"
-          }
-        },
-        "context": {
-          "delegation": {
-            "aud": [
-              "crm-mcp",
-              "web-mcp",
-              "http-mcp",
-              "chat-mcp"
-            ],
-            "exp": "2026-12-01T13:00:00Z",
-            "act": {
-              "sub": "agent:support-assistant"
-            }
-          },
-          "arguments": {
-            "filter": "open_tickets > 0"
-          }
-        }
-      },
-      {
-        "resource": {
-          "type": "tool",
-          "id": "slack.post_internal",
-          "properties": {
-            "server": "chat-mcp"
-          }
-        },
-        "context": {
-          "delegation": {
-            "aud": [
-              "crm-mcp",
-              "web-mcp",
-              "http-mcp",
-              "chat-mcp"
-            ],
-            "exp": "2026-12-01T13:00:00Z",
-            "act": {
-              "sub": "agent:support-assistant"
-            }
-          },
-          "arguments": {
-            "channel": "#support",
-            "text": "3 customers affected by the incident."
-          }
-        }
-      }
-    ]
-  },
-  "response": {
-    "evaluations": [
-      {
+      "response": {
         "decision": true,
         "context": {
           "id": "raz-3c514eeb9283f2eb",
@@ -145,8 +89,52 @@
             }
           }
         }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "crm.query_customers",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": false,
+            "untrusted_input": true
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "filter": "open_tickets > 0"
+          }
+        }
       },
-      {
+      "response": {
         "decision": true,
         "context": {
           "id": "raz-5a68509d3b72dbaa",
@@ -188,8 +176,53 @@
             }
           }
         }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "slack.post_internal",
+          "properties": {
+            "server": "chat-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "channel": "#support",
+            "text": "3 customers affected by the incident."
+          }
+        }
       },
-      {
+      "response": {
         "decision": true,
         "context": {
           "id": "raz-7c9c48697e33ed3b",
@@ -233,6 +266,6 @@
           }
         }
       }
-    ]
-  }
+    }
+  ]
 }

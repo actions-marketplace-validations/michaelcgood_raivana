@@ -5,7 +5,7 @@ policy decision point (PDP). An MCP gateway, or any other policy enforcement poi
 or resource read may proceed. The answer comes from a compiled policy evaluated by Raivana's built-in evaluator, OPA
 (Rego v1) or Cedar. No language model is in the decision path.
 
-This folder holds eight request/response pairs that pin down that behavior, plus the Rego the policy compiles to.
+This folder holds ten vectors that pin down that behavior, plus the Rego the policy compiles to.
 Site guide: <https://michaelcgood.github.io/raivana/authzen/>
 
 ```bash
@@ -21,12 +21,17 @@ raivana serve-authzen --engine rego --port 8080          # decide with `opa eval
 | 2 | [`02-deny-destructive-tool-call.json`](vectors/02-deny-destructive-tool-call.json) | `/access/v1/evaluation` | deny (`r2`), hard block |
 | 3 | [`03-deny-resource-read-audience-mismatch.json`](vectors/03-deny-resource-read-audience-mismatch.json) | `/access/v1/evaluation` | deny (`r5`): token `aud` does not name the server |
 | 4 | [`04-deny-external-egress-arap-step-up.json`](vectors/04-deny-external-egress-arap-step-up.json) | `/access/v1/evaluation` | deny (`r6`) with an `arap_step_up` obligation |
-| 5 | [`05-batch-permit-safe-chain.json`](vectors/05-batch-permit-safe-chain.json) | `/access/v1/evaluations` | permit, permit, permit |
-| 6 | [`06-batch-deny-lethal-trifecta.json`](vectors/06-batch-deny-lethal-trifecta.json) | `/access/v1/evaluations` | permit, permit, deny (`r8`) |
+| 5 | [`05-sequence-permit-safe-chain.json`](vectors/05-sequence-permit-safe-chain.json) | `/access/v1/evaluation` ×3, one session | permit, permit, permit |
+| 6 | [`06-sequence-deny-lethal-trifecta.json`](vectors/06-sequence-deny-lethal-trifecta.json) | `/access/v1/evaluation` ×3, one session | permit, permit, deny (`r8`) |
 | 7 | [`07-batch-deny-on-first-deny.json`](vectors/07-batch-deny-on-first-deny.json) | `/access/v1/evaluations` | permit, deny; third call not evaluated |
 | 8 | [`08-discovery.json`](vectors/08-discovery.json) | `GET /.well-known/authzen-configuration` | PDP metadata |
+| 9 | [`09-batch-items-are-independent.json`](vectors/09-batch-items-are-independent.json) | `/access/v1/evaluations` | vector 6's calls as one batch: permit ×3, no state carried between items |
+| 10 | [`10-sequence-cancelled-before-dispatch.json`](vectors/10-sequence-cancelled-before-dispatch.json) | `/access/v1/evaluation` ×3, one session | the pair to vector 6: the read is cancelled before dispatch, so the post is permitted (`r7`) |
 
-Each file has `id`, `title`, `description`, `method`, `path`, `request` (absent for the GET) and `response`.
+Each file has `id`, `title` and `description`. A single call adds `method`, `path`, `request` (absent for the GET)
+and `response`. A sequence (vectors 5, 6 and 10) has `steps` instead: single evaluations in one agent session, each
+with its own `method`, `path`, `request` and `response`. Each request's `context.session` is the previous response's
+`context.session_after`, as a PEP would pass it, unless the step's `pep_note` says why the PEP passed something else.
 The requests are written by hand. The responses are generated:
 
 ```bash
@@ -52,7 +57,8 @@ Deny by default.
 ```
 
 It compiles to [`mcp-authzen.rego`](mcp-authzen.rego) (Rego v1, clean under `opa check --strict`, `opa fmt` and
-`regal lint`). [`mcp-authzen_test.rego`](mcp-authzen_test.rego) has one `opa test` case per call in the vectors, and
+`regal lint`). [`mcp-authzen_test.rego`](mcp-authzen_test.rego) has one `opa test` case per distinct input in the
+vectors, and
 [`input.json`](input.json) is the evaluated input of vector 4:
 
 ```bash
@@ -75,13 +81,27 @@ Use your own policy and tool catalog with `--policy policy.txt --catalog catalog
 | `context.arguments.url` (per catalog) | `resource.destination` | `internal` for the catalog's internal domains, otherwise `external`. |
 | `resource.properties.annotations.destructiveHint: true` | `action: delete` | Server annotations can only make a call stricter. |
 | `context.delegation` `aud`, `exp` | `environment.delegation` | `valid` only if `exp` is in the future and `aud` includes the server; else `invalid`, with the cause in `delegation_status` (`missing`, `expired`, `audience_mismatch`). |
-| `context.session`, earlier batch steps | `environment.private_data`, `environment.untrusted_input` | A permitted call to a tool marked `reads_private` or `ingests_untrusted` taints the rest of the batch. A denied call adds nothing. |
+| `context.session` | `environment.private_data`, `environment.untrusted_input` | Passed by the PEP. The PDP keeps no state between calls or between the items of a batch. |
 | `context.approval.status: "approved"` | `environment.human_approval` | Set by the gateway after a human approves. Never let the agent supply it. |
 
 The PDP computes `delegation`, `delegation_status`, `private_data`, `untrusted_input`, `human_approval` and
 `mcp_method` itself: the same keys in `context` are ignored. Every response includes the input that was evaluated
 (`context.evaluated_input`), the rules that decided it (`context.reasons`), and for MCP calls the session's taint
 flags after the call (`context.session_after`).
+
+## Session state
+
+The PDP is stateless. The PEP carries the session: after a call has run, it passes that response's
+`context.session_after` as the next call's `context.session`. A call to a tool marked `reads_private` or
+`ingests_untrusted` taints the session if it is permitted. A denied call adds nothing, because it never ran.
+
+The PEP may leave a permitted call's taint out only when it knows the call never ran, for example because it
+cancelled the call before dispatch (vector 10). If the outcome is unknown, such as a timeout after dispatch, the
+PEP applies `session_after` as if the call ran.
+
+Items of an `/access/v1/evaluations` batch are independent (Authorization API 1.0, section 7.1). Each is decided on
+its own `context.session`, and nothing carries over from earlier items (vector 9). For session-aware decisions,
+send single evaluations in order, as in vectors 5, 6 and 10.
 
 ## Hard block or step-up
 

@@ -47,7 +47,7 @@ request as follows. Attributes in the second column are set by the PDP only. A c
 <tr><td><code>context.arguments.url</code></td><td><code>resource.destination</code></td><td><code>internal</code> for the catalog's internal domains, otherwise <code>external</code>.</td></tr>
 <tr><td><code>annotations.destructiveHint</code></td><td><code>action: delete</code></td><td>Tool annotations can only make a call stricter.</td></tr>
 <tr><td><code>context.delegation.aud</code>, <code>exp</code></td><td><code>environment.delegation</code></td><td><code>valid</code> only if the token has not expired and its audience includes <code>resource.properties.server</code>. The cause of an invalid token is in <code>delegation_status</code>.</td></tr>
-<tr><td><code>context.session</code>, earlier calls in a batch</td><td><code>private_data</code>, <code>untrusted_input</code></td><td>Session taint. Only permitted calls add to it.</td></tr>
+<tr><td><code>context.session</code></td><td><code>private_data</code>, <code>untrusted_input</code></td><td>Session taint, passed by the PEP. The PDP keeps no state between calls.</td></tr>
 <tr><td><code>context.approval.status</code></td><td><code>human_approval</code></td><td><code>true</code> only for <code>"approved"</code>.</td></tr>
 </tbody></table>
 <p class="note">The PDP trusts the request's <code>context</code>. Your gateway must set <code>approval</code> only after a
@@ -64,18 +64,28 @@ expiry). Once the human approves, it re-sends the request with <code>context.app
 (<code>r2</code>) or an expired or mismatched token (<code>r5</code>), is final.</p>
 {{rule_r6}}
 
-<h2 id="batch">Batch: catching a multi-step lethal trifecta</h2>
-<p><code>/access/v1/evaluations</code> takes a list of calls. Raivana treats them as one agent session, in order. After
-each permitted call, it records whether the session now holds private data or untrusted input. That catches a
-sequence whose steps each look fine on their own: read customer records, fetch an untrusted page, then send data
-out. The third call even carries a human approval, and in a fresh session it would be permitted.</p>
-<pre>{{batch_curl}}</pre>
-<table><thead><tr><th>Call</th><th>Tool</th><th>Session before</th><th>Decision</th><th>Rule</th></tr></thead><tbody>
-{{batch_rows}}
+<h2 id="session">A session: catching a multi-step lethal trifecta</h2>
+<p>The PDP keeps no state. For an MCP call, the response's <code>context.session_after</code> says whether the session
+holds private data or untrusted input once the call has run. The PEP passes it as the next call's
+<code>context.session</code>. A denied call adds nothing, because it never ran. That catches a sequence whose steps
+each look fine on their own: read customer records, fetch an untrusted page, then send data out. The third call even
+carries a human approval, and from a clean session it would be permitted.</p>
+<table><thead><tr><th>Call</th><th>Tool</th><th><code>context.session</code></th><th>Decision</th><th>Rule</th></tr></thead><tbody>
+{{session_rows}}
 </tbody></table>
-<details><summary>Full response</summary><pre>{{batch_response}}</pre></details>
+<p>The third request:</p>
+<pre>{{session_curl}}</pre>
+<details><summary>Full response</summary><pre>{{session_response}}</pre></details>
 <p>Rule <code>r8</code> is a hard block. Approval cannot lift it, so there is no obligation:</p>
 {{rule_r8}}
+<p>A PEP should leave a permitted call's taint out of the session only when it knows the call never ran, for example
+because it was cancelled before dispatch (vector 10). If the outcome is unknown, such as a timeout after dispatch,
+it applies <code>session_after</code> as if the call ran.</p>
+
+<h2 id="batch">Batch evaluations</h2>
+<p><code>/access/v1/evaluations</code> decides each item on its own, as in the Authorization API (section 7.1). No
+session state passes from one item to the next. An item's taint comes only from its own <code>context.session</code>
+(vector 9).</p>
 <table><thead><tr><th><code>options.evaluations_semantic</code></th><th>Behavior</th></tr></thead><tbody>
 <tr><td><code>execute_all</code> (default)</td><td>Evaluate every call and return every decision.</td></tr>
 <tr><td><code>deny_on_first_deny</code></td><td>Stop at the first denial. The response is shorter than the request.</td></tr>
@@ -95,7 +105,7 @@ for every call. A call that sets one of them replaces the default. A malformed c
 <code>"evaluation_error"</code>). The <a href="../opa/index.html">OPA guide</a> covers the Rego side in depth.</p>
 
 <h2 id="conformance">Conformance vectors</h2>
-<p>Eight request/response pairs pin this behavior down. The test suite replays each one against the built-in
+<p>Ten vectors pin this behavior down. The test suite replays each one against the built-in
 evaluator, OPA and Cedar, directly and over HTTP, and expects the same response byte for byte.</p>
 <table><thead><tr><th>#</th><th>Vector</th><th>Endpoint</th><th>Outcome</th></tr></thead><tbody>
 {{vector_rows}}

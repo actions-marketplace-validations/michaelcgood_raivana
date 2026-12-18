@@ -24,8 +24,9 @@ Environment attributes are computed by the PDP and cannot be set directly by the
 
 * ``delegation`` / ``delegation_status`` - from ``context.delegation`` (``aud`` and ``exp`` of the delegated token):
   ``valid`` only when the token has not expired and its audience includes the MCP server
-* ``private_data`` / ``untrusted_input`` - the session's taint flags: ``context.session`` plus, within a batch, what
-  the permitted earlier steps did (a tool that reads private data, a tool that ingests untrusted content)
+* ``private_data`` / ``untrusted_input`` - the session's taint flags, from ``context.session``. The PDP keeps no
+  state: each MCP response carries ``context.session_after``, and the PEP passes it as the next call's
+  ``context.session`` once the call has run. Items of a batch are independent (Authorization API 1.0, section 7.1)
 * ``human_approval`` - true only when ``context.approval.status`` is ``"approved"``
 
 A denial that human approval would lift (the same request, re-evaluated with ``human_approval`` true, is permitted)
@@ -244,17 +245,16 @@ def delegation_status(delegation: Any, server: str | None, now: _dt.datetime) ->
     return "valid" if server and server in auds else "audience_mismatch"
 
 
-def normalize(req: dict[str, Any], catalog: Catalog, now: _dt.datetime,
-              session: dict[str, bool] | None = None) -> Normalized:
-    """An AuthZEN request -> Raivana's canonical input. `session` holds the taint flags of earlier batch steps."""
+def normalize(req: dict[str, Any], catalog: Catalog, now: _dt.datetime) -> Normalized:
+    """An AuthZEN request -> Raivana's canonical input."""
     subject, action, resource, context = validate(req)
     method = action["name"]
     sess = context.get("session") if isinstance(context.get("session"), dict) else {}
     approval = context.get("approval") if isinstance(context.get("approval"), dict) else {}
     env = {k: v for k, v in _scalars(context).items() if k not in RESERVED_ENV}
     env.update({
-        "private_data": sess.get("private_data") is True or bool((session or {}).get("private_data")),
-        "untrusted_input": sess.get("untrusted_input") is True or bool((session or {}).get("untrusted_input")),
+        "private_data": sess.get("private_data") is True,
+        "untrusted_input": sess.get("untrusted_input") is True,
         "human_approval": approval.get("status") == "approved",
     })
     sprops, rprops = _scalars(subject.get("properties")), _scalars(resource.get("properties"))
@@ -464,10 +464,13 @@ class AuthZenPDP:
         blob = json.dumps({"policy": self.policy.fingerprint(), "input": request}, sort_keys=True, default=str)
         return "raz-" + hashlib.sha256(blob.encode()).hexdigest()[:16]
 
-    def evaluate_one(self, req: Any, session: dict[str, bool] | None = None) -> tuple[dict[str, Any], dict[str, bool]]:
-        """One decision. Returns the AuthZEN response and the session's taint flags after the call."""
+    def evaluation(self, req: Any) -> dict[str, Any]:
+        """POST /access/v1/evaluation: one decision. Raises RequestError for a malformed request.
+
+        For an MCP call the response's `context.session_after` holds the session's taint flags once the call has run
+        (a denied call adds nothing). The PEP passes them as the next call's `context.session`."""
         now = self.clock()
-        norm = normalize(req, self.catalog, now, session)
+        norm = normalize(req, self.catalog, now)
         request = norm.request
         out = self._decide(request)
         ctx: dict[str, Any] = {"id": self._id(request), "reasons": [self._reason(r) for r in out.reasons],
@@ -478,11 +481,10 @@ class AuthZenPDP:
                 ctx["error"] = {"status": 500, "message": out.error}
             if out.code in ("denied_by_policy", "no_matching_permit") and not request["environment"]["human_approval"]:
                 self._step_up(request, out, ctx, now)
-        after = norm.session_after(out.allowed)
         if norm.mcp:
-            ctx["session_after"] = after
+            ctx["session_after"] = norm.session_after(out.allowed)
         ctx["evaluated_input"] = request
-        return {"decision": out.allowed, "context": ctx}, after
+        return {"decision": out.allowed, "context": ctx}
 
     def _step_up(self, request: dict[str, Any], out: _Outcome, ctx: dict[str, Any], now: _dt.datetime) -> None:
         """If human approval alone would turn this denial into a permit, say so (ARAP step-up)."""
@@ -504,12 +506,9 @@ class AuthZenPDP:
             "expires_at": _rfc3339(now + _dt.timedelta(seconds=self.approval_ttl)),
             "display": {"title": "Human approval required", "description": text}}
 
-    def evaluation(self, req: Any) -> dict[str, Any]:
-        """POST /access/v1/evaluation. Raises RequestError for a malformed request."""
-        return self.evaluate_one(req)[0]
-
     def evaluations(self, body: Any) -> dict[str, Any]:
-        """POST /access/v1/evaluations. The steps of a batch share one session, in order."""
+        """POST /access/v1/evaluations. Each item is decided on its own (Authorization API 1.0, section 7.1): no session
+        state passes from one item to the next. An item's session taint comes only from its own `context.session`."""
         if not isinstance(body, dict):
             raise RequestError("the request body must be a JSON object")
         items = body.get("evaluations")
@@ -524,7 +523,6 @@ class AuthZenPDP:
         if semantic not in SEMANTICS:
             raise RequestError(f"options.evaluations_semantic must be one of {', '.join(SEMANTICS)}")
         defaults = {k: body[k] for k in ("subject", "action", "resource", "context") if k in body}
-        session: dict[str, bool] = {}
         results = []
         for item in items:
             merged = {**defaults, **({k: item[k] for k in ("subject", "action", "resource", "context") if k in item}
@@ -532,7 +530,7 @@ class AuthZenPDP:
             try:
                 if not isinstance(item, dict):
                     raise RequestError("each evaluation must be an object")
-                resp, session = self.evaluate_one(merged, session)
+                resp = self.evaluation(merged)
             except RequestError as e:
                 resp = {"decision": False, "context": {"id": self._id(merged), "reasons": [], "obligations": [],
                                                        "reason": "invalid_request",

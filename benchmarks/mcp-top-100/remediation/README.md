@@ -117,7 +117,8 @@ workspace root, which are literals in the policies, with your own.
 ## A ready-made decision point
 
 `raivana serve-authzen` is an AuthZEN 1.0 PDP for COAZ-MCP requests that decides with raivana's built-in evaluator,
-Rego or Cedar, fails closed when engines disagree, and treats a batch as one session. Its conformance vectors are
+Rego or Cedar, fails closed when engines disagree, and keeps no state (the gateway passes session taint in
+`context`). Its conformance vectors are
 in [`examples/authzen/`](../../../examples/authzen/README.md). The packs here are the stand-alone alternative for a
 gateway that already runs OPA or Cedar.
 

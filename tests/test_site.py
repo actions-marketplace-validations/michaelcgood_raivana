@@ -108,12 +108,12 @@ def test_opa_guide_shows_an_opa_only_run(site):
 def test_authzen_guide_shows_real_pdp_responses(site):
     out, _ = site
     page = (out / "authzen" / "index.html").read_text(encoding="utf-8")
-    assert "{{" not in page and "PASS: 12/12" in page
-    for anchor in ("discovery", "evaluation", "step-up", "batch", "conformance"):
+    assert "{{" not in page and "PASS: 11/11" in page
+    for anchor in ("discovery", "evaluation", "step-up", "session", "batch", "conformance"):
         assert f'id="{anchor}"' in page
     assert "&quot;arap_step_up&quot;" in page and "&quot;access_evaluations_endpoint&quot;" in page
-    assert page.count('<tr><td>') >= 8 + 3  # eight vectors, three batch calls
-    assert len(list((out / "authzen" / "files" / "vectors").glob("*.json"))) == 8
+    assert page.count('<tr><td>') >= 10 + 3  # ten vectors, three calls in the session table
+    assert len(list((out / "authzen" / "files" / "vectors").glob("*.json"))) == 10
     assert (out / "authzen" / "files" / "mcp-authzen.rego.html").is_file()
     assert 'href="authzen/index.html"' in (out / "index.html").read_text(encoding="utf-8")
     assert 'href="../authzen/index.html"' in (out / "opa" / "index.html").read_text(encoding="utf-8")
