@@ -21,7 +21,7 @@ from .generators import FORMATS, generate
 from .ir import AccessRequest, AttributeRef, CombiningAlgorithm, Condition, Effect, Operator, Policy, Rule
 from .policysets import PolicySets
 
-__version__ = "0.3.1"
+__version__ = "0.3.2"
 
 
 def translate(text: str, formats: Iterable[str] = ("json",), engine: str = "auto",

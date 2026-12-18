@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.1
+      - uses: michaelcgood/raivana@v0.3.2
 ```
 
 | Input | Default | |
@@ -156,6 +156,10 @@ The scan is the front door. The same deterministic engine also does the followin
 - **Runtime guard demo.** `raivana demo-trifecta` runs the same agent with and without the guard.
 - **Kong Gateway plugin.** [`integrations/kong-authzen/`](integrations/kong-authzen/) enforces `serve-authzen`
   decisions at Kong: fail-closed, with session taint kept in the gateway.
+- **LiteLLM proxy guardrail.** `pip install "raivana[litellm]"`, then set
+  `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` in the proxy config. It refuses a
+  model response whose tool call would send data out once the conversation holds private data and untrusted input,
+  on chat completions, `/v1/messages` and `/v1/responses`, streamed or not.
 - **Interfaces.** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), and a
   Docker image that runs with `--network none`.
 

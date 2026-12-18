@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 - 2026-12-18
 
 - **LiteLLM proxy guardrail (`raivana.litellm_guardrail.RaivanaGuardrail`).** A post-call guardrail that blocks a
   model response whose tool call would send data out once the conversation already holds private data and untrusted
