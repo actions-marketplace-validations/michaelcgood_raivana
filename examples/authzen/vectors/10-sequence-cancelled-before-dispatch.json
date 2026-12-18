@@ -1,11 +1,12 @@
 {
   "id": "10-sequence-cancelled-before-dispatch",
   "title": "Sequence: a read cancelled before dispatch leaves no taint",
-  "description": "The pair to vector 6. The CRM read is permitted, but the PEP cancels it before dispatching it to the MCP server, so the read never ran. The PEP therefore does not apply that response's session_after: private_data stays false. The web fetch then taints the session with untrusted input only, and the approved external post is permitted by rule r7 instead of denied by r8. Only a PEP that knows the call was not dispatched may do this. If the outcome is unknown, for example a timeout after dispatch, the PEP must apply session_after as if the call ran.",
+  "description": "The pair to vector 6. The CRM read is permitted, but the PEP cancels it before dispatching it to the MCP server, so the read never ran. The PEP therefore does not apply that response's session_after: private_data stays false. The web fetch then taints the session with untrusted input only, and the approved external post is permitted by rule r7 instead of denied by r8. Only a PEP that knows the call was not dispatched may do this. If the outcome is unknown, for example a timeout after dispatch, the PEP must apply session_after as if the call ran (vector 11).",
   "steps": [
     {
       "method": "POST",
       "path": "/access/v1/evaluation",
+      "pep_event": "cancelled_before_dispatch",
       "request": {
         "subject": {
           "type": "user",

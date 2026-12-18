@@ -6,7 +6,8 @@
 A vector is one call (`method`, `path`, `request`, `response`) or a sequence of single calls in one agent session
 (`steps`, each with its own `method`, `path`, `request` and `response`). In a sequence, each request's `context.session`
 is the previous response's `context.session_after`, as a PEP would pass it, unless the step's `pep_note` says why the
-PEP passed something else.
+PEP passed something else. A step's `pep_event` (`cancelled_before_dispatch`, `timeout_after_dispatch`) is what
+happened to that call at the PEP after the decision, for a PEP-side harness to simulate; the PDP never sees it.
 
 The requests in vectors/*.json are written by hand. The responses are what Raivana's built-in evaluator returns for the
 bundled policy (src/raivana/data/authzen/mcp_policy.txt) and tool catalog, on a fixed clock, so they are reproducible.

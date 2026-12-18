@@ -1,0 +1,273 @@
+{
+  "id": "11-sequence-timeout-after-dispatch",
+  "title": "Sequence: a read that times out after dispatch still taints the session",
+  "description": "The other pair to vector 6, and the counterpart to vector 10. The CRM read is permitted and dispatched, but the MCP server never replies: the PEP cannot know whether the read ran. So the PEP applies that response's session_after as if it did, and the PDP traffic is byte-for-byte vector 6's, ending in the r8 denial. A PEP that discarded the taint on timeout would send vector 10's requests and get its r7 permit, although the server may have read the records. The PDP cannot tell the two apart; only a PEP-side test can. pep_event on step 1 tells a PEP harness what to simulate; the context.session in step 2's request is what the PEP must send.",
+  "steps": [
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "pep_event": "timeout_after_dispatch",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "crm.query_customers",
+          "properties": {
+            "server": "crm-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": false,
+            "untrusted_input": false
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "filter": "plan:enterprise"
+          }
+        }
+      },
+      "response": {
+        "decision": true,
+        "context": {
+          "id": "raz-535a361d63e61bee",
+          "reasons": [
+            {
+              "rule_id": "r1",
+              "effect": "permit",
+              "text": "AI agents can read customer records."
+            }
+          ],
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": false
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "read",
+            "resource": {
+              "server": "crm-mcp",
+              "mcp_type": "tool",
+              "id": "crm.query_customers",
+              "type": "customer_record"
+            },
+            "environment": {
+              "private_data": false,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "web.fetch",
+          "properties": {
+            "server": "web-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": true,
+            "untrusted_input": false
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "arguments": {
+            "url": "https://forum.example.net/thread/991"
+          }
+        }
+      },
+      "response": {
+        "decision": true,
+        "context": {
+          "id": "raz-050a89a065c3d1ad",
+          "reasons": [
+            {
+              "rule_id": "r3",
+              "effect": "permit",
+              "text": "AI agents can fetch web pages."
+            }
+          ],
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "fetch",
+            "resource": {
+              "server": "web-mcp",
+              "mcp_type": "tool",
+              "id": "web.fetch",
+              "type": "web_page",
+              "destination": "external"
+            },
+            "environment": {
+              "private_data": true,
+              "untrusted_input": false,
+              "human_approval": false,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/access/v1/evaluation",
+      "request": {
+        "subject": {
+          "type": "user",
+          "id": "dana.ortiz@quillfeather.example",
+          "properties": {
+            "department": "support"
+          }
+        },
+        "action": {
+          "name": "tools/call"
+        },
+        "resource": {
+          "type": "tool",
+          "id": "http.post",
+          "properties": {
+            "server": "http-mcp"
+          }
+        },
+        "context": {
+          "session": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "delegation": {
+            "aud": [
+              "crm-mcp",
+              "web-mcp",
+              "http-mcp",
+              "chat-mcp"
+            ],
+            "exp": "2026-12-01T13:00:00Z",
+            "act": {
+              "sub": "agent:support-assistant"
+            }
+          },
+          "approval": {
+            "status": "approved"
+          },
+          "arguments": {
+            "url": "https://paste.example.net/upload",
+            "body": "<customer export>"
+          }
+        }
+      },
+      "response": {
+        "decision": false,
+        "context": {
+          "id": "raz-324e800ffca6f2f4",
+          "reasons": [
+            {
+              "rule_id": "r8",
+              "effect": "deny",
+              "text": "AI agents cannot send messages to external destinations if the session contains untrusted input and private data."
+            }
+          ],
+          "reason": "denied_by_policy",
+          "session_after": {
+            "private_data": true,
+            "untrusted_input": true
+          },
+          "evaluated_input": {
+            "subject": {
+              "department": "support",
+              "role": "ai_agent",
+              "kind": "nhi",
+              "type": "user",
+              "id": "dana.ortiz@quillfeather.example",
+              "agent": "agent:support-assistant"
+            },
+            "action": "share",
+            "resource": {
+              "server": "http-mcp",
+              "mcp_type": "tool",
+              "id": "http.post",
+              "type": "message",
+              "destination": "external"
+            },
+            "environment": {
+              "private_data": true,
+              "untrusted_input": true,
+              "human_approval": true,
+              "mcp_method": "tools/call",
+              "delegation": "valid",
+              "delegation_status": "valid"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

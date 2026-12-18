@@ -81,7 +81,7 @@ carries a human approval, and from a clean session it would be permitted.</p>
 {{rule_r8}}
 <p>A PEP should leave a permitted call's taint out of the session only when it knows the call never ran, for example
 because it was cancelled before dispatch (vector 10). If the outcome is unknown, such as a timeout after dispatch,
-it applies <code>session_after</code> as if the call ran.</p>
+it applies <code>session_after</code> as if the call ran (vector 11).</p>
 
 <h2 id="batch">Batch evaluations</h2>
 <p><code>/access/v1/evaluations</code> decides each item on its own, as in the Authorization API (section 7.1). No
@@ -106,7 +106,7 @@ for every call. A call that sets one of them replaces the default. A malformed c
 <code>"evaluation_error"</code>). The <a href="../opa/index.html">OPA guide</a> covers the Rego side in depth.</p>
 
 <h2 id="conformance">Conformance vectors</h2>
-<p>Ten vectors pin this behavior down. The test suite replays each one against the built-in
+<p>Eleven vectors pin this behavior down. The test suite replays each one against the built-in
 evaluator, OPA and Cedar, directly and over HTTP, and expects the same response byte for byte.</p>
 <table><thead><tr><th>#</th><th>Vector</th><th>Endpoint</th><th>Outcome</th></tr></thead><tbody>
 {{vector_rows}}

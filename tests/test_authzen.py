@@ -57,8 +57,8 @@ def _vector(vid: str) -> dict:
 
 
 # ---------------------------------------------------------------- conformance vectors
-def test_ten_documented_vectors():
-    assert len(VECTORS) == 10
+def test_eleven_documented_vectors():
+    assert len(VECTORS) == 11
     for v in VECTORS:
         assert v["title"] and v["description"]
         assert ("steps" in v) != ("response" in v)
@@ -70,7 +70,7 @@ def test_ten_documented_vectors():
 def test_sequences_chain_session_after_into_the_next_request():
     """A sequence is what a PEP sends: each call's context.session is the previous call's session_after."""
     sequences = [v for v in VECTORS if "steps" in v]
-    assert len(sequences) == 3
+    assert len(sequences) == 4
     for v in sequences:
         steps = v["steps"]
         assert all(s["path"] == "/access/v1/evaluation" for s in steps)
@@ -171,6 +171,24 @@ def test_cancelled_read_changes_only_private_data():
     assert a["context"].pop("session") == {"private_data": True, "untrusted_input": True}
     assert b["context"].pop("session") == {"private_data": False, "untrusted_input": True}
     assert a == b
+
+
+def test_timeout_after_dispatch_is_vector_6_on_the_wire():
+    """Vector 11: the PEP cannot know a timed-out call did not run, so it sends exactly what vector 6 sends."""
+    six, eleven = (_vector(v)["steps"] for v in ("06-sequence-deny-lethal-trifecta",
+                                                 "11-sequence-timeout-after-dispatch"))
+    assert [s["pep_event"] for s in eleven if "pep_event" in s] == ["timeout_after_dispatch"]
+    assert "pep_event" in eleven[0] and not any("pep_note" in s for s in eleven)
+    assert [(s["request"], s["response"]) for s in eleven] == [(s["request"], s["response"]) for s in six]
+    assert eleven[1]["request"]["context"]["session"] == {"private_data": True, "untrusted_input": False}
+
+
+def test_pep_events_are_named():
+    """pep_event tells a PEP-side harness what to simulate after a step's decision."""
+    events = {v["id"]: [s.get("pep_event") for s in v.get("steps", [])] for v in VECTORS}
+    assert events["10-sequence-cancelled-before-dispatch"] == ["cancelled_before_dispatch", None, None]
+    assert events["11-sequence-timeout-after-dispatch"] == ["timeout_after_dispatch", None, None]
+    assert {e for es in events.values() for e in es} <= {None, "cancelled_before_dispatch", "timeout_after_dispatch"}
 
 
 def test_batch_items_are_independent(pdp):

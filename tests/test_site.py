@@ -112,8 +112,8 @@ def test_authzen_guide_shows_real_pdp_responses(site):
     for anchor in ("discovery", "evaluation", "step-up", "session", "batch", "conformance"):
         assert f'id="{anchor}"' in page
     assert "&quot;access_request&quot;" in page and "&quot;access_evaluations_endpoint&quot;" in page
-    assert page.count('<tr><td>') >= 10 + 3  # ten vectors, three calls in the session table
-    assert len(list((out / "authzen" / "files" / "vectors").glob("*.json"))) == 10
+    assert page.count('<tr><td>') >= 11 + 3  # eleven vectors, three calls in the session table
+    assert len(list((out / "authzen" / "files" / "vectors").glob("*.json"))) == 11
     assert (out / "authzen" / "files" / "mcp-authzen.rego.html").is_file()
     assert 'href="authzen/index.html"' in (out / "index.html").read_text(encoding="utf-8")
     assert 'href="../authzen/index.html"' in (out / "opa" / "index.html").read_text(encoding="utf-8")

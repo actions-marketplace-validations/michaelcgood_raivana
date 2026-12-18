@@ -5,7 +5,7 @@ policy decision point (PDP). An MCP gateway, or any other policy enforcement poi
 or resource read may proceed. The answer comes from a compiled policy evaluated by Raivana's built-in evaluator, OPA
 (Rego v1) or Cedar. No language model is in the decision path.
 
-This folder holds ten vectors that pin down that behavior, plus the Rego the policy compiles to.
+This folder holds eleven vectors that pin down that behavior, plus the Rego the policy compiles to.
 Site guide: <https://michaelcgood.github.io/raivana/authzen/>
 
 ```bash
@@ -27,12 +27,16 @@ raivana serve-authzen --engine rego --port 8080          # decide with `opa eval
 | 8 | [`08-discovery.json`](vectors/08-discovery.json) | `GET /.well-known/authzen-configuration` | PDP metadata |
 | 9 | [`09-batch-items-are-independent.json`](vectors/09-batch-items-are-independent.json) | `/access/v1/evaluations` | vector 6's calls as one batch: permit ×3, no state carried between items |
 | 10 | [`10-sequence-cancelled-before-dispatch.json`](vectors/10-sequence-cancelled-before-dispatch.json) | `/access/v1/evaluation` ×3, one session | the pair to vector 6: the read is cancelled before dispatch, so the post is permitted (`r7`) |
+| 11 | [`11-sequence-timeout-after-dispatch.json`](vectors/11-sequence-timeout-after-dispatch.json) | `/access/v1/evaluation` ×3, one session | the other pair to vector 6: the read times out after dispatch, so the PEP keeps the taint and the post is denied (`r8`); same PDP traffic as vector 6 |
 
 Each file has `id`, `title` and `description`. A single call adds `method`, `path`, `request` (absent for the GET)
-and `response`. A sequence (vectors 5, 6 and 10) has `steps` instead: single evaluations in one agent session, each
+and `response`. A sequence (vectors 5, 6, 10 and 11) has `steps` instead: single evaluations in one agent session, each
 with its own `method`, `path`, `request` and `response`. Each request's `context.session` is the previous response's
 `context.session_after`, as a PEP would pass it, unless the step's `pep_note` says why the PEP passed something else.
-The requests are written by hand. The responses are generated:
+A step's `pep_event` says what happened to that call at the PEP after the decision
+(`cancelled_before_dispatch` in vector 10, `timeout_after_dispatch` in vector 11); absent, the call ran and
+returned. The PDP never sees it: a PEP-side harness simulates the event and checks that the PEP's next request
+carries the `context.session` shown. The requests are written by hand. The responses are generated:
 
 ```bash
 python examples/authzen/regenerate.py            # rewrite the responses, the .rego files and input.json
@@ -97,7 +101,9 @@ The PDP is stateless. The PEP carries the session: after a call has run, it pass
 
 The PEP may leave a permitted call's taint out only when it knows the call never ran, for example because it
 cancelled the call before dispatch (vector 10). If the outcome is unknown, such as a timeout after dispatch, the
-PEP applies `session_after` as if the call ran.
+PEP applies `session_after` as if the call ran (vector 11). The two vectors differ only in that one step, and only
+a PEP-side test can tell them apart: the PDP gets the same requests from a PEP that applies the rule and from one
+that ignores it.
 
 Items of an `/access/v1/evaluations` batch are independent (Authorization API 1.0, section 7.1). Each is decided on
 its own `context.session`, and nothing carries over from earlier items (vector 9). For session-aware decisions,
