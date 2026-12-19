@@ -9,6 +9,8 @@ input, and one that sends data out.
 pip install "raivana[fastmcp]"
 ```
 
+FastMCP 4 needs Python 3.11 or later.
+
 ```python
 from fastmcp.server import create_proxy
 from raivana.fastmcp_middleware import RaivanaMiddleware
