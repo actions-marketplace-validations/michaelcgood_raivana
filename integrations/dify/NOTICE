@@ -1,0 +1,8 @@
+Raivana Agent Strategy for Dify
+Copyright 2026 Michael Good
+
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+strategies/function_calling.py, strategies/tool_allowlist.py and strategies/tool_response.py are copied unchanged from
+https://github.com/langgenius/dify-official-plugins (agent-strategies/cot_agent, commit
+8af6edd06cf8602f8cc3e49b91a86510fdacae97), which is licensed under the Apache License, Version 2.0.
