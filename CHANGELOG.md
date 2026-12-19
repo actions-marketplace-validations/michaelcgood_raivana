@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.4 - 2026-12-19
 
 - **`raivana scan` reads Gemini CLI and Codex configs.** Gemini CLI: `~/.gemini/settings.json` and a project's
   `.gemini/settings.json` (`mcpServers`). Codex: `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`),

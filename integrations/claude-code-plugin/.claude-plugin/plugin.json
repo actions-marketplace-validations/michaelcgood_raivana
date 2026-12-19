@@ -1,6 +1,6 @@
 {
   "name": "raivana",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Find MCP server combinations that give a Claude Code session private data, untrusted input and a way to send data out, and install a hook that blocks the last step.",
   "author": {
     "name": "Michael Good",

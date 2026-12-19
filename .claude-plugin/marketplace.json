@@ -10,7 +10,7 @@
       "name": "raivana",
       "source": "./integrations/claude-code-plugin",
       "description": "Find MCP server combinations that could leak data from a Claude Code session, and block them with a local hook.",
-      "version": "0.3.3",
+      "version": "0.3.4",
       "category": "security"
     }
   ]

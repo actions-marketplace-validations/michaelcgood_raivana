@@ -97,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.3
+      - uses: michaelcgood/raivana@v0.3.4
 ```
 
 | Input | Default | Description |
