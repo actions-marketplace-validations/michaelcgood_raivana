@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **`raivana scan` reads Gemini CLI and Codex configs.** Gemini CLI: `~/.gemini/settings.json` and a project's
+  `.gemini/settings.json` (`mcpServers`). Codex: `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`),
+  `[mcp_servers.*]`, where `enabled = false` counts as disabled. TOML needs Python 3.11+; on 3.10 the file is
+  reported as unreadable. Findings in these clients suggest `--export-evidence`, since the Claude Code hook does not
+  apply to them.
+- **agentgateway recipe (`integrations/agentgateway/`).** agentgateway's `extAuthz` sends each MCP `tools/call` to
+  `session_keeper.py`, which adds the session's taint flags and forwards the request to `raivana serve-authzen`. It
+  denies when the PDP fails, the session key is missing or the store is full. `run-demo.sh` checks the whole chain
+  against the agentgateway 1.8.1 binary.
+- The Kong demo's echo server answers a JSON-RPC notification with `202` and no body.
+
 ## 0.3.3 - 2026-12-18
 
 - **LangChain agent middleware (`raivana.langchain_middleware.RaivanaMiddleware`).** Wraps every tool call in a

@@ -43,7 +43,7 @@ uvx raivana scan
 ```
 
 That is the whole setup: no flags, no API key, no account, no Docker, no proxy. It reads Claude Code (user-level and
-per-project), Cursor, VS Code, Claude Desktop, Copilot CLI and Windsurf configs, plus the current directory's
+per-project), Cursor, VS Code, Claude Desktop, Copilot CLI, Windsurf, Gemini CLI and Codex configs, plus the current directory's
 `.mcp.json`. Secrets in those files are redacted and never printed or stored. Nothing leaves your machine.
 (Before the first PyPI release: `uvx --from git+https://github.com/michaelcgood/raivana raivana scan`.)
 
@@ -156,6 +156,8 @@ The scan is the front door. The same deterministic engine also does the followin
 - **Runtime guard demo.** `raivana demo-trifecta` runs the same agent with and without the guard.
 - **Kong Gateway plugin.** [`integrations/kong-authzen/`](integrations/kong-authzen/) enforces `serve-authzen`
   decisions at Kong: fail-closed, with session taint kept in the gateway.
+- **agentgateway.** [`integrations/agentgateway/`](integrations/agentgateway/) wires agentgateway's `extAuthz` to
+  `serve-authzen` through a small session-taint process. No agentgateway changes.
 - **LiteLLM proxy guardrail.** `pip install "raivana[litellm]"`, then set
   `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` in the proxy config. It refuses a
   model response whose tool call would send data out once the conversation holds private data and untrusted input,
