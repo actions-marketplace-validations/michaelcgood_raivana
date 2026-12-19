@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **LangChain agent middleware (`raivana.langchain_middleware.RaivanaMiddleware`).** Wraps every tool call in a
+  LangChain 1.x agent (`create_agent(..., middleware=[...])`) and asks an AuthZEN 1.0 decision point whether it may
+  run: Raivana's PDP in-process (`policy=` and `catalog=`) or a running `raivana serve-authzen` (`endpoint=`). The
+  session is rebuilt each time by replaying the calls the agent already made and passing each `session_after` on.
+  A refused call never runs; the agent gets a `ToolMessage` with `status="error"` and the policy's reason, and the
+  refusal details in its `artifact`. If the PDP is unreachable or answers without a decision and `session_after`,
+  the call is refused unless `fail_open=True`. Sync and async agents. Install with
+  `pip install "raivana[langchain]"`; the rest of the package does not need LangChain.
+
 ## 0.3.2 - 2026-12-18
 
 - **LiteLLM proxy guardrail (`raivana.litellm_guardrail.RaivanaGuardrail`).** A post-call guardrail that blocks a
