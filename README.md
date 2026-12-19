@@ -159,10 +159,11 @@ built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.git
 | agentgateway | `extAuthz` config and a small session-state process in [integrations/agentgateway](integrations/agentgateway/) |
 | LiteLLM proxy | `pip install "raivana[litellm]"`, then `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` |
 | LangChain agents | `pip install "raivana[langchain]"`, then `RaivanaMiddleware` in `create_agent(...)`. See [docs/langchain.md](docs/langchain.md) |
+| Pydantic AI agents | `pip install "raivana[pydantic-ai]"`, then `Agent(..., capabilities=[RaivanaCapability(...)])`. See [docs/pydantic-ai.md](docs/pydantic-ai.md) |
 | FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
 | Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
 
-The Kong, agentgateway, LangChain, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+The Kong, agentgateway, LangChain, Pydantic AI, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
 guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
 
 ## Other commands
