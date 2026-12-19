@@ -1,0 +1,17 @@
+{
+  "name": "raivana",
+  "description": "Claude Code plugin for raivana, a local check for MCP server combinations that can leak data.",
+  "owner": {
+    "name": "Michael Good",
+    "url": "https://github.com/michaelcgood"
+  },
+  "plugins": [
+    {
+      "name": "raivana",
+      "source": "./integrations/claude-code-plugin",
+      "description": "Find MCP server combinations that could leak data from a Claude Code session, and block them with a local hook.",
+      "version": "0.3.3",
+      "category": "security"
+    }
+  ]
+}

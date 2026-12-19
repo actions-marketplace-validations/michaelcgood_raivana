@@ -65,7 +65,11 @@ $ raivana hook simulate --scope user mcp__filesystem__read_text_file mcp__fetch_
   3. denied   mcp__fetch__fetch  (exit 2)
 ```
 
-It exits with status 2 on a deny and on any internal error. Its settings entry uses `"onFailure": "block"`, so a
+There is also a Claude Code plugin with `/raivana:scan` and `/raivana:protect` commands that do the same from inside
+a session: `/plugin marketplace add michaelcgood/raivana`, then `/plugin install raivana@raivana`. See
+[integrations/claude-code-plugin](integrations/claude-code-plugin/).
+
+The hook exits with status 2 on a deny and on any internal error. Its settings entry uses `"onFailure": "block"`, so a
 crash or timeout blocks the call. `raivana doctor --claude-code` checks that your Claude Code version enforces it.
 The limits of what a client-side hook can protect against are listed in [src/raivana/hooks.py](src/raivana/hooks.py).
 

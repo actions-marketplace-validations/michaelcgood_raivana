@@ -11,6 +11,9 @@
   `session_keeper.py`, which adds the session's taint flags and forwards the request to `raivana serve-authzen`. It
   denies when the PDP fails, the session key is missing or the store is full. `run-demo.sh` checks the whole chain
   against the agentgateway 1.8.1 binary.
+- **Claude Code plugin (`integrations/claude-code-plugin/`).** `/raivana:scan` explains findings and
+  `/raivana:protect` installs the hook for one after the user confirms. The repository is also a plugin marketplace:
+  `/plugin marketplace add michaelcgood/raivana`. The plugin ships no hook of its own.
 - The Kong demo's echo server answers a JSON-RPC notification with `202` and no body.
 
 ## 0.3.3 - 2026-12-18
