@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Claude Code plugin.** `/plugin install raivana --marketplace michaelcgood/raivana` installs a fail-closed
+  `PreToolUse` hook for every MCP tool call. You don't need to run a scan first. On each call it reads the MCP
+  servers Claude Code loads for the working directory and matches them against the bundled capability manifests
+  by command, package or URL. It then applies the same lethal-trifecta rule as `raivana hook export`, using only
+  the standard library. Read-only switches (for example GitHub's `--read-only`) remove write tools' egress.
+  Organizations can force-enable it through `enabledPlugins` in managed settings, which keeps it running under
+  `allowManagedHooksOnly`.
+- **`raivana hook sync`** writes `~/.raivana/claude-code-hook-table.json`: what the scan concludes about every
+  Claude Code server, heuristics included. The plugin uses it for servers that have no manifest.
+
 ## 0.3.3 - 2026-12-18
 
 - **LangChain agent middleware (`raivana.langchain_middleware.RaivanaMiddleware`).** Wraps every tool call in a

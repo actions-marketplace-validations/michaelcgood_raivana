@@ -1,0 +1,15 @@
+{
+  "name": "raivana",
+  "description": "Raivana plugins for Claude Code",
+  "owner": {
+    "name": "Michael Carl Good",
+    "url": "https://github.com/michaelcgood"
+  },
+  "plugins": [
+    {
+      "name": "raivana",
+      "source": "./integrations/claude-code",
+      "description": "Blocks an MCP tool call that would send data out once the session has read private data and taken in untrusted input. Local, deterministic, fail-closed."
+    }
+  ]
+}

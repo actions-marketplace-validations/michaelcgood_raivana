@@ -41,6 +41,8 @@ jobs:
           test "$version" = "$init" || { echo "pyproject $version != raivana.__version__ $init"; exit 1; }
           server=$(python -c "import json; d=json.load(open('server.json')); print(d['version'], *[p['version'] for p in d['packages']])")
           test "$server" = "$version $version" || { echo "server.json versions ($server) != pyproject $version"; exit 1; }
+          plugin=$(python -c "import json; print(json.load(open('integrations/claude-code/.claude-plugin/plugin.json'))['version'])")
+          test "$plugin" = "$version" || { echo "Claude Code plugin.json version $plugin != pyproject $version"; exit 1; }
       - name: Build sdist and wheel
         run: |
           python -m pip install build twine
