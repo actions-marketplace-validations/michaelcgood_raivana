@@ -1,30 +1,37 @@
-<div align="center">
-
 # raivana
-
-Finds combinations of MCP servers that let an AI agent leak private data, and generates a rule to block them.
 
 <!-- mcp-name: io.github.michaelcgood/raivana -->
 
 [![CI](https://github.com/michaelcgood/raivana/actions/workflows/ci.yml/badge.svg)](https://github.com/michaelcgood/raivana/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/raivana.svg)](https://pypi.org/project/raivana/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
+[![raivana MCP server](https://glama.ai/mcp/servers/michaelcgood/raivana/badges/score.svg)](https://glama.ai/mcp/servers/michaelcgood/raivana)
 
-</div>
+raivana checks which MCP servers your AI agent has loaded and tells you when, together, they let the agent read
+private data, take in content from outside, and send data out. Simon Willison calls this combination the
+[lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/). With all three in one session, a
+prompt injection in a web page or an issue comment can get the agent to leak your files or tokens.
+
+raivana reads your MCP config files, works out what each server can do, and reports the combinations. For each one
+it can write a rule that blocks the last step: a Claude Code hook, or Cedar and Rego policies for an existing
+policy engine. It runs locally and offline, and needs no account or API key. Its decisions are rule-based; no model
+is involved.
 
 <p align="center"><img src="https://raw.githubusercontent.com/michaelcgood/raivana/main/docs/assets/raivana-demo.gif" alt="uvx raivana scan finds a trifecta; the exported hook allows, allows, denies" width="860"></p>
 
-An agent that can read private data, take in untrusted content and send data out can be talked into leaking
-that data. Simon Willison calls this the
-[lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/). Usually no single MCP server gives
-an agent all three. The problem comes from the combination, for example `filesystem` plus `fetch` in the same
-session.
+## Getting started
 
-`raivana scan` reads the MCP config files on your machine, works out which servers share a session, and reports
-the combinations that cover all three. For each one it can generate a Claude Code hook, or Cedar and Rego
-policies, that block the outbound call once the session has touched both private data and untrusted input.
+```bash
+uvx raivana scan
+```
 
-It only reads config files. It doesn't connect to your MCP servers, call an LLM or need an API key.
+or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
+
+raivana looks for configs from Claude Code (user and project), Claude Desktop, Cursor, VS Code, Copilot CLI,
+Windsurf, Gemini CLI and Codex, plus a `.mcp.json` in the current directory. It doesn't start the servers or
+connect to them. Secrets found in the configs are redacted in all output.
+
+Example output:
 
 ```console
 $ uvx raivana scan
@@ -34,54 +41,158 @@ $ uvx raivana scan
     U untrusted input fetch: fetch
     E egress          fetch: fetch; filesystem: write_file, edit_file, ...
     fix: raivana hook export --finding RVN-D35E78CE --install --scope user
+```
 
+Here the filesystem server can read your files, and the fetch server can both load a page an attacker controls and
+send data to any URL. Either server alone is fine. Loaded together in Claude Code, they make the chain.
+
+## Blocking a finding
+
+In Claude Code, install the suggested hook:
+
+```bash
+raivana hook export --finding RVN-D35E78CE --install --scope user
+```
+
+The hook is a single Python file that uses only the standard library. It tracks what the session has done. Once
+the session has read private data and taken in untrusted input, the hook refuses the next call that would send
+data out:
+
+```console
 $ raivana hook simulate --scope user mcp__filesystem__read_text_file mcp__fetch__fetch mcp__fetch__fetch
   1. allowed  mcp__filesystem__read_text_file
   2. allowed  mcp__fetch__fetch
   3. denied   mcp__fetch__fetch  (exit 2)
 ```
 
-## Quickstart
+The hook exits with status 2 on a deny and on any internal error. Its settings entry uses `"onFailure": "block"`, so a
+crash or timeout blocks the call. `raivana doctor --claude-code` checks that your Claude Code version enforces it.
+The limits of what a client-side hook can protect against are listed in [src/raivana/hooks.py](src/raivana/hooks.py).
+
+For other clients, or to enforce the rule somewhere else, export the policy instead:
 
 ```bash
-uvx raivana scan
+raivana scan --export-evidence raivana-evidence
 ```
 
-The scan reads configs for Claude Code (user-level and per project), Cursor, VS Code, Claude Desktop, Copilot CLI
-and Windsurf, plus `.mcp.json` in the current directory. Secrets in those files are redacted. They're never printed
-or stored.
-
-Each finding comes with the command that blocks it:
-
-```bash
-raivana hook export --finding RVN-XXXXXXXX --install --scope user   # install a Claude Code PreToolUse hook
-raivana doctor --claude-code                                         # check that Claude Code will actually block
-raivana scan --export-evidence raivana-evidence                      # hook, Cedar, Rego and an OWASP-mapped summary
-```
-
-The exported hook is a single Python file that uses only the standard library, with the decision table built in.
-It denies an outbound call once the session has read private data and taken in untrusted input. It exits with
-code 2 on a deny and on any internal error, and its settings entry sets `"onFailure": "block"`, so a crash or
-timeout blocks the call rather than allowing it. What the hook can't protect against is described in
-[its source](src/raivana/hooks.py).
+This writes the hook, equivalent Cedar and Rego policies, and a summary mapped to the OWASP Agentic and NHI Top 10.
 
 ### Claude Code plugin
 
-To skip the scan-and-export step, install the plugin. It recognizes servers that have a bundled capability
-manifest on its own, wherever they are configured, and applies the same fail-closed rule to every MCP tool call:
+The plugin skips the scan-and-export step. It recognizes servers that have a bundled capability manifest by their
+command, package or URL, wherever they are configured, and applies the same fail-closed rule to every MCP tool
+call:
 
 ```text
 /plugin install raivana --marketplace michaelcgood/raivana
 ```
 
-`raivana hook sync` extends it to every other server the scan can classify. Organizations can force-enable it
-through managed settings, and it keeps running under `allowManagedHooksOnly`. See
-[the plugin's README](integrations/claude-code/README.md).
+`raivana hook sync` (or `/raivana:sync` in a session) extends it to every other server the scan can classify.
+Organizations can force-enable it through managed settings, and it keeps running under `allowManagedHooksOnly`.
+See [the plugin's README](integrations/claude-code/README.md).
+
+## Running in CI
+
+raivana is also a GitHub Action. It scans the MCP configs committed to a repository, uploads the results to code
+scanning, and fails the check on high or critical findings:
+
+```yaml
+name: raivana
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  raivana:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: michaelcgood/raivana@v0.3.4
+```
+
+| Input | Default | Description |
+|---|---|---|
+| `path` | `.` | Folder or config file to scan. Folders are searched for `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. |
+| `fail-on` | `high` | Lowest severity that fails the step: `none`, `low`, `medium`, `high` or `critical`. |
+| `sarif-file` | `raivana.sarif` | Where to write the SARIF 2.1.0 report. |
+| `upload-sarif` | `true` | Upload to code scanning. Without `security-events: write`, or on pull requests from forks, it prints a warning and continues. |
+| `version` | the action's release | raivana version to install from PyPI, or `latest`. |
+
+Outputs: `findings-count`, `sarif-file` and `trifecta-found`.
+
+| Rule | Severity | Meaning |
+|---|---|---|
+| `RVN001` | critical | Lethal trifecta. Every server involved is described by a capability manifest. |
+| `RVN002` | high | Likely lethal trifecta. At least one server's capabilities were guessed from its name and arguments. |
+| `RVN003` | high | Plaintext secret in an MCP config. Only the location and kind are reported. |
+| `RVN004` | medium | Remote MCP server over plain `http://`. |
+| `RVN005` | low | MCP server package with no pinned version. |
+
+Other CI systems can run the same check. Passing a path skips user-level configs:
+
+```bash
+uvx raivana scan . --sarif raivana.sarif --fail-on high
+```
+
+The SARIF file can also be imported into tools that read SARIF, such as DefectDojo.
+
+## How servers are classified
+
+Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
+writes). For well-known servers the labels come from hand-written
+[capability manifests](src/raivana/data/manifests/), each checked against a pinned version of the server:
+filesystem, fetch, GitHub, Playwright, Context7, PostgreSQL and Slack. For other servers raivana guesses from the
+package name and arguments and marks the finding as `RVN002`. New manifests are the most useful contribution; see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Using it with a gateway or agent framework
+
+The same rule can run outside the client. `raivana serve-authzen` is a decision point that implements the
+[OpenID AuthZEN](https://openid.net/specs/authorization-api-1_0.html) Authorization API for MCP tool calls. The
+gateway sends the session's state with each request, so the server itself keeps none. It can evaluate with its
+built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.github.io/raivana/authzen/) and the
+[test vectors](examples/authzen/).
+
+| Where | How |
+|---|---|
+| Kong | Plugin in [integrations/kong-authzen](integrations/kong-authzen/) |
+| agentgateway | `extAuthz` config and a small session-state process in [integrations/agentgateway](integrations/agentgateway/) |
+| LiteLLM proxy | `pip install "raivana[litellm]"`, then `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` |
+| LangChain agents | `pip install "raivana[langchain]"`, then `RaivanaMiddleware` in `create_agent(...)`. See [docs/langchain.md](docs/langchain.md) |
+| FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
+| Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
+
+The Kong, agentgateway, LangChain, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
+
+## Other commands
+
+raivana started as a policy compiler, and that part is still here:
+
+- `raivana translate -f policy.txt -o out` turns access rules written in English into Rego, Cedar, XACML 3.0 and
+  NGAC. `raivana check` reports conflicting or unreachable rules, and `raivana verify` runs the generated Rego and
+  Cedar through OPA and Cedar and compares their decisions. See the
+  [OPA guide](https://michaelcgood.github.io/raivana/opa/).
+- `raivana scan --aws`, `--github`, `--okta` and `--entra` list non-human identities, such as service accounts and
+  tokens, without changing anything. `raivana audit` checks them against a written policy and maps the results to
+  the OWASP NHI Top 10. `raivana demo-audit` produces a
+  [sample report](https://michaelcgood.github.io/raivana/sample_audit_report.html) for a made-up company.
+- `raivana mcp` runs raivana as an MCP server. `raivana serve` starts a local web UI and REST API.
+
+Install options, engine details, accuracy numbers and known limitations are in [docs/guide.md](docs/guide.md).
+
+## Benchmarks
+
+- [benchmarks/live-guardrail](benchmarks/live-guardrail/) runs the same exfiltration attempt against local
+  processes 100 times without protection and 100 times with each enforcement option, and records the results and
+  decision latency. Run it with `python benchmarks/live-guardrail/run.py`.
+- [benchmarks/mcp-top-100](benchmarks/mcp-top-100/) is a static scan of 100 popular MCP servers. The results have
+  not been reviewed by a person yet; until they are, treat them as unverified.
 
 ## Compared with other tools
 
-raivana finds the problem and writes rules. Apart from the Claude Code hook, enforcement is left to something you
-already run: an AuthZEN decision point, OPA, Cedar or a gateway.
+raivana finds the problem and writes rules. Apart from the Claude Code hook and plugin, enforcement is left to
+something you already run: a gateway, an AuthZEN decision point, OPA or Cedar.
 
 | | raivana | `snyk/agent-scan` | `cisco-ai-defense/mcp-scanner` | agentgateway, ToolHive |
 |---|---|---|---|---|
@@ -96,112 +207,16 @@ These tools can be used together: a description scanner looks for poisoned tools
 combine, and your gateway or client enforces the result. The other projects are described from their READMEs as
 of December 2026. If something here is wrong, please open an issue.
 
-## GitHub Action
-
-Add this as `.github/workflows/raivana.yml`. It scans every pull request and shows findings in **Security > Code
-scanning** and as annotations on the changed config lines. A high or critical finding fails the check.
-
-```yaml
-name: Raivana
-on: [push, pull_request]
-permissions:
-  contents: read
-  security-events: write # upload the SARIF report to code scanning
-jobs:
-  raivana:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.3
-```
-
-| Input | Default | |
-|---|---|---|
-| `path` | `.` | Repository folder or MCP config file. Folders are searched for `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json`. |
-| `fail-on` | `high` | Fail the step at this severity or higher: `none` (report only), `low`, `medium`, `high`, `critical`. |
-| `sarif-file` | `raivana.sarif` | Where the SARIF 2.1.0 report is written. |
-| `upload-sarif` | `true` | Upload to code scanning. Without `security-events: write` (or on pull requests from forks) the action prints a warning and continues. |
-| `version` | the action's release | Raivana version from PyPI, or `latest`. |
-
-Outputs: `findings-count`, `sarif-file` and `trifecta-found` (`true` or `false`).
-
-| Rule | Severity | Finding |
-|---|---|---|
-| `RVN001` | critical | Lethal trifecta, with every server's capabilities taken from a capability manifest |
-| `RVN002` | high | Likely lethal trifecta, with at least one server's capabilities inferred by heuristic |
-| `RVN003` | high | Plaintext secret in an MCP config (only the location and kind are reported, never the value) |
-| `RVN004` | medium | Remote MCP server over unencrypted `http://` |
-| `RVN005` | low | MCP server package without a pinned version |
-
-On other CI systems, run the scan directly. Passing a path limits it to the repository and skips user-level configs:
-
-```bash
-uvx raivana scan . --sarif raivana.sarif --fail-on high
-```
-
-## Benchmarks
-
-- **[Live attack, with and without the guard](benchmarks/live-guardrail/).** The same exfiltration chain runs
-  against real local processes. Without a guard it leaked data in 100 of 100 runs. It was blocked in 100 of 100
-  runs by `raivana serve-authzen` (builtin, Rego and Cedar engines) and by the exported hook. Median decision
-  latency was 0.5 ms (builtin), 0.8 ms (Cedar) and 14 ms (Rego via `opa eval`). Versions are pinned and the
-  decision log is signed. To reproduce: `python benchmarks/live-guardrail/run.py`.
-- **[Static audit of the top 100 MCP servers](benchmarks/mcp-top-100/).** Results from the first version of the
-  scanner, left as published, with the evidence for every flag, a script that measures precision, and a list of
-  what that version got wrong (`REPORT-v2-DRAFT.md`). The numbers haven't been checked by hand yet.
-- **[Capability manifests](src/raivana/data/manifests/)** for filesystem, fetch, GitHub, Playwright, Context7,
-  PostgreSQL and Slack. The hook, the AuthZEN catalog and the Cedar and Rego policies are all generated from them.
-
-## Other features
-
-The scanner is built on the same policy engine as these:
-
-- **Plain-English policy to Rego, Cedar, XACML and NGAC.** `raivana translate -f policy.txt -o out` compiles
-  policy sentences to Rego v1, Cedar, XACML 3.0 and NGAC through one intermediate representation. `raivana check`
-  finds conflicting and impossible rules. `raivana verify` runs the generated Rego and Cedar in the real OPA and
-  Cedar engines and compares the results. Generated Rego passes `opa check --strict` and `regal lint`. See the
-  [OPA guide](https://michaelcgood.github.io/raivana/opa/).
-- **Access audit for non-human identities and AI agents.** `raivana scan --mcp|--aws|--github|--okta|--entra`,
-  then `raivana audit --inventory nhi_inventory.json`, maps findings to the OWASP NHI Top 10 (2025) and Agentic
-  Top 10 (2026) and writes a tested policy for each high or critical finding. `raivana demo-audit` runs it against
-  a made-up fintech company ([sample report](https://michaelcgood.github.io/raivana/sample_audit_report.html)).
-- **AuthZEN 1.0 decision point for MCP gateways.** `raivana serve-authzen --engine rego|cedar|builtin` implements
-  the OpenID AuthZEN Authorization API for MCP tool calls. It's stateless (the gateway passes session state in
-  `context`), checks delegated tokens and supports ARAP step-up.
-  [Conformance vectors](examples/authzen/), [guide](https://michaelcgood.github.io/raivana/authzen/).
-- **Guard demo.** `raivana demo-trifecta` runs the same agent with and without the guard.
-- **Kong Gateway plugin.** [`integrations/kong-authzen/`](integrations/kong-authzen/) enforces `serve-authzen`
-  decisions in Kong, keeps session state in the gateway, and blocks calls if the decision point can't be reached.
-- **LiteLLM proxy guardrail.** `pip install "raivana[litellm]"`, then set
-  `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` in the proxy config. It rejects a
-  model response whose tool call would send data out after the conversation has seen private data and untrusted
-  input. It works on chat completions, `/v1/messages` and `/v1/responses`, streamed or not.
-- **LangChain agent middleware.** `pip install "raivana[langchain]"`, then
-  `create_agent(..., middleware=[RaivanaMiddleware(policy="policy.txt", catalog="catalog.json")])`, or
-  `RaivanaMiddleware(endpoint=...)` to use a running `serve-authzen`. Before each tool runs, it rebuilds the
-  session from earlier calls and asks the decision point. A denied call doesn't run, and errors deny by default.
-  [Guide](docs/langchain.md).
-- **Dify agent strategy.** *FunctionCalling with Raivana* in [`integrations/dify`](integrations/dify) is Dify's
-  FunctionCalling loop with one change: each tool call is checked by a running `serve-authzen` first. A denied
-  call doesn't run, and errors deny by default.
-- **Other ways to run it.** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`),
-  and a Docker image that runs with `--network none`.
-
-Installation options, engines, accuracy numbers and limitations are in [docs/guide.md](docs/guide.md). The release
-process is in [docs/releasing.md](docs/releasing.md).
-
 ## Contributing
 
-Good first contributions don't need any Rego or Cedar: add a capability manifest for an MCP server, or a
-regression test for a scanner false positive. See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions are accepted
-under the [CLA](CLA.md).
+Bug reports and false positives are welcome as issues. For code, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Contributions are accepted under the [CLA](CLA.md). Release steps are in [docs/releasing.md](docs/releasing.md).
 
-## License and patent
+## License
 
-Apache License 2.0 ([LICENSE](LICENSE)).
+Apache License 2.0. See [LICENSE](LICENSE).
 
-The policy compiler implements US patent 10,606,957 B1, *"Method and system for translating natural language
-policy to logical access control policy"*, by Michael Good and Benjamin Coffinberger. [PATENTS.md](PATENTS.md)
-explains how the patent and the Apache-2.0 patent grant interact. "Raivana" is a trademark of its authors
-([TRADEMARKS.md](TRADEMARKS.md)). Paid NHI and AI agent access audits are available from the inventors'
-consultancy, [Vector Access Group](https://vectoraccessgroup.com).
+The policy compiler implements US patent 10,606,957 B1, held by raivana's authors, Michael Good and Benjamin
+Coffinberger. [PATENTS.md](PATENTS.md) explains how it relates to the Apache-2.0 patent grant. "Raivana" is a
+trademark of its authors ([TRADEMARKS.md](TRADEMARKS.md)). Commercial support is available from
+[Vector Access Group](https://vectoraccessgroup.com).

@@ -127,3 +127,65 @@ def test_jsonc_and_bad_files(tmp_path):
 def test_windows_appdata_paths(tmp_path):
     locs = mcp.config_locations(tmp_path, (), appdata=tmp_path / "AppData/Roaming")
     assert any(loc.path.as_posix().endswith("Roaming/Claude/claude_desktop_config.json") for loc in locs)
+
+
+def test_gemini_cli_user_and_project_settings(tmp_path):
+    home, proj = tmp_path / "home", tmp_path / "repo"
+    _write(home / ".gemini/settings.json", {"theme": "x", "mcpServers": {
+        "fetch": {"command": "uvx", "args": ["mcp-server-fetch"]},
+        "remote": {"httpUrl": "https://mcp.example.com/mcp", "headers": {"Authorization": f"Bearer {GHP}"}}}})
+    _write(proj / ".gemini/settings.json", {"mcpServers": {
+        "fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]}}})
+    ents = _by_name(mcp.collect(project_dirs=(str(proj),), home=str(home)).entities)
+    assert set(ents) == {"fetch", "remote", "fs"}
+    assert {e.metadata["client"] for e in ents.values()} == {"gemini_cli"}
+    assert ents["fs"].metadata["config_scope"] == "project" and ents["fetch"].metadata["config_scope"] == "user"
+    assert ents["remote"].metadata["url"] == "https://mcp.example.com/mcp"
+    assert GHP not in json.dumps([e.metadata for e in ents.values()])  # header token redacted
+
+
+def test_codex_config_toml(tmp_path, monkeypatch):
+    pytest.importorskip("tomllib")  # Python 3.11+
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    home = tmp_path / "home"
+    _write(home / ".codex/config.toml", f"""
+model = "o4"
+
+[mcp_servers.github]
+command = "npx"
+args = ["-y", "@modelcontextprotocol/server-github"]
+env = {{ GITHUB_PERSONAL_ACCESS_TOKEN = "{GHP}" }}
+
+[mcp_servers.off]
+command = "uvx"
+args = ["mcp-server-fetch"]
+enabled = false
+
+[mcp_servers.remote]
+url = "https://mcp.example.com/mcp"
+bearer_token_env_var = "EXAMPLE_TOKEN"
+""")
+    res = mcp.collect(home=str(home))
+    ents = _by_name(res.entities)
+    assert set(ents) == {"github", "off", "remote"}
+    assert {e.metadata["client"] for e in ents.values()} == {"codex"}
+    assert ents["off"].metadata["disabled"] is True and ents["github"].metadata["disabled"] is False
+    assert ents["remote"].metadata["url"] == "https://mcp.example.com/mcp"
+    assert GHP not in json.dumps([e.metadata for e in ents.values()])
+    assert any(s.kind for s in ents["github"].secrets)
+
+
+def test_codex_home_override_and_explicit_file(tmp_path, monkeypatch):
+    pytest.importorskip("tomllib")
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "ch"))
+    assert any(loc.path == tmp_path / "ch/config.toml" and loc.client == "codex"
+               for loc in mcp.config_locations(tmp_path / "home"))
+    loc = mcp.file_location(tmp_path / "x/.codex/config.toml")
+    assert (loc.client, loc.key) == ("codex", "mcp_servers")
+
+
+def test_bad_toml_is_a_warning(tmp_path, monkeypatch):
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    _write(tmp_path / "home/.codex/config.toml", "[mcp_servers.x\ncommand =")
+    res = mcp.collect(home=str(tmp_path / "home"))
+    assert not res.entities and any("could not parse" in w for w in res.warnings)

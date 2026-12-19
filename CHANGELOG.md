@@ -1,16 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.3.4 - 2026-12-19
 
+- **`raivana scan` reads Gemini CLI and Codex configs.** Gemini CLI: `~/.gemini/settings.json` and a project's
+  `.gemini/settings.json` (`mcpServers`). Codex: `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`),
+  `[mcp_servers.*]`, where `enabled = false` counts as disabled. TOML needs Python 3.11+; on 3.10 the file is
+  reported as unreadable. Findings in these clients suggest `--export-evidence`, since the Claude Code hook does not
+  apply to them.
+- **agentgateway recipe (`integrations/agentgateway/`).** agentgateway's `extAuthz` sends each MCP `tools/call` to
+  `session_keeper.py`, which adds the session's taint flags and forwards the request to `raivana serve-authzen`. It
+  denies when the PDP fails, the session key is missing or the store is full. `run-demo.sh` checks the whole chain
+  against the agentgateway 1.8.1 binary.
 - **Claude Code plugin.** `/plugin install raivana --marketplace michaelcgood/raivana` installs a fail-closed
   `PreToolUse` hook for every MCP tool call. You don't need to run a scan first. On each call it reads the MCP
   servers Claude Code loads for the working directory and matches them against the bundled capability manifests
   by command, package or URL. It then applies the same lethal-trifecta rule as `raivana hook export`, using only
   the standard library. Read-only switches (for example GitHub's `--read-only`) remove write tools' egress.
   Organizations can force-enable it through `enabledPlugins` in managed settings, which keeps it running under
-  `allowManagedHooksOnly`.
+  `allowManagedHooksOnly`. Its `/raivana:scan` command explains findings, and `/raivana:sync` runs `raivana hook sync`
+  after the user agrees.
 - **`raivana hook sync`** writes `~/.raivana/claude-code-hook-table.json`: what the scan concludes about every
   Claude Code server, heuristics included. The plugin uses it for servers that have no manifest.
+- **FastMCP middleware (`raivana.fastmcp_middleware.RaivanaMiddleware`).** For a FastMCP server or proxy: each
+  `tools/call` goes to the AuthZEN decision point first, and a refused call raises `ToolError`. Session taint is
+  kept under a key from the authenticated principal, a negotiated session id, or a `key=` function, never from
+  FastMCP's per-request `session_id`, which changes on every call over MCP 2026-07-28. With none of these, the call is
+  refused. Install with `pip install "raivana[fastmcp]"` (Python 3.11+).
+- The Kong demo's echo server answers a JSON-RPC notification with `202` and no body.
 
 ## 0.3.3 - 2026-12-18
 

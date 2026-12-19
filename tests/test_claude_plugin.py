@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -42,6 +43,14 @@ def test_plugin_and_marketplace_manifests():
     assert hooks[0]["matcher"] == PLUGIN_MATCHER
     cmd = hooks[0]["hooks"][0]
     assert cmd["onFailure"] == "block" and "${CLAUDE_PLUGIN_ROOT}/hooks/raivana_guard.py" in cmd["command"]
+
+
+def test_commands_run_the_released_version():
+    commands = sorted((PLUGIN / "commands").glob("*.md"))
+    assert {c.stem for c in commands} == {"scan", "sync"}
+    for cmd in commands:
+        pins = set(re.findall(r"uvx raivana(\S*)", cmd.read_text(encoding="utf-8")))
+        assert pins == {f"=={__version__}"}, (cmd.name, pins)
 
 
 def test_hook_script_uses_only_the_standard_library():

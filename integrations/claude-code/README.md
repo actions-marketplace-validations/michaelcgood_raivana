@@ -39,6 +39,13 @@ uvx raivana hook sync        # or: pip install raivana && raivana hook sync
 
 This writes `~/.raivana/claude-code-hook-table.json` with what `raivana scan` concludes about every Claude Code server you have configured, heuristics included. Run it again after adding or renaming a server. A server that neither the manifests nor the synced table classify is not governed. Its calls run, and they add nothing to the session.
 
+## Commands
+
+- `/raivana:scan [path]` runs `raivana scan` and explains each finding.
+- `/raivana:sync` runs `raivana hook sync` (after asking) so the hook covers servers without a manifest.
+
+Both run a pinned release with `uvx`, so they need [uv](https://docs.astral.sh/uv/). The hook itself doesn't.
+
 ## What a block looks like
 
 ```text
