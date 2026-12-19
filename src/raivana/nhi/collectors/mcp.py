@@ -1,6 +1,7 @@
-"""Local MCP server configuration collector (Claude Desktop, Claude Code, Cursor, VS Code / Copilot, Windsurf).
+"""Local MCP server configuration collector (Claude Desktop, Claude Code, Cursor, VS Code / Copilot, Windsurf,
+Gemini CLI, Codex).
 
-Reads JSON / JSONC config files only; never starts a server, never follows a command. Every value that could
+Reads JSON / JSONC / TOML config files only; never starts a server, never follows a command. Every value that could
 hold a secret (env, headers, args, URL) goes through `redact.inspect` before it is stored.
 """
 
@@ -31,6 +32,11 @@ def _appdata() -> Path | None:
     return Path(v) if v else None
 
 
+def _codex_home(home: Path) -> Path:
+    v = os.environ.get("CODEX_HOME")
+    return Path(v).expanduser() if v else home / ".codex"
+
+
 def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = (),
                      appdata: Path | None = None) -> list[ConfigLocation]:
     """Every known config location (existing or not) for this machine plus the given project directories."""
@@ -46,6 +52,8 @@ def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = 
         ConfigLocation("vscode", home / ".config/Code/User/mcp.json", "servers", "user"),
         ConfigLocation("copilot_cli", home / ".copilot/mcp-config.json", "mcpServers", "user"),
         ConfigLocation("windsurf", home / ".codeium/windsurf/mcp_config.json", "mcpServers", "user"),
+        ConfigLocation("gemini_cli", home / ".gemini/settings.json", "mcpServers", "user"),
+        ConfigLocation("codex", _codex_home(home) / "config.toml", "mcp_servers", "user"),
     ]
     if appdata:
         locs += [
@@ -57,6 +65,7 @@ def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = 
             ConfigLocation("claude_code", proj / ".mcp.json", "mcpServers", "project"),
             ConfigLocation("cursor", proj / ".cursor/mcp.json", "mcpServers", "project"),
             ConfigLocation("vscode", proj / ".vscode/mcp.json", "servers", "project"),
+            ConfigLocation("gemini_cli", proj / ".gemini/settings.json", "mcpServers", "project"),
         ]
     seen, out = set(), []
     for loc in locs:
@@ -70,14 +79,15 @@ def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = 
 # file name (or parent folder/name) -> client, for a config file named explicitly (raivana scan PATH)
 FILE_CLIENTS = {".mcp.json": "claude_code", ".claude.json": "claude_code", ".cursor/mcp.json": "cursor",
                 ".vscode/mcp.json": "vscode", "claude_desktop_config.json": "claude_desktop",
-                "mcp-config.json": "copilot_cli", "mcp_config.json": "windsurf"}
+                "mcp-config.json": "copilot_cli", "mcp_config.json": "windsurf", ".gemini/settings.json": "gemini_cli",
+                ".codex/config.toml": "codex", "config.toml": "codex"}
 
 
 def file_location(path: Path) -> ConfigLocation:
     """The location of a config file named explicitly. Its servers form one project-scoped session; a file whose
     name no client uses is read as a generic MCP client config (`mcpServers`, or VS Code's `servers`)."""
     client = FILE_CLIENTS.get(f"{path.parent.name}/{path.name}") or FILE_CLIENTS.get(path.name, "mcp")
-    key = "servers" if client == "vscode" else "mcpServers"
+    key = {"vscode": "servers", "codex": "mcp_servers"}.get(client, "mcpServers")
     if client == "mcp":
         try:
             data = load_config(path)
@@ -120,6 +130,14 @@ def strip_jsonc(text: str) -> str:
 
 
 def load_config(path: Path) -> dict[str, Any]:
+    """JSON / JSONC, or TOML for a .toml file (Codex). TOML needs Python 3.11+ (tomllib); on 3.10 it raises
+    ValueError, which the caller reports as a parse warning."""
+    if path.suffix.lower() == ".toml":
+        try:
+            import tomllib
+        except ModuleNotFoundError as e:  # Python 3.10
+            raise ValueError("reading TOML configs needs Python 3.11 or later") from e
+        return tomllib.loads(path.read_text(encoding="utf-8-sig"))
     return json.loads(strip_jsonc(path.read_text(encoding="utf-8-sig")))
 
 
@@ -372,6 +390,8 @@ def parse_config(loc: ConfigLocation, data: dict[str, Any], home: Path) -> list[
         servers = (data.get("mcp") or {}).get("servers")  # VS Code settings.json style
     for name, cfg in (servers or {}).items():
         if isinstance(cfg, dict):
+            if cfg.get("enabled") is False:  # Codex: `enabled = false` turns a server off
+                cfg = {**cfg, "disabled": True}
             out.append(_entity(loc, name, cfg, home, loc.scope))
     if loc.client == "claude_code" and loc.path.name == ".claude.json":
         for proj, pcfg in (data.get("projects") or {}).items():

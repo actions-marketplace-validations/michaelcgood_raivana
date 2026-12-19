@@ -237,7 +237,7 @@ concrete request that triggers it) and a redundant rule, and reports the `raivan
 
 | Collector | What it finds |
 |---|---|
-| `--mcp` | Servers in every known client config (`~/.claude.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, Claude Desktop on macOS/Linux/Windows, Copilot CLI, Windsurf): plaintext secrets, unpinned `npx`/`uvx`/`docker` packages, broad filesystem roots, database and shell access |
+| `--mcp` | Servers in every known client config (`~/.claude.json`, `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, Claude Desktop on macOS/Linux/Windows, Copilot CLI, Windsurf, Gemini CLI `~/.gemini/settings.json` and `.gemini/settings.json`, Codex `~/.codex/config.toml`): plaintext secrets, unpinned `npx`/`uvx`/`docker` packages, broad filesystem roots, database and shell access |
 | `--aws` | IAM users with access keys (age, last use, owner tags, admin/wildcard policies) and roles trusted by Lambda, ECS, Bedrock, SageMaker or CI OIDC. Needs `pip install "raivana[aws]"` |
 | `--github` | GitHub App installations, fine-grained PATs and SSO-authorized tokens where the token can read them, and deploy keys with write access |
 | `--okta` | API tokens (which inherit their creator's admin roles) and OAuth service apps with `*.manage` scopes |

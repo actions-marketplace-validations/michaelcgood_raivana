@@ -968,7 +968,7 @@ def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) ->
 
 @main.command()
 @click.option("--mcp", "c_mcp", is_flag=True,
-              help="Local MCP client configs (Claude Desktop/Code, Cursor, VS Code, Copilot CLI, Windsurf).")
+              help="Local MCP client configs (Claude Desktop/Code, Cursor, VS Code, Copilot CLI, Windsurf, Gemini CLI, Codex).")
 @click.option("--aws", "c_aws", is_flag=True, help="AWS IAM users with access keys and automation/agent roles.")
 @click.option("--github", "c_github", is_flag=True, help="GitHub Apps, tokens, OAuth apps and deploy keys of an org.")
 @click.option("--okta", "c_okta", is_flag=True, help="Okta API tokens and OAuth service apps.")
@@ -1008,9 +1008,9 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     """Find MCP servers that combine into a lethal trifecta; or discover non-human identities (read-only).
 
     With no collector flag: read the local MCP client configs (Claude Code, Cursor, VS Code, Claude Desktop,
-    Copilot CLI, Windsurf; user-level and the current directory) and report which servers, loaded together, give
-    an agent private data + untrusted input + egress, with one command per finding to block it. Offline; no API
-    key; secrets are redacted and never printed or stored.
+    Copilot CLI, Windsurf, Gemini CLI, Codex; user-level and the current directory) and report which servers, loaded
+    together, give an agent private data + untrusted input + egress, with one command per finding to block it.
+    Offline; no API key; secrets are redacted and never printed or stored.
 
     PATHS (repository folders or MCP config files) scan only those, without user-level configs: the form for CI.
     --format sarif or --sarif FILE gives SARIF 2.1.0 for GitHub code scanning, and --fail-on SEVERITY sets the exit
