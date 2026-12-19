@@ -65,10 +65,6 @@ $ raivana hook simulate --scope user mcp__filesystem__read_text_file mcp__fetch_
   3. denied   mcp__fetch__fetch  (exit 2)
 ```
 
-There is also a Claude Code plugin with `/raivana:scan` and `/raivana:protect` commands that do the same from inside
-a session: `/plugin marketplace add michaelcgood/raivana`, then `/plugin install raivana@raivana`. See
-[integrations/claude-code-plugin](integrations/claude-code-plugin/).
-
 The hook exits with status 2 on a deny and on any internal error. Its settings entry uses `"onFailure": "block"`, so a
 crash or timeout blocks the call. `raivana doctor --claude-code` checks that your Claude Code version enforces it.
 The limits of what a client-side hook can protect against are listed in [src/raivana/hooks.py](src/raivana/hooks.py).
@@ -80,6 +76,20 @@ raivana scan --export-evidence raivana-evidence
 ```
 
 This writes the hook, equivalent Cedar and Rego policies, and a summary mapped to the OWASP Agentic and NHI Top 10.
+
+### Claude Code plugin
+
+The plugin skips the scan-and-export step. It recognizes servers that have a bundled capability manifest by their
+command, package or URL, wherever they are configured, and applies the same fail-closed rule to every MCP tool
+call:
+
+```text
+/plugin install raivana --marketplace michaelcgood/raivana
+```
+
+`raivana hook sync` (or `/raivana:sync` in a session) extends it to every other server the scan can classify.
+Organizations can force-enable it through managed settings, and it keeps running under `allowManagedHooksOnly`.
+See [the plugin's README](integrations/claude-code/README.md).
 
 ## Running in CI
 
@@ -179,14 +189,23 @@ Install options, engine details, accuracy numbers and known limitations are in [
 - [benchmarks/mcp-top-100](benchmarks/mcp-top-100/) is a static scan of 100 popular MCP servers. The results have
   not been reviewed by a person yet; until they are, treat them as unverified.
 
-## Related projects
+## Compared with other tools
 
-[snyk/agent-scan](https://github.com/snyk/agent-scan) and
-[cisco-ai-defense/mcp-scanner](https://github.com/cisco-ai-defense/mcp-scanner) look for malicious or poisoned
-tools. raivana doesn't check that; it assumes the tools are honest and looks at what they can do together.
-Gateways such as [agentgateway](https://github.com/agentgateway/agentgateway) and
-[ToolHive](https://github.com/stacklok/toolhive) enforce policy on live traffic, and raivana can supply that
-policy.
+raivana finds the problem and writes rules. Apart from the Claude Code hook and plugin, enforcement is left to
+something you already run: a gateway, an AuthZEN decision point, OPA or Cedar.
+
+| | raivana | `snyk/agent-scan` | `cisco-ai-defense/mcp-scanner` | agentgateway, ToolHive |
+|---|---|---|---|---|
+| What it is | CLI that checks how configured servers combine, and generates policies and hooks | Scanner for MCP configs, tools and skills | Scanner for MCP tools and servers (YARA, LLM, AI Defense API, behavioral and more) | MCP gateway / proxy (agentgateway); MCP server container runtime and gateway (ToolHive) |
+| Account or API key | No | Snyk API token | None for the YARA analyzer; the LLM and API analyzers need keys | No for open-source deployments; you run it |
+| Sends data off the machine | No | Tool names, descriptions and skill content go to the Agent Scan API, after secrets are redacted | Only with the LLM or API analyzers | No; it sits in the call path |
+| Connects to your MCP servers | No, reads config files only | Yes, to fetch tool descriptions | Yes, or scans pre-generated JSON offline | Proxies every call |
+| Question it answers | Which servers together form a lethal trifecta in one session | Are the tools, prompts or skills malicious or poisoned | Are the tools or server code malicious or unsafe | Is this call allowed (agentgateway: RBAC with CEL) |
+| Output | Findings, plus a hook, Cedar, Rego and an AuthZEN catalog | Findings | Findings | Enforcement |
+
+These tools can be used together: a description scanner looks for poisoned tools, raivana looks at how servers
+combine, and your gateway or client enforces the result. The other projects are described from their READMEs as
+of December 2026. If something here is wrong, please open an issue.
 
 ## Contributing
 

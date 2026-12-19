@@ -1261,6 +1261,34 @@ def hook_uninstall(scope: str, project_dir: str | None) -> None:
                   + (f" (backup {r['backup'].name})" if r["backup"] else ""))
 
 
+@hook_group.command("sync")
+@click.option("--project-dir", "project_dirs", multiple=True, type=click.Path(exists=True, file_okay=False),
+              help="Project whose .mcp.json servers to include (repeatable; default: cwd).")
+@click.option("--no-home", is_flag=True, help="Skip user-level MCP configs.")
+@click.option("-o", "--out", "out_path", default=None, type=click.Path(dir_okay=False),
+              help="Table file (default: ~/.raivana/claude-code-hook-table.json, which the plugin reads).")
+def hook_sync(project_dirs: tuple[str, ...], no_home: bool, out_path: str | None) -> None:
+    """Classify your Claude Code MCP servers for the raivana Claude Code plugin.
+
+    The plugin recognizes servers that have a bundled capability manifest on its own. Run this to also cover the
+    rest: it writes what `raivana scan` concludes about every server, heuristics included, to a table the plugin
+    reads. Run it again after adding or renaming a server.
+
+    \b
+    raivana hook sync
+    raivana hook sync --project-dir ~/code/app
+    """
+    from .hooks import write_synced_table
+
+    _, _, analysis = _local_mcp(project_dirs, no_home)
+    path, table = write_synced_table(analysis["servers"], out_path)
+    console.print(f"[green]wrote[/] {path}: {len(table)} Claude Code server(s) classified")
+    for name, entry in sorted(table.items()):
+        legs = sorted({leg for v in entry["tools"].values() for leg in v} | set(entry["default"]))
+        console.print(f"  {escape(name)}  [dim]{'/'.join(legs) or '-'}  ({escape(entry['finding'])})[/]",
+                      highlight=False)
+
+
 @main.command()
 @click.option("--policy", "policy_file", default=None, type=click.Path(exists=True, dir_okay=False),
               help="Written AI-use / NHI access policy (.md or .txt). Omit for baseline rules only.")

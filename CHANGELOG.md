@@ -11,9 +11,16 @@
   `session_keeper.py`, which adds the session's taint flags and forwards the request to `raivana serve-authzen`. It
   denies when the PDP fails, the session key is missing or the store is full. `run-demo.sh` checks the whole chain
   against the agentgateway 1.8.1 binary.
-- **Claude Code plugin (`integrations/claude-code-plugin/`).** `/raivana:scan` explains findings and
-  `/raivana:protect` installs the hook for one after the user confirms. The repository is also a plugin marketplace:
-  `/plugin marketplace add michaelcgood/raivana`. The plugin ships no hook of its own.
+- **Claude Code plugin.** `/plugin install raivana --marketplace michaelcgood/raivana` installs a fail-closed
+  `PreToolUse` hook for every MCP tool call. You don't need to run a scan first. On each call it reads the MCP
+  servers Claude Code loads for the working directory and matches them against the bundled capability manifests
+  by command, package or URL. It then applies the same lethal-trifecta rule as `raivana hook export`, using only
+  the standard library. Read-only switches (for example GitHub's `--read-only`) remove write tools' egress.
+  Organizations can force-enable it through `enabledPlugins` in managed settings, which keeps it running under
+  `allowManagedHooksOnly`. Its `/raivana:scan` command explains findings, and `/raivana:sync` runs `raivana hook sync`
+  after the user agrees.
+- **`raivana hook sync`** writes `~/.raivana/claude-code-hook-table.json`: what the scan concludes about every
+  Claude Code server, heuristics included. The plugin uses it for servers that have no manifest.
 - **FastMCP middleware (`raivana.fastmcp_middleware.RaivanaMiddleware`).** For a FastMCP server or proxy: each
   `tools/call` goes to the AuthZEN decision point first, and a refused call raises `ToolError`. Session taint is
   kept under a key from the authenticated principal, a negotiated session id, or a `key=` function, never from
