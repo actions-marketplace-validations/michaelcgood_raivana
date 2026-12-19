@@ -1,0 +1,20 @@
+{
+  "name": "raivana",
+  "version": "0.3.3",
+  "description": "Blocks an MCP tool call that would send data out once the session has read private data and taken in untrusted input (the lethal trifecta). Local, deterministic, fail-closed.",
+  "icon": ".claude-plugin/icon.png",
+  "author": {
+    "name": "Michael Carl Good",
+    "url": "https://github.com/michaelcgood"
+  },
+  "homepage": "https://github.com/michaelcgood/raivana/tree/main/integrations/claude-code",
+  "repository": "https://github.com/michaelcgood/raivana",
+  "license": "Apache-2.0",
+  "keywords": [
+    "security",
+    "mcp",
+    "prompt-injection",
+    "lethal-trifecta",
+    "hooks"
+  ]
+}
