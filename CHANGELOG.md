@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 - 2026-12-18
 
 - **LangChain agent middleware (`raivana.langchain_middleware.RaivanaMiddleware`).** Wraps every tool call in a
   LangChain 1.x agent (`create_agent(..., middleware=[...])`) and asks an AuthZEN 1.0 decision point whether it may

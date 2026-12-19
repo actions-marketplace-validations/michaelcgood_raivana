@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "raivana"
-version = "0.3.2"
+version = "0.3.3"
 description = "Read-only NHI & AI agent access audit with OWASP mapping, plus plain-English policy compiled to verified Cedar/Rego. Offline. Reference implementation of US Patent 10,606,957 B1."
 readme = "README.md"
 license = "Apache-2.0"

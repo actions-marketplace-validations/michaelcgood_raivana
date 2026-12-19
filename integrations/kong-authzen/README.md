@@ -108,7 +108,7 @@ integrations/kong-authzen/demo/run-demo.sh
 
 Step 4 shows that the deny came from the session's history, not from the call itself.
 
-By default the PDP is installed from this checkout. Set `RAIVANA_SPEC=raivana==0.3.2` to use the PyPI release.
+By default the PDP is installed from this checkout. Set `RAIVANA_SPEC=raivana==0.3.3` to use the PyPI release.
 
 Single call by hand:
 
