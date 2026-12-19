@@ -160,6 +160,10 @@ The scan is the front door. The same deterministic engine also does the followin
   `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` in the proxy config. It refuses a
   model response whose tool call would send data out once the conversation holds private data and untrusted input,
   on chat completions, `/v1/messages` and `/v1/responses`, streamed or not.
+- **LangChain agent middleware.** `pip install "raivana[langchain]"`, then
+  `create_agent(..., middleware=[RaivanaMiddleware(policy="policy.txt", catalog="catalog.json")])`, or
+  `RaivanaMiddleware(endpoint=...)` for a running `serve-authzen`. Before each tool runs it asks the AuthZEN decision
+  point, with the session rebuilt from the calls already made, and a refused call never runs. Fail-closed by default.
 - **Interfaces.** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), and a
   Docker image that runs with `--network none`.
 
