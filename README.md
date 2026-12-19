@@ -163,7 +163,8 @@ The scan is the front door. The same deterministic engine also does the followin
 - **LangChain agent middleware.** `pip install "raivana[langchain]"`, then
   `create_agent(..., middleware=[RaivanaMiddleware(policy="policy.txt", catalog="catalog.json")])`, or
   `RaivanaMiddleware(endpoint=...)` for a running `serve-authzen`. Before each tool runs it asks the AuthZEN decision
-  point, with the session rebuilt from the calls already made, and a refused call never runs. Fail-closed by default.
+  point, with the session rebuilt from the calls already made, and a refused call never runs. Fail-closed by
+  default. [Guide](docs/langchain.md).
 - **Interfaces.** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), and a
   Docker image that runs with `--network none`.
 
