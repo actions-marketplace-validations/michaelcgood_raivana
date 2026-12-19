@@ -14,6 +14,11 @@
 - **Claude Code plugin (`integrations/claude-code-plugin/`).** `/raivana:scan` explains findings and
   `/raivana:protect` installs the hook for one after the user confirms. The repository is also a plugin marketplace:
   `/plugin marketplace add michaelcgood/raivana`. The plugin ships no hook of its own.
+- **FastMCP middleware (`raivana.fastmcp_middleware.RaivanaMiddleware`).** For a FastMCP server or proxy: each
+  `tools/call` goes to the AuthZEN decision point first, and a refused call raises `ToolError`. Session taint is
+  kept under a key from the authenticated principal, a negotiated session id, or a `key=` function, never from
+  FastMCP's per-request `session_id`, which changes on every call over MCP 2026-07-28. With none of these, the call is
+  refused. Install with `pip install "raivana[fastmcp]"`.
 - The Kong demo's echo server answers a JSON-RPC notification with `202` and no body.
 
 ## 0.3.3 - 2026-12-18
