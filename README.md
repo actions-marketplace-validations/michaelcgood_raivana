@@ -165,6 +165,9 @@ The scan is the front door. The same deterministic engine also does the followin
   `RaivanaMiddleware(endpoint=...)` for a running `serve-authzen`. Before each tool runs it asks the AuthZEN decision
   point, with the session rebuilt from the calls already made, and a refused call never runs. Fail-closed by
   default. [Guide](docs/langchain.md).
+- **Dify agent strategy.** The *FunctionCalling with Raivana* strategy in
+  [`integrations/dify`](integrations/dify) is Dify's own FunctionCalling loop with one change: each tool call goes to
+  a running `serve-authzen` before it runs, and a refused call never runs. Fail-closed by default.
 - **Interfaces.** CLI, Python API, REST API and web UI (`raivana serve`), MCP server (`raivana mcp`), and a
   Docker image that runs with `--network none`.
 

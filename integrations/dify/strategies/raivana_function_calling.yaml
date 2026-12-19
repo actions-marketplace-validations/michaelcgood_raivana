@@ -1,0 +1,105 @@
+identity:
+  name: raivana_function_calling
+  author: michaelcgood
+  label:
+    en_US: FunctionCalling with Raivana
+description:
+  en_US: "Native function calling, with every tool call decided by an AuthZEN policy before it runs. Refuses a call that would send data out after the run took in private data and untrusted input. Fails closed."
+features:
+  - history-messages
+parameters:
+  - name: model
+    type: model-selector
+    scope: tool-call&llm
+    required: true
+    label:
+      en_US: Model
+  - name: allowed_tools
+    type: any
+    scope: array[string]
+    required: false
+    label:
+      en_US: Allowed tools
+    help:
+      en_US: Optional. If this list has tool names, only those tools are sent to the model and allowed to run. Leave unset or empty to use the full tool list.
+  - name: tools
+    type: array[tools]
+    required: true
+    label:
+      en_US: Tool list
+  - name: instruction
+    type: string
+    required: true
+    label:
+      en_US: Instruction
+    auto_generate:
+      type: prompt_instruction
+    template:
+      enabled: true
+  - name: context
+    type: any
+    scope: array[object]
+    required: false
+    label:
+      en_US: Context
+  - name: query
+    type: string
+    required: true
+    label:
+      en_US: Query
+  - name: files
+    type: any
+    scope: array[file]
+    required: false
+    label:
+      en_US: Current-turn files
+  - name: maximum_iterations
+    type: number
+    required: true
+    label:
+      en_US: Maximum Iterations
+    default: 3
+    max: 500
+    min: 1
+  - name: raivana_endpoint
+    type: string
+    required: true
+    label:
+      en_US: Raivana decision point URL
+    help:
+      en_US: Base URL of an AuthZEN 1.0 decision point, such as `raivana serve-authzen`. Each tool call is sent to /access/v1/evaluation under it before it runs. Dify must be able to reach this address.
+  - name: raivana_token
+    type: secret-input
+    required: false
+    label:
+      en_US: Bearer token
+    help:
+      en_US: Optional. Sent as an Authorization Bearer header, for a decision point behind an authenticating proxy.
+  - name: raivana_subject_id
+    type: string
+    required: false
+    label:
+      en_US: Subject ID
+    help:
+      en_US: Optional. The user the agent acts for, sent as subject.id. Defaults to dify-user.
+  - name: raivana_fail_open
+    type: boolean
+    required: false
+    default: 0
+    label:
+      en_US: Fail open
+    help:
+      en_US: Run tool calls when the decision point is unreachable or gives an unusable answer. Off by default, so those calls are refused.
+  - name: raivana_timeout
+    type: number
+    required: false
+    default: 3
+    min: 1
+    max: 30
+    label:
+      en_US: Decision timeout (seconds)
+    help:
+      en_US: Timeout for each call to the decision point.
+extra:
+  python:
+    source: strategies/raivana_function_calling.py

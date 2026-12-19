@@ -1,0 +1,13 @@
+identity:
+  author: michaelcgood
+  name: raivana
+  label:
+    en_US: Raivana
+  description:
+    en_US: Agent strategies whose tool calls are decided by an AuthZEN policy before they run.
+  icon: icon.svg
+strategies:
+  - strategies/raivana_function_calling.yaml
+extra:
+  python:
+    source: provider/raivana.py
