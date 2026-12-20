@@ -136,6 +136,30 @@ uvx raivana scan . --sarif raivana.sarif --fail-on high
 
 The SARIF file can also be imported into tools that read SARIF, such as DefectDojo.
 
+To check before each commit, add this to `.pre-commit-config.yaml`
+([pre-commit](https://pre-commit.com)):
+
+```yaml
+repos:
+  - repo: https://github.com/michaelcgood/raivana
+    rev: v0.3.5
+    hooks:
+      - id: raivana-scan
+```
+
+It runs when a commit changes `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or `.gemini/settings.json`, and
+fails at high severity or above.
+
+With [MegaLinter](https://megalinter.io), add the plugin to `.mega-linter.yml`. It adds the `REPOSITORY_RAIVANA`
+linter, which runs only in repositories that have one of those files:
+
+```yaml
+PLUGINS:
+  - https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml
+```
+
+See [integrations/megalinter](integrations/megalinter/README.md) for its settings and SARIF upload.
+
 ## How servers are classified
 
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
@@ -159,11 +183,14 @@ built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.git
 | agentgateway | `extAuthz` config and a small session-state process in [integrations/agentgateway](integrations/agentgateway/) |
 | LiteLLM proxy | `pip install "raivana[litellm]"`, then `guardrail: raivana.litellm_guardrail.RaivanaGuardrail` with `mode: post_call` |
 | LangChain agents | `pip install "raivana[langchain]"`, then `RaivanaMiddleware` in `create_agent(...)`. See [docs/langchain.md](docs/langchain.md) |
+| OpenAI Agents SDK | `pip install "raivana[openai-agents]"`, then `tool_input_guardrails=[raivana_guardrail(...)]` on tools and MCP servers. See [docs/openai-agents.md](docs/openai-agents.md) |
+| Google ADK | `pip install "raivana[adk]"`, then `App(..., plugins=[RaivanaPlugin(...)])`. See [docs/adk.md](docs/adk.md) |
+| CrewAI | `pip install "raivana[crewai]"`, then `RaivanaCrewGuard(...).install()`. See [docs/crewai.md](docs/crewai.md) |
 | Pydantic AI agents | `pip install "raivana[pydantic-ai]"`, then `Agent(..., capabilities=[RaivanaCapability(...)])`. See [docs/pydantic-ai.md](docs/pydantic-ai.md) |
 | FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
 | Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
 
-The Kong, agentgateway, LangChain, Pydantic AI, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
 guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
 
 ## Other commands

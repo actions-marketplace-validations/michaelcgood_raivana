@@ -1,0 +1,103 @@
+---
+# MegaLinter plugin for raivana: checks the MCP server configs committed to a repository.
+#
+# Use it from .mega-linter.yml:
+#
+#   PLUGINS:
+#     - https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml
+#
+# To pin the plugin, replace `main` with a release tag from `v0.3.5` on, the first
+# release that includes it. After each release, the raivana version it installs and its
+# native lock are updated (scripts/megalinter_plugin.py).
+#
+# MegaLinter runs a plugin's install at startup and only accepts `RUN` lines.
+descriptor_id: REPOSITORY
+descriptor_type: other
+descriptor_flavors:
+  - all_flavors
+  - ci_light
+  - cupcake
+  - security
+lint_all_files: true
+linters:
+  - linter_name: raivana
+    name: REPOSITORY_RAIVANA
+    cli_executable: raivana
+    can_output_sarif: true
+    linter_speed: 5
+    linter_text: |
+      **raivana** checks the MCP server configs committed to a repository for sets of servers that, loaded into one
+      AI agent session, can together read private data, take in untrusted input and send data out: the "lethal
+      trifecta" for prompt injection.
+
+      **Key Features:**
+
+      - **Cross-server analysis**: a filesystem server, a fetch server and a browser server are each fine alone. Loaded
+        together they let a planted instruction read a file and send it out. raivana reports the set, with the tools
+        that give each leg
+      - **Config files**: `.mcp.json` (Claude Code), `.cursor/mcp.json`, `.vscode/mcp.json` (JSONC) and
+        `.gemini/settings.json` at the repository root
+      - **Rules**: `RVN001` trifecta where every server is described by a reviewed capability manifest (critical),
+        `RVN002` trifecta where a server was classified from its name and arguments (high), `RVN003` plaintext secret
+        (high, only the location and kind are reported), `RVN004` remote server over plain `http://` (medium),
+        `RVN005` server package without a pinned version (low)
+      - **Offline and read-only**: it reads the files only. It does not start or connect to any MCP server, and needs
+        no network access or API key
+      - **SARIF**: severities map to SARIF levels, with the config file and line of each finding
+
+      The linter runs only when one of those files exists (`.gemini/settings.json` only when it has `mcpServers`).
+      It fails on any finding by default. To fail only at high severity or above, set
+      `REPOSITORY_RAIVANA_ARGUMENTS: "--fail-on high"`.
+
+      raivana reads those fixed paths and does not walk the tree, so `EXCLUDED_DIRECTORIES` does not apply to it.
+    linter_url: https://github.com/michaelcgood/raivana
+    linter_repo: https://github.com/michaelcgood/raivana
+    linter_spdx_license: Apache-2.0
+    linter_rules_url: https://github.com/michaelcgood/raivana#running-in-ci
+    linter_rules_configuration_url: https://github.com/michaelcgood/raivana/blob/main/integrations/megalinter/README.md#configuration
+    linter_megalinter_ref_url: https://github.com/michaelcgood/raivana/blob/main/integrations/megalinter/README.md
+    linter_icon_png_url: https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/claude-code/.claude-plugin/icon.png
+    active_only_if_file_found:
+      - ".mcp.json"
+      - ".cursor/mcp.json"
+      - ".vscode/mcp.json"
+      - ".gemini/settings.json:mcpServers"
+    cli_lint_mode: project
+    supported_cli_lint_modes:
+      - project
+    cli_lint_extra_args:
+      - scan
+      - --fail-on
+      - low
+    cli_lint_mode_project_extra_args_after:
+      - .
+    # SARIF goes to a file: on stdout, MegaLinter's log sanitizer can rewrite JSON properties and break the report.
+    cli_sarif_args:
+      - --sarif
+      - "{{SARIF_OUTPUT_FILE}}"
+    cli_lint_errors_count: regex_count
+    cli_lint_errors_regex: "(?m)^\\s+(RVN-[0-9A-F]{8}|RVN00[1-5])\\s"
+    cli_help_extra_args:
+      - scan
+    cli_help_arg_name: --help
+    cli_version_arg_name: --version
+    examples:
+      - "raivana scan . --fail-on low"
+      - "raivana scan . --fail-on high"
+      - "raivana scan . --fail-on low --sarif raivana.sarif"
+    install:
+      dockerfile:
+        - RUN pip install --no-cache-dir raivana==0.3.4
+    native_install:
+      method: pip
+      packages:
+        - raivana==0.3.4
+      requires:
+        - runtime: python
+          version: ">=3.10"
+      platforms:
+        - linux/amd64
+        - linux/arm64
+        - darwin/amd64
+        - darwin/arm64
+        - windows/amd64
