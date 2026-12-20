@@ -27,13 +27,17 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     RAIVANA_HOME=/home/raivana/.raivana
 
 # OPA static binary, pinned and checksum-verified (used by `raivana verify` for Rego).
-ADD https://openpolicyagent.org/downloads/v${OPA_VERSION}/opa_linux_${TARGETARCH}_static /usr/local/bin/opa
+# TARGETARCH is set only by BuildKit; other builders (the legacy Docker builder, Podman, some registries' build
+# services) leave it empty, so fall back to the image's own architecture.
 RUN set -eu; \
-    case "${TARGETARCH}" in \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "${arch}" in \
       amd64) sum="${OPA_SHA256_AMD64}" ;; \
       arm64) sum="${OPA_SHA256_ARM64}" ;; \
-      *) echo "unsupported arch ${TARGETARCH}" >&2; exit 1 ;; \
+      *) echo "unsupported arch ${arch}" >&2; exit 1 ;; \
     esac; \
+    python -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], '/usr/local/bin/opa')" \
+      "https://openpolicyagent.org/downloads/v${OPA_VERSION}/opa_linux_${arch}_static"; \
     echo "${sum}  /usr/local/bin/opa" | sha256sum -c -; \
     chmod 0755 /usr/local/bin/opa
 
