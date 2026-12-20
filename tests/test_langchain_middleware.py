@@ -200,7 +200,7 @@ def test_endpoint_requests_carry_the_session_subject_agent_and_arguments(policy_
         seen.append(body)
         return local.pdp.evaluation(body)
 
-    monkeypatch.setattr(mw, "_post", fake_post)
+    monkeypatch.setattr(mw.client, "_post", fake_post)
     run_agent(mw, tools, (READ,), (SEND,))
     assert mw.url == "http://pdp.example/access/v1/evaluation"
     assert mw.headers["Authorization"] == "Bearer t"
@@ -252,7 +252,7 @@ def test_fail_open_runs_the_tool_when_the_pdp_is_unreachable(tools, ran, caplog)
 ])
 def test_fails_closed_on_an_unusable_pdp_answer(answer, tools, ran, monkeypatch):
     mw = RaivanaMiddleware(endpoint="http://pdp.example")
-    monkeypatch.setattr(mw, "_post", lambda body: answer)
+    monkeypatch.setattr(mw.client, "_post", lambda body: answer)
     run_agent(mw, tools, (READ,))
     assert ran == []
 

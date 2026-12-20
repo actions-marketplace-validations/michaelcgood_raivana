@@ -25,10 +25,7 @@ Needs ``pip install "raivana[langchain]"``.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
-import urllib.error
-import urllib.request
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -39,16 +36,12 @@ try:
 except ImportError as e:  # pragma: no cover - exercised by the import test with langchain hidden
     raise ImportError('The LangChain middleware needs LangChain 1.x: pip install "raivana[langchain]"') from e
 
-from .authzen import EVALUATION, AuthZenPDP, Catalog, load_policy
+from .authzen import AuthZenPDP
+from .pdp_client import CLEAN, PDPClient, PDPUnavailable, Session
 
 log = logging.getLogger(__name__)
 
-Session = dict[str, bool]
-CLEAN: Session = {"private_data": False, "untrusted_input": False}
-
-
-class PDPUnavailable(RuntimeError):
-    """The PDP could not be reached or gave no usable answer."""
+__all__ = ["CLEAN", "PDPUnavailable", "RaivanaMiddleware", "Session", "executed_calls"]
 
 
 def executed_calls(messages: Sequence[Any], current_id: str | None) -> list[dict[str, Any]]:
@@ -90,63 +83,38 @@ class RaivanaMiddleware(AgentMiddleware):
             engine: decision engine for the in-process PDP: ``builtin``, ``rego`` or ``cedar``.
         """
         super().__init__()
-        if (policy is None) == (endpoint is None):
-            raise ValueError("give either policy (in-process PDP) or endpoint (a running AuthZEN PDP)")
         reserved = {"session", "arguments", "agent"} & set(context or {})
         if reserved:
             raise ValueError(f"context may not set {sorted(reserved)}: the middleware sets them")
+        self.client = PDPClient(policy=policy, catalog=catalog, endpoint=endpoint, headers=headers,
+                                timeout=timeout, engine=engine)
         self.subject = {"type": "user", "id": subject_id}
         self.agent_id = agent_id
         self.context = dict(context or {})
+        if agent_id:
+            self.context["agent"] = agent_id
         self.fail_open = fail_open
-        self.timeout = timeout
-        self.headers = {"Content-Type": "application/json", **(headers or {})}
-        self.url = endpoint.rstrip("/") + EVALUATION if endpoint else None
-        self.pdp: AuthZenPDP | None = None
-        if policy is not None:
-            compiled, dictionary = load_policy(policy)
-            cat = Catalog.from_dict(dict(catalog)) if isinstance(catalog, Mapping) else Catalog.load(catalog)
-            self.pdp = AuthZenPDP(compiled, engine, cat, dictionary)
+
+    @property
+    def url(self) -> str | None:
+        """The evaluation URL for ``endpoint``, or None for the in-process PDP."""
+        return self.client.url
+
+    @property
+    def headers(self) -> dict[str, str]:
+        return self.client.headers
+
+    @property
+    def pdp(self) -> AuthZenPDP | None:
+        """The in-process PDP, or None when using ``endpoint``."""
+        return self.client.pdp
 
     # ------------------------------------------------------------------ asking the PDP
-    def _request(self, call: Mapping[str, Any], session: Session) -> dict[str, Any]:
-        args = call.get("args")
-        context: dict[str, Any] = {**self.context, "session": session,
-                                   "arguments": dict(args) if isinstance(args, Mapping) else {}}
-        if self.agent_id:
-            context["agent"] = self.agent_id
-        return {"subject": self.subject, "action": {"name": "tools/call"},
-                "resource": {"type": "tool", "id": str(call.get("name"))}, "context": context}
-
-    def _post(self, body: dict[str, Any]) -> Any:
-        assert self.url is not None
-        req = urllib.request.Request(self.url, json.dumps(body).encode(), self.headers, method="POST")
-        try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310 - the configured PDP URL
-                return json.loads(resp.read())
-        except urllib.error.HTTPError as e:
-            raise PDPUnavailable(f"the PDP answered HTTP {e.code}") from e
-        except (urllib.error.URLError, OSError, ValueError) as e:
-            raise PDPUnavailable(f"the PDP could not be reached: {e}") from e
-
     def evaluate(self, call: Mapping[str, Any], session: Session) -> tuple[bool, Session, list[str]]:
         """One decision: (permitted, session after the call, the policy's reasons)."""
-        body = self._request(call, session)
-        try:
-            resp = self.pdp.evaluation(body) if self.pdp is not None else self._post(body)
-        except PDPUnavailable:
-            raise
-        except Exception as e:  # noqa: BLE001 - an in-process failure is treated like an unreachable PDP
-            raise PDPUnavailable(f"the PDP failed: {e}") from e
-        if not isinstance(resp, Mapping):
-            raise PDPUnavailable("the PDP response is not a JSON object")
-        ctx = resp.get("context")
-        after = ctx.get("session_after") if isinstance(ctx, Mapping) else None
-        if (not isinstance(resp.get("decision"), bool) or not isinstance(after, Mapping)
-                or not all(isinstance(after.get(k), bool) for k in CLEAN)):
-            raise PDPUnavailable("the PDP response has no boolean decision and context.session_after")
-        reasons = [r["text"] for r in ctx.get("reasons") or [] if isinstance(r, Mapping) and isinstance(r.get("text"), str)]
-        return resp["decision"], {k: after[k] for k in CLEAN}, reasons
+        args = call.get("args")
+        return self.client.evaluate(self.subject, str(call.get("name")), args if isinstance(args, Mapping) else {},
+                                    session, self.context)
 
     def decide(self, call: Mapping[str, Any], messages: Sequence[Any]) -> tuple[bool, Session, list[str]]:
         """Rebuild the session from the calls already made, then decide the current call on it."""

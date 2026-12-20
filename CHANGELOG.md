@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Pydantic AI capability (`raivana.pydantic_ai_capability.RaivanaCapability`).** Add it with
+  `Agent(..., capabilities=[...])`. Before each tool runs it asks the AuthZEN decision point, with the session
+  rebuilt from the calls already in the message history, so a conversation continued with `message_history` keeps
+  its taint. A refused call doesn't run, and the model gets the reason as the tool's result. Calls the model provider
+  runs itself are counted but can't be refused. Install with `pip install "raivana[pydantic-ai]"` (Python 3.11+);
+  tested with pydantic-ai 2.0, 2.35, 2.60 and 2.83.
+
 ## 0.3.4 - 2026-12-19
 
 - **`raivana scan` reads Gemini CLI and Codex configs.** Gemini CLI: `~/.gemini/settings.json` and a project's
