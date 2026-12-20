@@ -150,6 +150,16 @@ repos:
 It runs when a commit changes `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or `.gemini/settings.json`, and
 fails at high severity or above.
 
+With [MegaLinter](https://megalinter.io), add the plugin to `.mega-linter.yml`. It adds the `REPOSITORY_RAIVANA`
+linter, which runs only in repositories that have one of those files:
+
+```yaml
+PLUGINS:
+  - https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml
+```
+
+See [integrations/megalinter](integrations/megalinter/README.md) for its settings and SARIF upload.
+
 ## How servers are classified
 
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
