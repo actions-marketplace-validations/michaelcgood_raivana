@@ -1330,11 +1330,11 @@ def hook_ai_sdk(project_dirs: tuple[str, ...], no_home: bool, out_path: str, pac
         return
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(policy, encoding="utf-8")
+    out.write_text(policy, encoding="utf-8", newline="\n")  # LF: `opa fmt` flags CRLF
     console.print(f"[green]wrote[/] {out}: {len(tools)} tool(s) from {escape(', '.join(covered))}")
     if tests:
         test_path = out.with_name(out.stem + "_test.rego")
-        test_path.write_text(tests, encoding="utf-8")
+        test_path.write_text(tests, encoding="utf-8", newline="\n")
         console.print(f"[green]wrote[/] {test_path}")
     if uncovered:
         console.print(f"[yellow]not covered[/] (no manifest, so their tool names are unknown): "
