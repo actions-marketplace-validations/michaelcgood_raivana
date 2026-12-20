@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **CrewAI hooks (`raivana.crewai_hooks.RaivanaCrewGuard`).** `install()` registers a before-tool-call hook that
+  checks every tool call of every crew in the process, MCP tools included, and an after-tool-call hook that
+  replaces CrewAI's generic "blocked by hook" text with the policy's reason. Taint is kept per crew, across kickoffs,
+  until `reset()`. MCP tools are checked under the server's own tool name, not CrewAI's prefixed one. Install with
+  `pip install "raivana[crewai]"`; tested with crewai 1.15.30 and 1.15.54.
 - **pre-commit hook.** `id: raivana-scan` runs `raivana scan . --fail-on high` when a commit changes an MCP config
   (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`).
 - **Google ADK plugin (`raivana.adk_plugin.RaivanaPlugin`).** Add it with `App(..., plugins=[...])` to check every

@@ -175,11 +175,12 @@ built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.git
 | LangChain agents | `pip install "raivana[langchain]"`, then `RaivanaMiddleware` in `create_agent(...)`. See [docs/langchain.md](docs/langchain.md) |
 | OpenAI Agents SDK | `pip install "raivana[openai-agents]"`, then `tool_input_guardrails=[raivana_guardrail(...)]` on tools and MCP servers. See [docs/openai-agents.md](docs/openai-agents.md) |
 | Google ADK | `pip install "raivana[adk]"`, then `App(..., plugins=[RaivanaPlugin(...)])`. See [docs/adk.md](docs/adk.md) |
+| CrewAI | `pip install "raivana[crewai]"`, then `RaivanaCrewGuard(...).install()`. See [docs/crewai.md](docs/crewai.md) |
 | Pydantic AI agents | `pip install "raivana[pydantic-ai]"`, then `Agent(..., capabilities=[RaivanaCapability(...)])`. See [docs/pydantic-ai.md](docs/pydantic-ai.md) |
 | FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
 | Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
 
-The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, Pydantic AI, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
 guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
 
 ## Other commands
