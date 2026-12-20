@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **`uv sync` works again.** uv resolves every extra together, for every supported Python. The `fastmcp` and
+  `pydantic-ai` extras now apply only on Python 3.11+, and there is no `crewai` extra (it needs `mcp<2`). Before
+  this, `uv sync --extra mcp`, which Glama uses to build the MCP server, failed. CI now checks it.
 - **MegaLinter plugin.** `integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml` adds
   the `REPOSITORY_RAIVANA` linter to MegaLinter 9 and 10, Docker and native mode. It runs `raivana scan . --fail-on low`
   only when the repository has `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or a `.gemini/settings.json` with
@@ -13,7 +16,8 @@
   checks every tool call of every crew in the process, MCP tools included, and an after-tool-call hook that
   replaces CrewAI's generic "blocked by hook" text with the policy's reason. Taint is kept per crew, across kickoffs,
   until `reset()`. MCP tools are checked under the server's own tool name, not CrewAI's prefixed one. Install with
-  `pip install "raivana[crewai]"`; tested with crewai 1.15.30 and 1.15.54.
+  `pip install raivana "crewai>=1.15.30"` (there is no extra: crewai needs
+  `mcp<2`, which conflicts with raivana's `mcp` extra); tested with crewai 1.15.30 and 1.15.54.
 - **pre-commit hook.** `id: raivana-scan` runs `raivana scan . --fail-on high` when a commit changes an MCP config
   (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`).
 - **Google ADK plugin (`raivana.adk_plugin.RaivanaPlugin`).** Add it with `App(..., plugins=[...])` to check every

@@ -10,7 +10,7 @@ import pytest
 for _k, _v in {"CREWAI_DISABLE_TELEMETRY": "true", "OTEL_SDK_DISABLED": "true", "CREWAI_TRACING_ENABLED": "false",
                "CREWAI_DISABLE_TRACKING": "true"}.items():
     os.environ.setdefault(_k, _v)
-pytest.importorskip("crewai.hooks", reason='pip install "raivana[crewai]" to run these tests')
+pytest.importorskip("crewai.hooks", reason='pip install "crewai>=1.15.30" to run these tests')
 
 from crewai import Agent, Crew, Task  # noqa: E402
 from crewai.llms.base_llm import BaseLLM  # noqa: E402

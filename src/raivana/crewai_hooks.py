@@ -18,7 +18,8 @@ Taint (has it read private data, has it taken in untrusted input) is kept per cr
 without a crew, for as long as that object lives: a crew that read private data in one kickoff is still tainted in
 the next. ``guard.reset(crew)`` clears it. A call is counted when it is permitted, before it runs.
 
-Needs ``pip install "raivana[crewai]"``.
+Needs ``pip install "crewai>=1.15.30"``. There is no raivana extra for it: crewai requires ``mcp<2``, which
+conflicts with raivana's ``mcp`` extra.
 """
 
 from __future__ import annotations
@@ -38,7 +39,7 @@ try:
         unregister_before_tool_call_hook,
     )
 except ImportError as e:  # pragma: no cover - exercised when crewai is not installed
-    raise ImportError('The CrewAI hooks need crewai: pip install "raivana[crewai]"') from e
+    raise ImportError('The CrewAI hooks need crewai: pip install "crewai>=1.15.30"') from e
 
 from .pdp_client import CLEAN, PDPClient, PDPUnavailable, Session
 
