@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Vercel AI SDK policy (`raivana hook ai-sdk`).** Writes a Rego module, with tests, for `@ai-sdk/policy-opa`.
+  It rebuilds the session from the tool calls in `input.messages` and denies a tool that sends data out once earlier
+  calls read private data and took in untrusted input. Calls with an `execution-denied` result don't count. Tool legs
+  come from the bundled manifests of the MCP servers in your configs; other tools are `not-applicable`. Tested through
+  `generateText` with `ai` 7.1.15 and `@ai-sdk/policy-opa` 2.0.15, the policy compiled to Wasm. See
+  `docs/vercel-ai-sdk.md`.
 - **MegaLinter plugin.** `integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml` adds
   the `REPOSITORY_RAIVANA` linter to MegaLinter 9 and 10, Docker and native mode. It runs `raivana scan . --fail-on low`
   only when the repository has `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or a `.gemini/settings.json` with
