@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Agno tool hook (`raivana.agno_hook.raivana_tool_hook`).** For `Agent(tool_hooks=[...])` or `Team(tool_hooks=[...])`;
+  it covers every tool, toolkit functions such as `MCPTools` included, in `run` and `arun`. The session comes from
+  the tool calls earlier in the run's messages (Raivana's own refusals skipped) and from calls the hook permitted,
+  remembered per Agno `session_id`. `pip install "raivana[agno]"`; tested with agno 3.3.5.
+- **smolagents guard (`raivana.smolagents_tools.RaivanaGuard`).** smolagents has no pre-tool hook, so
+  `guard.wrap(tools)` returns wrapped tools with the same name, description and inputs, for `ToolCallingAgent` and
+  `CodeAgent` (positional arguments in generated code included) and MCP tools from `ToolCollection.from_mcp`.
+  `pip install "raivana[smolagents]"`; tested with smolagents 1.26.1.
+- **LlamaIndex guard (`raivana.llama_index_tools.RaivanaGuard`).** `guard.wrap(tools)` for `FunctionAgent` and the
+  other workflow agents; plain functions become `FunctionTool`s, and tools that take the workflow `Context` still get
+  it. `pip install "raivana[llama-index]"` (Python 3.11+); tested with llama-index-core 0.14.26.
+- **`raivana.session_guard.SessionGuard`** holds the shared logic of the wrapped-tool guards. It decides one call at a
+  time, so tool calls a framework runs in parallel each see the legs of every call permitted before them.
 - **`uv sync` works again.** uv resolves every extra together, for every supported Python. The `fastmcp` and
   `pydantic-ai` extras now apply only on Python 3.11+, and there is no `crewai` extra (it needs `mcp<2`). Before
   this, `uv sync --extra mcp`, which Glama uses to build the MCP server, failed. CI now checks it.
