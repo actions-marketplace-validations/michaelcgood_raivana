@@ -15,6 +15,7 @@ before quoting any of them.
 | `results-summary.json` | the aggregates (strict and broad check-a counts) plus one compact record per server: flags, legs, and the first `file:line` behind each flag |
 | `results.csv` | one row per server |
 | `audit-spotcheck.md` | top 15 distinct repositories by stars, then three official reference servers (filesystem, git, fetch): tools, evidence links at the pinned commit, flags, and a TP/FP column; plus every entry where tool extraction failed |
+| `sample_review.py`, `spotcheck-packets/sample.json` | a seeded random sample of 65 spot-check rows, stratified by check and committed before review, and a terminal tool to stamp them; `precision.py` reports the sample's precision with a 95% Wilson interval |
 | `.cache/results-full.json` | (gitignored, written by every run) every tool, leg and piece of evidence per server |
 
 ## Reproduce
