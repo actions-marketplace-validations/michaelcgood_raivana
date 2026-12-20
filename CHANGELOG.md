@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Google ADK plugin (`raivana.adk_plugin.RaivanaPlugin`).** Add it with `App(..., plugins=[...])` to check every
+  tool of every agent, MCP toolsets included, or use it as one agent's `before_tool_callback`. A refused call doesn't
+  run, and the model gets `{"error": ...}` with the reason. The session's taint is kept in the ADK session state, so
+  it lasts across turns. The AuthZEN subject defaults to the session's user id. Install with
+  `pip install "raivana[adk]"`; tested with google-adk 1.20 through 2.17.
 - **OpenAI Agents SDK guardrail (`raivana.openai_agents_guardrail.raivana_guardrail`).** A tool input guardrail for
   `function_tool(tool_input_guardrails=[...])` and for MCP servers' `tool_input_guardrails`, which covers every tool
   on the server. A refused call doesn't run, and the model gets the reason instead of the tool's output. The session
