@@ -22,6 +22,7 @@ from raivana.nhi.collectors.mcp import config_locations
 ROOT = Path(__file__).resolve().parents[1]
 INTEGRATION = ROOT / "integrations" / "megalinter"
 DESCRIPTOR = INTEGRATION / "mega-linter-plugin-raivana" / "raivana.megalinter-descriptor.yml"
+LOCK = DESCRIPTOR.with_name("raivana.megalinter-native-lock.json")
 pytestmark = pytest.mark.skipif(not DESCRIPTOR.is_file(), reason="the plugin is not part of the sdist")
 
 GH_TOKEN = "ghp_aB3dE6gH9jK2mN5pQ8sT1vW4yZ7bC0dF3gH6"
@@ -73,11 +74,22 @@ def test_identity_and_required_catalog_fields(linter):
                                         "windows/amd64"}
 
 
-def test_installs_the_released_version(linter):
+def version_tuple(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in re.match(r"\d+(\.\d+)*", version).group(0).split("."))
+
+
+def test_docker_native_and_lock_install_the_same_released_version(linter):
+    """The plugin pins a version already on PyPI (the lock can only be generated from PyPI): after each release, bump
+    the pin and run `python scripts/megalinter_plugin.py lock` (see integrations/megalinter/README.md)."""
     # MegaLinter only runs `RUN` lines of a plugin's install.
     (run,) = linter["install"]["dockerfile"]
-    assert run == f"RUN pip install --no-cache-dir raivana=={__version__}"
-    assert linter["native_install"]["packages"] == [f"raivana=={__version__}"]
+    pinned = re.fullmatch(r"RUN pip install --no-cache-dir raivana==(\d+\.\d+\.\d+)", run).group(1)
+    assert linter["native_install"]["packages"] == [f"raivana=={pinned}"]
+    assert version_tuple(pinned) <= version_tuple(__version__)
+    lock = json.loads(LOCK.read_text(encoding="utf-8"))
+    requirements = lock["linters"]["REPOSITORY_RAIVANA"]["common"]["requirements"]
+    assert re.search(rf"^raivana=={re.escape(pinned)} \\$", requirements, re.M), "run: scripts/megalinter_plugin.py lock"
+    assert "--hash=sha256:" in requirements
 
 
 def test_activates_on_exactly_the_project_configs_the_scan_reads(linter, tmp_path):

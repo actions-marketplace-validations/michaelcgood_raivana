@@ -7,7 +7,8 @@
 #     - https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml
 #
 # To pin the plugin, replace `main` with a release tag from `v0.3.5` on, the first
-# release that includes it. The raivana version it installs is updated with each release.
+# release that includes it. After each release, the raivana version it installs and its
+# native lock are updated (scripts/megalinter_plugin.py).
 #
 # MegaLinter runs a plugin's install at startup and only accepts `RUN` lines.
 descriptor_id: REPOSITORY
@@ -55,6 +56,7 @@ linters:
     linter_rules_url: https://github.com/michaelcgood/raivana#running-in-ci
     linter_rules_configuration_url: https://github.com/michaelcgood/raivana/blob/main/integrations/megalinter/README.md#configuration
     linter_megalinter_ref_url: https://github.com/michaelcgood/raivana/blob/main/integrations/megalinter/README.md
+    linter_icon_png_url: https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/claude-code/.claude-plugin/icon.png
     active_only_if_file_found:
       - ".mcp.json"
       - ".cursor/mcp.json"

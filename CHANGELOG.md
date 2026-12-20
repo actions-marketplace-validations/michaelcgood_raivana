@@ -6,7 +6,9 @@
   the `REPOSITORY_RAIVANA` linter to MegaLinter 9 and 10, Docker and native mode. It runs `raivana scan . --fail-on low`
   only when the repository has `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or a `.gemini/settings.json` with
   `mcpServers`, and writes SARIF for MegaLinter's SARIF reporter. `REPOSITORY_RAIVANA_ARGUMENTS: "--fail-on high"`
-  raises the threshold. CI loads the plugin into the MegaLinter image and runs it on a clean and a trifecta fixture.
+  raises the threshold. A native lock, generated with MegaLinter's own lock code by `scripts/megalinter_plugin.py`,
+  pins the hashes of raivana and its dependencies. CI runs MegaLinter's plugin catalog audit on it, then loads the
+  plugin into the MegaLinter image and runs it on a clean and a trifecta fixture.
 - **CrewAI hooks (`raivana.crewai_hooks.RaivanaCrewGuard`).** `install()` registers a before-tool-call hook that
   checks every tool call of every crew in the process, MCP tools included, and an after-tool-call hook that
   replaces CrewAI's generic "blocked by hook" text with the policy's reason. Taint is kept per crew, across kickoffs,

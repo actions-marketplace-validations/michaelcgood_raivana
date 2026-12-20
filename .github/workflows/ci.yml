@@ -156,6 +156,11 @@ jobs:
               print(f"{e.json_path}: {e.message}")
           sys.exit(1 if errors else 0)
           EOF
+      - name: MegaLinter's plugin catalog checks pass and the native lock is fresh
+        run: |
+          git clone --depth 1 https://github.com/oxsecurity/megalinter.git "$RUNNER_TEMP/megalinter"
+          python -m pip install -r "$RUNNER_TEMP/megalinter/.config/python/dev/requirements.txt"
+          python scripts/megalinter_plugin.py audit --megalinter "$RUNNER_TEMP/megalinter"
       - name: Run the plugin in MegaLinter on both fixtures
         # Installs raivana from PyPI at the version the descriptor pins, as users get it.
         run: |
