@@ -136,6 +136,20 @@ uvx raivana scan . --sarif raivana.sarif --fail-on high
 
 The SARIF file can also be imported into tools that read SARIF, such as DefectDojo.
 
+To check before each commit, add this to `.pre-commit-config.yaml`
+([pre-commit](https://pre-commit.com)):
+
+```yaml
+repos:
+  - repo: https://github.com/michaelcgood/raivana
+    rev: v0.3.5
+    hooks:
+      - id: raivana-scan
+```
+
+It runs when a commit changes `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or `.gemini/settings.json`, and
+fails at high severity or above.
+
 ## How servers are classified
 
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes

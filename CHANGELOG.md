@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **pre-commit hook.** `id: raivana-scan` runs `raivana scan . --fail-on high` when a commit changes an MCP config
+  (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`).
 - **Google ADK plugin (`raivana.adk_plugin.RaivanaPlugin`).** Add it with `App(..., plugins=[...])` to check every
   tool of every agent, MCP toolsets included, or use it as one agent's `before_tool_callback`. A refused call doesn't
   run, and the model gets `{"error": ...}` with the reason. The session's taint is kept in the ADK session state, so
