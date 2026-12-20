@@ -131,6 +131,55 @@ jobs:
           python -c "import crewai.hooks, crewai.mcp"
           pytest -q -rs tests/test_crewai_hooks.py
 
+  megalinter:
+    name: MegaLinter plugin
+    runs-on: ubuntu-latest
+    env:
+      DESCRIPTOR: integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml
+      IMAGE: ghcr.io/oxsecurity/megalinter-ci_light:v10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Descriptor is valid against MegaLinter's schema
+        run: |
+          python -m pip install jsonschema pyyaml
+          curl -fsSL -o descriptor.schema.json \
+            https://raw.githubusercontent.com/oxsecurity/megalinter/main/megalinter/descriptors/schemas/megalinter-descriptor.jsonschema.json
+          python - <<'EOF'
+          import json, os, sys, jsonschema, yaml
+          schema = json.load(open("descriptor.schema.json"))
+          descriptor = yaml.safe_load(open(os.environ["DESCRIPTOR"]))
+          errors = list(jsonschema.Draft7Validator(schema).iter_errors(descriptor))
+          for e in errors:
+              print(f"{e.json_path}: {e.message}")
+          sys.exit(1 if errors else 0)
+          EOF
+      - name: Run the plugin in MegaLinter on both fixtures
+        # Installs raivana from PyPI at the version the descriptor pins, as users get it.
+        run: |
+          run() {
+            docker run --rm -v "$PWD:/tmp/lint" \
+              -e DEFAULT_WORKSPACE="/tmp/lint/integrations/megalinter/test/$1" \
+              -e PLUGINS="file:///tmp/lint/$DESCRIPTOR" \
+              -e ENABLE_LINTERS=REPOSITORY_RAIVANA \
+              -e SARIF_REPORTER=true \
+              -e REPORT_OUTPUT_FOLDER="/tmp/lint/megalinter-reports/$1" \
+              "$IMAGE" > "megalinter-$1.log" 2>&1
+          }
+          run good || { cat megalinter-good.log; echo "::error::the clean fixture failed"; exit 1; }
+          if run bad; then cat megalinter-bad.log; echo "::error::the trifecta fixture passed"; exit 1; fi
+          grep -F "Successful initialization of REPOSITORY plugins" megalinter-bad.log
+          grep -F "Found 2 error(s) and 1 warning(s)" megalinter-bad.log || { cat megalinter-bad.log; exit 1; }
+          python - <<'EOF'
+          import json
+          log = json.load(open("megalinter-reports/bad/sarif/REPOSITORY_RAIVANA.sarif"))
+          rules = sorted(r["ruleId"] for r in log["runs"][0]["results"])
+          assert rules == ["RVN001", "RVN001", "RVN005"], rules
+          print("SARIF:", rules)
+          EOF
+
   docker:
     runs-on: ubuntu-latest
     steps:
