@@ -19,15 +19,15 @@ def _load(name):
 
 def test_committed_sample_is_the_seeded_draw():
     sr = _load("sample_review")
-    sample = json.loads((BENCH / "spotcheck-packets" / "sample.json").read_text())
-    packets = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text())
+    sample = json.loads((BENCH / "spotcheck-packets" / "sample.json").read_text(encoding="utf-8"))
+    packets = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text(encoding="utf-8"))
     sizes = {k: v["sampled"] for k, v in sample["strata"].items()}
     assert sr.draw(packets, sizes, sample["seed"])["ids"] == sample["ids"]
 
 
 def test_draw_excludes_suspected_fp_and_respects_strata():
     sr = _load("sample_review")
-    packets = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text())
+    packets = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text(encoding="utf-8"))
     out = sr.draw(packets, sr.DEFAULT_SIZES, sr.DEFAULT_SEED)
     by_id = {r["id"]: r for r in packets["rows"]}
     assert len(out["ids"]) == len(set(out["ids"])) == sum(sr.DEFAULT_SIZES.values())
