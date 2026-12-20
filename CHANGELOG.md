@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **CrewAI hooks (`raivana.crewai_hooks.RaivanaCrewGuard`).** `install()` registers a before-tool-call hook that
+  checks every tool call of every crew in the process, MCP tools included, and an after-tool-call hook that
+  replaces CrewAI's generic "blocked by hook" text with the policy's reason. Taint is kept per crew, across kickoffs,
+  until `reset()`. MCP tools are checked under the server's own tool name, not CrewAI's prefixed one. Install with
+  `pip install "raivana[crewai]"`; tested with crewai 1.15.30 and 1.15.54.
+- **pre-commit hook.** `id: raivana-scan` runs `raivana scan . --fail-on high` when a commit changes an MCP config
+  (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`).
+- **Google ADK plugin (`raivana.adk_plugin.RaivanaPlugin`).** Add it with `App(..., plugins=[...])` to check every
+  tool of every agent, MCP toolsets included, or use it as one agent's `before_tool_callback`. A refused call doesn't
+  run, and the model gets `{"error": ...}` with the reason. The session's taint is kept in the ADK session state, so
+  it lasts across turns. The AuthZEN subject defaults to the session's user id. Install with
+  `pip install "raivana[adk]"`; tested with google-adk 1.20 through 2.17.
+- **OpenAI Agents SDK guardrail (`raivana.openai_agents_guardrail.raivana_guardrail`).** A tool input guardrail for
+  `function_tool(tool_input_guardrails=[...])` and for MCP servers' `tool_input_guardrails`, which covers every tool
+  on the server. A refused call doesn't run, and the model gets the reason instead of the tool's output. The session
+  is rebuilt from the function calls in the run's input, plus the calls permitted earlier in the same run, which the
+  guardrail remembers because the SDK doesn't show a guardrail the items a run has generated. Install with
+  `pip install "raivana[openai-agents]"`; tested with openai-agents 0.22.3, 0.23.1, 0.24.0 and 0.28.0.
 - **Pydantic AI capability (`raivana.pydantic_ai_capability.RaivanaCapability`).** Add it with
   `Agent(..., capabilities=[...])`. Before each tool runs it asks the AuthZEN decision point, with the session
   rebuilt from the calls already in the message history, so a conversation continued with `message_history` keeps

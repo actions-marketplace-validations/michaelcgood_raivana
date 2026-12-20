@@ -50,8 +50,12 @@ litellm = ["litellm>=1.114", "fastapi>=0.110"]
 langchain = ["langchain>=1.0"]
 fastmcp = ["fastmcp>=4.2"]
 pydantic-ai = ["pydantic-ai-slim>=2.0"]
+openai-agents = ["openai-agents>=0.22.3"]
+adk = ["google-adk>=1.20"]
+# Not in dev: crewai pins mcp<2, and dev needs mcp>=2. CI tests it in its own job.
+crewai = ["crewai>=1.15.30"]
 all = ["raivana[llm,server,mcp,verify,aws]"]
-dev = ["raivana[all,bedrock,langchain]", "fastmcp>=4.2; python_version >= '3.11'", "pydantic-ai-slim>=2.0; python_version >= '3.11'", "pytest>=8", "httpx>=0.27", "ruff>=0.5", "pypdf>=5", "lupa>=2.0"]
+dev = ["raivana[all,bedrock,langchain,openai-agents]", "google-adk[mcp]>=1.20", "fastmcp>=4.2; python_version >= '3.11'", "pydantic-ai-slim>=2.0; python_version >= '3.11'", "pytest>=8", "httpx>=0.27", "ruff>=0.5", "pypdf>=5", "lupa>=2.0"]
 
 [project.scripts]
 raivana = "raivana.cli:main"

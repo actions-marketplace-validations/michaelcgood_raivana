@@ -1,0 +1,9 @@
+# pre-commit hook: check the MCP server configs in a repository before each commit.
+# https://pre-commit.com/#creating-new-hooks
+- id: raivana-scan
+  name: raivana (MCP server configs)
+  description: Fail when the repository's MCP server configs combine into a lethal trifecta or hold a high-severity problem.
+  entry: raivana scan . --fail-on high
+  language: python
+  pass_filenames: false
+  files: (^|/)(\.mcp\.json|\.cursor/mcp\.json|\.vscode/mcp\.json|\.gemini/settings\.json)$
