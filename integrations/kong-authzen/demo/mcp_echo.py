@@ -14,6 +14,11 @@ class Handler(BaseHTTPRequestHandler):
         server = self.path.strip("/").split("/")[0] or "unknown"
         msg = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         method, params = msg.get("method"), msg.get("params") or {}
+        if "id" not in msg:  # a JSON-RPC notification gets no response (MCP streamable HTTP: 202 Accepted)
+            self.send_response(202)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if method == "initialize":
             result = {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}},
                       "serverInfo": {"name": f"{server}-echo", "version": "0.1.0"}}

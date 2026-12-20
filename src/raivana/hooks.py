@@ -106,7 +106,7 @@ def log(entry):
 
 def main():
     data = json.loads(sys.stdin.read())
-    tool = data["tool_name"]
+__RESOLVE__    tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
     legs, finding = legs_for(tool)
@@ -187,7 +187,8 @@ def render_hook(table: dict[str, Any], decision_format: str = "exit2", include_b
     if decision_format not in ("exit2", "json"):
         raise ValueError("decision_format: exit2 or json")
     findings = sorted({f for v in table.values() for f in v["finding"].split(",")})
-    return (HOOK_TEMPLATE.replace("__TABLE__", json.dumps(table, indent=1, sort_keys=True))
+    return (HOOK_TEMPLATE.replace("__RESOLVE__", "")
+            .replace("__TABLE__", json.dumps(table, indent=1, sort_keys=True))
             .replace("__FORMAT__", json.dumps(decision_format))
             .replace("__BUILTINS__", json.dumps(BUILTIN_TOOLS if include_builtins else {}, sort_keys=True))
             .replace("__FINDINGS__", ", ".join(findings) or "none"))
@@ -304,3 +305,134 @@ def uninstall(scope: str = "project", project_dir: str | Path | None = None,
     if script.exists():
         script.unlink()
     return {"settings": path, "removed": removed, "backup": bak}
+
+
+# --------------------------------------------------------------------------- the Claude Code plugin's hook
+# The plugin ships one fixed script, so its table cannot be compiled from a scan in advance. It builds the table
+# on each call instead, from the MCP servers Claude Code loads for the call's working directory, matched against
+# the bundled capability manifests, plus the servers `raivana hook sync` classified (heuristics included).
+SYNCED_TABLE = Path("~/.raivana/claude-code-hook-table.json")
+PLUGIN_MATCHER = "mcp__.*"
+
+PLUGIN_DISCOVERY = r'''CATALOG = __CATALOG__
+SYNCED_TABLE = os.environ.get("RAIVANA_HOOK_TABLE") or os.path.join(os.path.expanduser("~"),
+                                                                    ".raivana", "claude-code-hook-table.json")
+TABLE = {}
+
+
+def read_json(path):
+    """Claude Code rewrites ~/.claude.json often: retry a torn read before failing closed."""
+    import time
+    for attempt in range(3):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                return json.load(fh)
+        except ValueError:
+            if attempt == 2:
+                raise
+            time.sleep(0.05)
+
+
+def configured_servers(cwd):
+    """name -> config for the MCP servers Claude Code loads in cwd: user scope and local scope from ~/.claude.json,
+    project scope from the nearest .mcp.json. Later scopes win, as in Claude Code (local > project > user)."""
+    user, project, local = {}, {}, {}
+    claude_json = os.path.join(os.path.expanduser("~"), ".claude.json")
+    data = read_json(claude_json) if os.path.exists(claude_json) else {}
+    user = data.get("mcpServers") or {}
+    projects = data.get("projects") or {}
+    d = os.path.abspath(cwd)
+    found_project = found_local = False
+    while True:
+        if not found_local and isinstance(projects.get(d), dict):
+            local, found_local = projects[d].get("mcpServers") or {}, True
+        mcp_json = os.path.join(d, ".mcp.json")
+        if not found_project and os.path.exists(mcp_json):
+            project, found_project = read_json(mcp_json).get("mcpServers") or {}, True
+        parent = os.path.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    out = {}
+    for scope in (user, project, local):
+        out.update({k: v for k, v in scope.items() if isinstance(v, dict)})
+    return out
+
+
+def manifest_for(name, cfg):
+    blob = " ".join([name, str(cfg.get("command") or ""), *map(str, cfg.get("args") or []), str(cfg.get("url") or ""),
+                     str(cfg.get("package") or "")])
+    for m in CATALOG:
+        if any(re.search(p, blob, re.I) for p in m["match"]):
+            return m
+    for m in CATALOG:
+        if name.lower() in m["names"]:
+            return m
+    return None
+
+
+def resolve_table(data):
+    table = {}
+    if os.path.exists(SYNCED_TABLE):
+        synced = read_json(SYNCED_TABLE)
+        if not isinstance(synced, dict):
+            raise ValueError("synced table is not a JSON object")
+        table.update(synced)
+    for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
+        m = manifest_for(name, cfg)
+        if m is None:
+            continue
+        switches = " ".join([*map(str, cfg.get("args") or []),
+                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items())])
+        read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
+        table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
+                       "finding": "manifest:" + m["id"]}
+    return table
+'''
+
+
+def plugin_catalog() -> list[dict[str, Any]]:
+    """The bundled manifests in the plugin hook's form. With a read-only switch on, write tools supply no legs."""
+    return [{"id": m.id, "match": m.match, "names": m.names, "read_only_switches": m.read_only_switches,
+             "tools": {t: sorted(c.legs) for t, c in sorted(m.tools.items())},
+             "ro_tools": {t: [] if c.is_write else sorted(c.legs) for t, c in sorted(m.tools.items())},
+             "default": sorted(m.unknown_tool.legs)} for m in builtin_manifests()]
+
+
+def render_plugin_hook() -> str:
+    """The plugin's fixed hook script: the exported hook's decision logic, with the table resolved per call."""
+    discovery = PLUGIN_DISCOVERY.replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True))
+    out = (HOOK_TEMPLATE.replace("TABLE = __TABLE__\n", discovery)
+           .replace("__RESOLVE__", "    global TABLE\n    TABLE = resolve_table(data)\n")
+           .replace("__FORMAT__", json.dumps("exit2"))
+           .replace("__BUILTINS__", "{}")
+           .replace("__FINDINGS__", "any MCP server the bundled manifests or `raivana hook sync` classify")
+           .replace("import os\nimport sys", "import os\nimport re\nimport sys"))
+    return out.replace("(generated; do not edit, re-export instead)",
+                       "(Claude Code plugin; generated by scripts/build_claude_plugin.py, do not edit)")
+
+
+def server_table(servers: list[Any]) -> dict[str, Any]:
+    """`raivana hook sync`: every Claude Code server the scan could classify, by manifest or by heuristic."""
+    manifests = {m.id: m for m in builtin_manifests()}
+    table: dict[str, Any] = {}
+    for s in servers:
+        if s.client != "claude_code" or s.disabled or not s.leg_set:
+            continue
+        entry = {"tools": {}, "default": sorted(s.leg_set), "finding": s.basis}
+        if s.basis.startswith("manifest:"):
+            m = manifests[s.basis.split(":", 1)[1]]
+            entry["tools"] = {t: [] if s.read_only and c.is_write else sorted(c.legs) for t, c in m.tools.items()}
+            entry["default"] = sorted(m.unknown_tool.legs)
+        table[s.name] = entry
+    return table
+
+
+def write_synced_table(servers: list[Any], path: str | Path | None = None) -> tuple[Path, dict[str, Any]]:
+    target = Path(path).expanduser() if path else SYNCED_TABLE.expanduser()
+    table = server_table(servers)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(table, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    return target, table

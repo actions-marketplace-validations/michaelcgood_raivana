@@ -26,7 +26,8 @@ from typing import Any
 from .manifests import LEGS, CapabilityManifest, builtin_manifests, find_manifest
 
 CLIENT_LABEL = {"claude_code": "Claude Code", "claude_desktop": "Claude Desktop", "cursor": "Cursor",
-                "vscode": "VS Code", "copilot_cli": "Copilot CLI", "windsurf": "Windsurf", "mcp": "MCP client"}
+                "vscode": "VS Code", "copilot_cli": "Copilot CLI", "windsurf": "Windsurf", "gemini_cli": "Gemini CLI",
+                "codex": "Codex", "mcp": "MCP client"}
 HOOK_CLIENTS = {"claude_code"}  # clients with a PreToolUse hook raivana can export
 LEG_PHRASE = {"P": "can read private data", "U": "pulls in content an outsider can write",
               "E": "can send data out or change state"}

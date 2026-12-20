@@ -28,7 +28,8 @@ from .nhi.redact import MARKER_RE, SecretLeakError, assert_clean, find_secrets
 MAPPED = ("ASI02:2026", "ASI03:2026", "NHI1:2025", "NHI2:2025")
 CHECKED = [
     "Local MCP client configs: Claude Code (user and per-project), Claude Desktop, Cursor, VS Code, Copilot CLI, "
-    "Windsurf, plus .mcp.json / .cursor/mcp.json / .vscode/mcp.json in the scanned project directories",
+    "Windsurf, Gemini CLI, Codex, plus .mcp.json / .cursor/mcp.json / .vscode/mcp.json / .gemini/settings.json in "
+    "the scanned project directories",
     "Which enabled servers combine into a lethal trifecta (private data + untrusted input + egress) in one client "
     "session, from capability manifests or, when none matches, a labelled heuristic",
     "Plaintext secrets in server env, args, headers and URLs (detected, redacted, counted; never stored)",
