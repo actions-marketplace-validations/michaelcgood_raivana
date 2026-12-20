@@ -190,10 +190,11 @@ built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.git
 | Agno agents and teams | `pip install "raivana[agno]"`, then `Agent(..., tool_hooks=[raivana_tool_hook(...)])`. See [docs/agno.md](docs/agno.md) |
 | smolagents | `pip install "raivana[smolagents]"`, then `ToolCallingAgent(tools=RaivanaGuard(...).wrap(tools))` (or `CodeAgent`). See [docs/smolagents.md](docs/smolagents.md) |
 | LlamaIndex agents | `pip install "raivana[llama-index]"`, then `FunctionAgent(tools=RaivanaGuard(...).wrap(tools))`. See [docs/llama-index.md](docs/llama-index.md) |
+| Strands Agents | `pip install "raivana[strands]"`, then `Agent(..., interventions=[RaivanaIntervention(...)])`. See [docs/strands.md](docs/strands.md) |
 | FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
 | Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
 
-The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, Agno, smolagents, LlamaIndex, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, Agno, smolagents, LlamaIndex, Strands, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
 guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
 
 ## Other commands
