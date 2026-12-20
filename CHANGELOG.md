@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **OpenAI Agents SDK guardrail (`raivana.openai_agents_guardrail.raivana_guardrail`).** A tool input guardrail for
+  `function_tool(tool_input_guardrails=[...])` and for MCP servers' `tool_input_guardrails`, which covers every tool
+  on the server. A refused call doesn't run, and the model gets the reason instead of the tool's output. The session
+  is rebuilt from the function calls in the run's input, plus the calls permitted earlier in the same run, which the
+  guardrail remembers because the SDK doesn't show a guardrail the items a run has generated. Install with
+  `pip install "raivana[openai-agents]"`; tested with openai-agents 0.22.3, 0.23.1, 0.24.0 and 0.28.0.
 - **Pydantic AI capability (`raivana.pydantic_ai_capability.RaivanaCapability`).** Add it with
   `Agent(..., capabilities=[...])`. Before each tool runs it asks the AuthZEN decision point, with the session
   rebuilt from the calls already in the message history, so a conversation continued with `message_history` keeps
