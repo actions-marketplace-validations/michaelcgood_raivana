@@ -177,6 +177,8 @@ jobs:
           if run bad; then cat megalinter-bad.log; echo "::error::the trifecta fixture passed"; exit 1; fi
           grep -F "Successful initialization of REPOSITORY plugins" megalinter-bad.log
           grep -F "Found 2 error(s) and 1 warning(s)" megalinter-bad.log || { cat megalinter-bad.log; exit 1; }
+          # MegaLinter runs as root in the container: make its reports readable by the runner user
+          sudo chmod -R a+rX megalinter-reports
           python - <<'EOF'
           import json
           log = json.load(open("megalinter-reports/bad/sarif/REPOSITORY_RAIVANA.sarif"))
