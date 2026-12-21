@@ -2,6 +2,9 @@
 
 ## 0.3.5 - 2026-12-20
 
+- **Five more capability manifests: git, Brave Search, Firecrawl, Tavily and Desktop Commander.** Each one was checked
+  against the server's source at a pinned commit. The runtime guard, the Claude Code plugin and the scan now classify
+  these servers exactly instead of guessing, so the guard protects them with no `hook sync` step.
 - **`raivana guard`: the runtime check for every coding client.** `raivana guard install` adds one hook entry to
   Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot and Devin Desktop (Windsurf), for every client found
   in the home folder or one picked with `--client`; `--scope project` writes config files meant to be committed.

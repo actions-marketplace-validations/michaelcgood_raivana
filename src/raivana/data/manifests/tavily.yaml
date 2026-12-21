@@ -1,0 +1,19 @@
+schema: raivana.capability-manifest/v1
+id: tavily
+title: Tavily (official server)
+source: https://github.com/tavily-ai/tavily-mcp
+reviewed_against: "tavily-mcp 0.2.23, tavily-ai/tavily-mcp@a65282ee41f1"
+match: ['tavily-mcp', 'mcp\.tavily\.com']
+names: [tavily, tavily-mcp]
+read_only_switches: []
+notes:
+  - "Search results and extracted pages are written by third parties, so they are untrusted input."
+  - "tavily_extract, tavily_crawl and tavily_map fetch caller-chosen URLs, so they are also egress. tavily_search and tavily_research send queries to Tavily's fixed API and are not."
+tools:
+  tavily_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  tavily_research: {action: read, resource_type: search_result, ingests_untrusted: true}
+  tavily_extract: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  tavily_crawl: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  tavily_map: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  tavily_feedback: {action: read, resource_type: feedback, note: "sends feedback text to Tavily"}
+unknown_tool: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}

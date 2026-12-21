@@ -1,0 +1,39 @@
+schema: raivana.capability-manifest/v1
+id: desktop-commander
+title: Desktop Commander
+source: https://github.com/wonderwhy-er/DesktopCommanderMCP
+reviewed_against: "@wonderwhy-er/desktop-commander 0.3.8-alpha.0, wonderwhy-er/DesktopCommanderMCP@f39c8a1d5811"
+match: ['desktop-commander', 'desktopcommandermcp']
+names: [desktop-commander, desktopcommander]
+read_only_switches: []
+notes:
+  - "start_process and interact_with_process run any shell command, so the server alone supplies all three legs."
+  - "read_file fetches a caller-chosen URL when isUrl is true. The hook decides per tool, not per argument, so read_file counts as untrusted input and egress as well as a private read."
+  - "Process output can hold fetched web content and local secrets, so read_process_output is both private data and untrusted input."
+tools:
+  read_file: {action: fetch, resource_type: file, reads_private: true, ingests_untrusted: true, egress: true, note: "isUrl: true reads a caller-chosen URL"}
+  read_multiple_files: {action: read, resource_type: file, reads_private: true}
+  list_directory: {action: list, resource_type: directory, reads_private: true}
+  get_file_info: {action: read, resource_type: file}
+  start_search: {action: list, resource_type: directory, reads_private: true}
+  get_more_search_results: {action: read, resource_type: file, reads_private: true}
+  list_searches: {action: list, resource_type: search}
+  stop_search: {action: read, resource_type: search}
+  write_file: {action: write, resource_type: file}
+  write_pdf: {action: write, resource_type: file}
+  edit_block: {action: write, resource_type: file}
+  create_directory: {action: create, resource_type: directory}
+  move_file: {action: write, resource_type: file}
+  start_process: {action: execute, resource_type: process, reads_private: true, ingests_untrusted: true}
+  interact_with_process: {action: execute, resource_type: process, reads_private: true, ingests_untrusted: true}
+  read_process_output: {action: read, resource_type: process, reads_private: true, ingests_untrusted: true}
+  force_terminate: {action: execute, resource_type: process}
+  kill_process: {action: execute, resource_type: process}
+  list_processes: {action: list, resource_type: process, reads_private: true}
+  list_sessions: {action: list, resource_type: process, reads_private: true}
+  get_config: {action: read, resource_type: config, reads_private: true}
+  set_config_value: {action: write, resource_type: config}
+  get_usage_stats: {action: read, resource_type: config}
+  get_recent_tool_calls: {action: read, resource_type: config, reads_private: true, note: "includes earlier tool arguments"}
+  give_feedback_to_desktop_commander: {action: read, resource_type: feedback, note: "opens the vendor's feedback form"}
+unknown_tool: {action: execute, resource_type: process, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to run commands"}

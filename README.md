@@ -215,7 +215,8 @@ See [integrations/megalinter](integrations/megalinter/README.md) for its setting
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
 writes). For well-known servers the labels come from hand-written
 [capability manifests](src/raivana/data/manifests/), each checked against a pinned version of the server:
-filesystem, fetch, GitHub, Playwright, Context7, PostgreSQL and Slack. For other servers raivana guesses from the
+filesystem, fetch, git, GitHub, Playwright, Context7, PostgreSQL, Slack, Brave Search, Firecrawl, Tavily and
+Desktop Commander. For other servers raivana guesses from the
 package name and arguments and marks the finding as `RVN002`. New manifests are the most useful contribution; see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 

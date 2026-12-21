@@ -65,7 +65,7 @@ def test_starter_manifests_are_valid_and_cover_flagship_servers():
     ms = builtin_manifests()
     ids = {m.id for m in ms}
     assert {"github", "playwright", "context7", "filesystem", "postgres", "slack", "fetch"} <= ids
-    assert 5 <= len(ms) <= 12
+    assert 5 <= len(ms) <= 20
     for m in ms:
         assert m.schema_ == SCHEMA and m.tools and m.reviewed_against and m.source.startswith("https://")
         assert m.unknown_tool.legs, f"{m.id}: unknown tools must be assumed to do something"

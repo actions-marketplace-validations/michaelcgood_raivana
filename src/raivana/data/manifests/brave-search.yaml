@@ -1,0 +1,22 @@
+schema: raivana.capability-manifest/v1
+id: brave-search
+title: Brave Search (official server and the archived reference server)
+source: https://github.com/brave/brave-search-mcp-server
+reviewed_against: "@brave/brave-search-mcp-server 2.2.0, brave/brave-search-mcp-server@11c2711b3242"
+match: ['brave-search-mcp-server', 'server-brave-search']
+names: [brave-search, brave]
+read_only_switches: []
+notes:
+  - "Search results, summaries and page context are written by third parties, so they are untrusted input."
+  - "Queries go to Brave's fixed API, not to a caller-chosen destination, so they are not counted as egress."
+tools:
+  brave_web_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_local_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_place_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_news_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_image_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_video_search: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_summarizer: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_llm_context: {action: read, resource_type: search_result, ingests_untrusted: true}
+  brave_answers: {action: read, resource_type: search_result, ingests_untrusted: true}
+unknown_tool: {action: read, resource_type: search_result, ingests_untrusted: true}
