@@ -6,7 +6,7 @@ raivana policy. Once a crew has read private data and taken in untrusted input, 
 out.
 
 ```bash
-pip install "raivana[crewai]"
+pip install raivana "crewai>=1.15.30"
 ```
 
 ```python

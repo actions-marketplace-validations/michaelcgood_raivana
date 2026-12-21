@@ -12,6 +12,8 @@
 
 Stamp either `packets.json` (`human_label`, `human_reviewer`, `human_note`) or the TP/FP column in `../audit-spotcheck.md`, then run `python benchmarks/mcp-top-100/precision.py`.
 
+Fastest path: a pre-drawn random sample (`sample.json`, 65 rows, stratified by check, committed before any review). `python benchmarks/mcp-top-100/sample_review.py review --reviewer <login>` walks through it in the terminal, and `precision.py` reports precision for the sample with a 95% interval.
+
 ## Highest-priority suspected false positives (flag level: 1)
 
 | entry | flag | why (proposed) | row |
