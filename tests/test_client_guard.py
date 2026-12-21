@@ -152,6 +152,20 @@ def test_errors_fail_closed(env, client):
         assert json.loads(out)["permissionDecision"] == "deny"
 
 
+@pytest.mark.parametrize("name_format", ["mcp__{s}__{t}", "mcp_{s}_{t}", "{s}-{t}", "{s}/{t}"])
+def test_copilot_tool_name_forms(env, name_format):
+    """Copilot CLI, VS Code agent mode and the cloud agent name MCP tools differently; the configured server names
+    decide where the server ends, so a server name with separators in it still splits right."""
+    configure("copilot", env, {"my_files-1": FILESYSTEM, "fetch": FETCH})
+
+    def call(server, tool):
+        return {"sessionId": "c", "cwd": str(env["proj"]), "toolName": name_format.format(s=server, t=tool)}
+
+    assert not is_deny("copilot", *run(env, "copilot", call("my_files-1", "read_text_file"))[:2])
+    assert not is_deny("copilot", *run(env, "copilot", call("fetch", "fetch"))[:2])
+    assert is_deny("copilot", *run(env, "copilot", call("fetch", "fetch"))[:2])
+
+
 def test_client_is_detected_without_the_flag(env):
     configure("gemini", env, {"filesystem": FILESYSTEM, "fetch": FETCH})
     for _ in range(2):

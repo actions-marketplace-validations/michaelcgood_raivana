@@ -12,7 +12,7 @@ data and taken in untrusted input. It answers in the client's own deny format.
 | devin   | PreToolUse          | `mcp__server__tool`                               | exit 2, reason on stderr               |
 | gemini  | BeforeTool          | `mcp_context.server_name` / `.tool_name`          | exit 2, reason on stderr               |
 | cursor  | beforeMCPExecution  | `mcp_server_name` + `tool_name`                   | `{"permission": "deny", ...}`          |
-| copilot | preToolUse          | `toolName` (`mcp__server__tool` or `server-tool`) | `{"permissionDecision": "deny"}` + exit 2 |
+| copilot | preToolUse          | `toolName`: `mcp__server__tool`, `mcp_server_tool` (VS Code) or `server-tool` (CLI) | `{"permissionDecision": "deny"}` + exit 2 |
 
 (`raivana.guard` is a different module: the in-process policy guard behind the MCP server and the demos.)
 """
@@ -285,6 +285,10 @@ def parse(client, data):
     else:
         name = str(data.get("tool_name") or data.get("toolName") or "")
         server, tool = split_qualified(name, "mcp__", "__", known)
+        if server is None and client == "copilot" and name.startswith("mcp_"):
+            # VS Code agent mode: mcp_<server>_<tool>; only a configured server name can split it safely
+            server, tool = next(((s, name[len(s) + 5:]) for s in sorted(known, key=len, reverse=True)
+                                 if name.startswith("mcp_" + s + "_")), (None, None))
         if server is None and client == "copilot":
             for s in sorted(known, key=len, reverse=True):
                 sep = next((c for c in ("/", "-", ".") if name.startswith(s + c)), None)

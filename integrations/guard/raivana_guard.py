@@ -854,6 +854,10 @@ def parse(client, data):
     else:
         name = str(data.get("tool_name") or data.get("toolName") or "")
         server, tool = split_qualified(name, "mcp__", "__", known)
+        if server is None and client == "copilot" and name.startswith("mcp_"):
+            # VS Code agent mode: mcp_<server>_<tool>; only a configured server name can split it safely
+            server, tool = next(((s, name[len(s) + 5:]) for s in sorted(known, key=len, reverse=True)
+                                 if name.startswith("mcp_" + s + "_")), (None, None))
         if server is None and client == "copilot":
             for s in sorted(known, key=len, reverse=True):
                 sep = next((c for c in ("/", "-", ".") if name.startswith(s + c)), None)
