@@ -1193,6 +1193,105 @@ def _write_evidence(outdir: str, entities: list[Any], analysis: dict[str, Any], 
 
 
 # =========================================================================== hooks
+@main.group("guard")
+def guard_group() -> None:
+    """Runtime guard for AI coding clients: refuse the MCP call that completes a lethal trifecta.
+
+    \b
+    raivana guard install                      # every client found in your home folder
+    raivana guard install --client cursor      # one client
+    raivana guard install --scope project      # this repository, for the whole team (commit the files)
+    raivana guard status
+    raivana guard uninstall
+
+    Clients: Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot (CLI, VS Code, cloud agent), Devin Desktop
+    (Windsurf). The guard is one standard-library Python script run by each client's pre-tool hook. It needs no
+    network and keeps no data beyond a local decision log. Servers with a bundled capability manifest are covered out
+    of the box; run `raivana hook sync` to cover the rest.
+    """
+
+
+def _guard_clients(client: str, scope: str) -> list[str]:
+    from .client_guard import CLIENTS, detect
+
+    if client != "all":
+        return [client]
+    found = detect() if scope == "user" else list(CLIENTS)
+    if not found:
+        raise click.ClickException("no supported client found in your home folder: pass --client")
+    return found
+
+
+_GUARD_CLIENT = click.option("--client", default="all", show_default=True,
+                             type=click.Choice(["all", "claude", "codex", "cursor", "gemini", "copilot", "devin"]),
+                             help="Client to set up. all: every client with a config folder in your home folder "
+                                  "(user scope), or every client (project scope).")
+_GUARD_SCOPE = click.option("--scope", type=click.Choice(["user", "project"]), default="user", show_default=True,
+                            help="user: every project on this machine. project: config files in --project-dir, "
+                                 "meant to be committed.")
+_GUARD_PROJECT = click.option("--project-dir", default=None, type=click.Path(exists=True, file_okay=False),
+                              help="Repository for --scope project (default: cwd).")
+
+
+@guard_group.command("install")
+@_GUARD_CLIENT
+@_GUARD_SCOPE
+@_GUARD_PROJECT
+def guard_install(client: str, scope: str, project_dir: str | None) -> None:
+    """Install the guard into each client's pre-tool hook (configs are backed up first)."""
+    from .client_guard import CLIENT_LABEL, NOTES, install, script_path
+
+    for c in _guard_clients(client, scope):
+        try:
+            r = install(c, scope, project_dir)
+        except (OSError, ValueError) as e:
+            console.print(f"[red]{CLIENT_LABEL[c]}: not installed[/] ({escape(str(e))})", highlight=False)
+            continue
+        console.print(f"[green]{CLIENT_LABEL[c]}[/]: {escape(str(r['config']))}"
+                      + (" (replaced the earlier raivana entry)" if r["replaced"] else ""), highlight=False)
+        console.print(f"  [dim]{escape(NOTES[c])}[/]", highlight=False)
+    console.print(f"guard script: {escape(str(script_path(scope, project_dir)))}", highlight=False)
+    console.print("Covered out of the box: servers with a bundled manifest (filesystem, fetch, GitHub, Playwright, "
+                  "Context7, PostgreSQL, Slack). Run [bold]raivana hook sync[/] to cover the rest.")
+
+
+@guard_group.command("uninstall")
+@_GUARD_CLIENT
+@_GUARD_SCOPE
+@_GUARD_PROJECT
+def guard_uninstall(client: str, scope: str, project_dir: str | None) -> None:
+    """Remove the guard's hook entries (other hooks are left alone)."""
+    from .client_guard import CLIENT_LABEL, uninstall
+
+    for c in _guard_clients(client, scope):
+        r = uninstall(c, scope, project_dir)
+        state = "removed" if r["removed"] else "not installed"
+        console.print(f"{CLIENT_LABEL[c]}: {state} ({escape(str(r['config']))})", highlight=False)
+
+
+@guard_group.command("status")
+@_GUARD_SCOPE
+@_GUARD_PROJECT
+def guard_status(scope: str, project_dir: str | None) -> None:
+    """Show which clients have the guard installed."""
+    from .client_guard import CLIENT_LABEL, CLIENTS, config_path, detect, installed
+
+    found = set(detect())
+    for c in CLIENTS:
+        mark = "[green]installed[/]" if installed(c, scope, project_dir) else "not installed"
+        seen = "" if scope == "project" or c in found else " [dim](client not found)[/]"
+        console.print(f"  {CLIENT_LABEL[c]:<26} {mark}{seen}  [dim]{escape(str(config_path(c, scope, project_dir)))}[/]",
+                      highlight=False)
+
+
+@guard_group.command("print")
+def guard_print() -> None:
+    """Print the guard script, for review or to install it by hand (`--client <name>` selects the client)."""
+    from .client_guard import render_guard
+
+    click.echo(render_guard(), nl=False)
+
+
 @main.group("hook")
 def hook_group() -> None:
     """Export a fail-closed Claude Code PreToolUse hook for findings from `raivana scan`."""

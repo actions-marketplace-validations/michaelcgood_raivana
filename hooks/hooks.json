@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "mcp_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "raivana-guard",
+            "command": "python3 \"${extensionPath}${/}integrations${/}guard${/}raivana_guard.py\" --client gemini",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}

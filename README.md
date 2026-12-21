@@ -13,8 +13,8 @@ private data, take in content from outside, and send data out. Simon Willison ca
 prompt injection in a web page or an issue comment can get the agent to leak your files or tokens.
 
 raivana reads your MCP config files, works out what each server can do, and reports the combinations. For each one
-it can write a rule that blocks the last step: a Claude Code hook, or Cedar and Rego policies for an existing
-policy engine. It runs locally and offline, and needs no account or API key. Its decisions are rule-based; no model
+it can write a rule that blocks the last step: a hook for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot or
+Devin Desktop, or Cedar and Rego policies for an existing policy engine. It runs locally and offline, and needs no account or API key. Its decisions are rule-based; no model
 is involved.
 
 <p align="center"><img src="https://raw.githubusercontent.com/michaelcgood/raivana/main/docs/assets/raivana-demo.gif" alt="uvx raivana scan finds a trifecta; the exported hook allows, allows, denies" width="860"></p>
@@ -69,7 +69,8 @@ The hook exits with status 2 on a deny and on any internal error. Its settings e
 crash or timeout blocks the call. `raivana doctor --claude-code` checks that your Claude Code version enforces it.
 The limits of what a client-side hook can protect against are listed in [src/raivana/hooks.py](src/raivana/hooks.py).
 
-For other clients, or to enforce the rule somewhere else, export the policy instead:
+For other coding clients, see [Every coding client](#every-coding-client) below. To enforce the rule somewhere
+else, export the policy instead:
 
 ```bash
 raivana scan --export-evidence raivana-evidence
@@ -90,6 +91,39 @@ call:
 `raivana hook sync` (or `/raivana:sync` in a session) extends it to every other server the scan can classify.
 Organizations can force-enable it through managed settings, and it keeps running under `allowManagedHooksOnly`.
 See [the plugin's README](integrations/claude-code/README.md).
+
+### Every coding client
+
+`raivana guard install` puts the same runtime check into every AI coding client it finds in your home folder:
+
+```bash
+uvx raivana guard install                    # or: --client cursor, codex, gemini, copilot, devin, claude
+uvx raivana guard install --scope project    # config files in this repository, to commit for the whole team
+raivana guard status
+```
+
+| Client | Hook it uses | On a guard error |
+|---|---|---|
+| Claude Code | `PreToolUse` in `~/.claude/settings.json` | blocks (`onFailure: block`) |
+| OpenAI Codex | `PreToolUse` in `~/.codex/hooks.json` (trust it once in `/hooks`) | blocks |
+| Cursor | `beforeMCPExecution` in `~/.cursor/hooks.json` | blocks (`failClosed`) |
+| Gemini CLI | `BeforeTool` in `~/.gemini/settings.json` | blocks |
+| GitHub Copilot (CLI, VS Code agent mode, cloud agent) | `preToolUse` in `~/.copilot/hooks/` | blocks; a timeout lets the call run |
+| Devin Desktop (Windsurf) | `PreToolUse` in `~/.config/devin/config.json` | blocks |
+
+It is one standard-library Python file, [integrations/guard/raivana_guard.py](integrations/guard/raivana_guard.py),
+called with `--client <name>` so it reads that client's payload and answers in its format. It needs `python3` on the
+`PATH`. Configs are backed up before they are changed, other hooks are left alone, and `raivana guard uninstall`
+removes only its own entries. Like the plugin, it covers servers with a bundled manifest out of the box, and
+`raivana hook sync` adds the rest.
+
+Gemini CLI users can install it as an extension instead:
+
+```bash
+gemini extensions install https://github.com/michaelcgood/raivana
+```
+
+The extension adds the hook and a `/raivana:scan` command.
 
 ## Running in CI
 

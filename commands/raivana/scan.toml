@@ -1,0 +1,12 @@
+description = "Check the MCP servers configured for Gemini CLI and this project for combinations that could leak data"
+prompt = """
+raivana read the MCP server configs on this machine and in this project (files only: it starts no server and redacts secrets). Its report:
+
+!{uvx raivana==0.3.4 scan}
+
+For each finding, say in one or two sentences which servers are involved and what each one contributes (private data, untrusted input, or sending data out). If there are no findings, say so and stop.
+
+The raivana extension's hook already refuses, at runtime, the call that would complete a trifecta, for servers that have a bundled capability manifest. If a finding is RVN002 (a server classified by heuristic), say that `uvx raivana hook sync` extends the hook to those servers. Do not run the `fix:` commands in the report: they install a separate hook for Claude Code.
+
+If the report says uvx was not found, say that raivana needs uv (https://docs.astral.sh/uv/) or `pip install raivana`, and stop.
+"""
