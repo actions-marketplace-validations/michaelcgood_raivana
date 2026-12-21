@@ -383,7 +383,8 @@ def resolve_table(data):
         if m is None:
             continue
         switches = " ".join([*map(str, cfg.get("args") or []),
-                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items())])
+                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items()),
+                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
         read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}
@@ -395,7 +396,7 @@ def plugin_catalog() -> list[dict[str, Any]]:
     """The bundled manifests in the plugin hook's form. With a read-only switch on, write tools supply no legs."""
     return [{"id": m.id, "match": m.match, "names": m.names, "read_only_switches": m.read_only_switches,
              "tools": {t: sorted(c.legs) for t, c in sorted(m.tools.items())},
-             "ro_tools": {t: [] if c.is_write else sorted(c.legs) for t, c in sorted(m.tools.items())},
+             "ro_tools": {t: sorted(c.legs_for(True)) for t, c in sorted(m.tools.items())},
              "default": sorted(m.unknown_tool.legs)} for m in builtin_manifests()]
 
 
@@ -422,7 +423,7 @@ def server_table(servers: list[Any]) -> dict[str, Any]:
         entry = {"tools": {}, "default": sorted(s.leg_set), "finding": s.basis}
         if s.basis.startswith("manifest:"):
             m = manifests[s.basis.split(":", 1)[1]]
-            entry["tools"] = {t: [] if s.read_only and c.is_write else sorted(c.legs) for t, c in m.tools.items()}
+            entry["tools"] = {t: sorted(c.legs_for(s.read_only)) for t, c in m.tools.items()}
             entry["default"] = sorted(m.unknown_tool.legs)
         table[s.name] = entry
     return table

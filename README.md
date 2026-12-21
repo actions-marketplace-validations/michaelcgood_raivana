@@ -7,15 +7,22 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![raivana MCP server](https://glama.ai/mcp/servers/michaelcgood/raivana/badges/score.svg)](https://glama.ai/mcp/servers/michaelcgood/raivana)
 
-raivana checks which MCP servers your AI agent has loaded and tells you when, together, they let the agent read
-private data, take in content from outside, and send data out. Simon Willison calls this combination the
-[lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/). With all three in one session, a
-prompt injection in a web page or an issue comment can get the agent to leak your files or tokens.
+raivana refuses the MCP tool calls that would let a hijacked AI agent leak your data.
 
-raivana reads your MCP config files, works out what each server can do, and reports the combinations. For each one
-it can write a rule that blocks the last step: a hook for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot or
-Devin Desktop, or Cedar and Rego policies for an existing policy engine. It runs locally and offline, and needs no account or API key. Its decisions are rule-based; no model
-is involved.
+If one agent session can read private data, read text that someone else wrote, and send data out, that text can
+tell the agent to send your data to whoever wrote it. Simon Willison calls this the
+[lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/). Researchers have used it against the
+GitHub and Supabase MCP servers, and a similar chain through the git server ran code on the developer's machine. The
+[exploit gallery](examples/exploit_gallery/) replays those attacks against raivana and shows which calls it refuses
+and the one case it misses.
+
+- `raivana scan` reads your MCP configs and reports which combinations of servers make the trifecta.
+- `raivana guard install` adds a pre-tool hook to Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and Devin
+  Desktop. Once a session has read private data and untrusted text, the hook refuses the next call that could
+  send data out, and tells the agent why.
+
+It runs locally and offline, with no account, API key or model. Decisions come from fixed rules, so the same
+calls always get the same answer. It can also write Cedar and Rego policies for a policy engine you already run.
 
 <p align="center"><img src="https://raw.githubusercontent.com/michaelcgood/raivana/main/docs/assets/raivana-demo.gif" alt="uvx raivana scan finds a trifecta; the exported hook allows, allows, denies" width="860"></p>
 
@@ -215,7 +222,7 @@ See [integrations/megalinter](integrations/megalinter/README.md) for its setting
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
 writes). For well-known servers the labels come from hand-written
 [capability manifests](src/raivana/data/manifests/), each checked against a pinned version of the server:
-filesystem, fetch, git, GitHub, Playwright, Context7, PostgreSQL, Slack, Brave Search, Firecrawl, Tavily and
+filesystem, fetch, git, GitHub, Playwright, Context7, PostgreSQL, Slack, Supabase, Brave Search, Firecrawl, Tavily and
 Desktop Commander. For other servers raivana guesses from the
 package name and arguments and marks the finding as `RVN002`. New manifests are the most useful contribution; see
 [CONTRIBUTING.md](CONTRIBUTING.md).

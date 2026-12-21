@@ -59,6 +59,14 @@ class ToolCapability(BaseModel):
         """A mutating tool: what a server's read-only switch turns off (URL egress such as a GET is not)."""
         return self.action in EGRESS_ACTIONS
 
+    def legs_for(self, read_only: bool) -> set[str]:
+        """Legs with the server's read-only switch on or off. Read-only removes a write tool's egress, but a tool
+        that stays and only reads (Supabase execute_sql in a read-only transaction) still reads what it read."""
+        return self.legs - {"E"} if read_only and self.is_write else self.legs
+
+    def read_only_variant(self) -> ToolCapability:
+        return self.model_copy(update={"action": "read", "egress": False}) if self.is_write else self
+
     def guard_profile(self) -> dict[str, Any]:
         """The tool in the bundled trifecta policy's vocabulary (data/guard/trifecta_policy.txt): egress is
         `share` of a `message` (to the URL's destination, else external), a private read is `read` of a
@@ -117,9 +125,7 @@ class CapabilityManifest(BaseModel):
         """leg -> tools that supply it (write tools dropped when a read-only switch is on)."""
         out: dict[str, list[str]] = {leg: [] for leg in LEGS}
         for name, t in self.tools.items():
-            if read_only and t.is_write:
-                continue
-            for leg in t.legs:
+            for leg in t.legs_for(read_only):
                 out[leg].append(name)
         return {k: v for k, v in out.items() if v}
 
@@ -133,7 +139,7 @@ class CapabilityManifest(BaseModel):
         """AuthZEN catalog entries, keyed by the MCP client's tool id `mcp__<server>__<tool>`. `vocabulary="guard"`
         (default) maps onto the bundled trifecta policy; `"manifest"` keeps the manifest's own action names."""
         conv = (lambda t: t.guard_profile()) if vocabulary == "guard" else (lambda t: t.profile())
-        return {f"mcp__{server}__{n}": conv(t) for n, t in self.tools.items() if not (read_only and t.is_write)}
+        return {f"mcp__{server}__{n}": conv(t.read_only_variant() if read_only else t) for n, t in self.tools.items()}
 
 
 def manifest_dir() -> Any:
