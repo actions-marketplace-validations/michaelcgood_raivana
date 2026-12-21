@@ -5,7 +5,7 @@ source: https://github.com/zereight/gitlab-mcp
 reviewed_against: "@zereight/mcp-gitlab 3.3.0, zereight/gitlab-mcp@3c4fe13f930b (tools/registry.ts and its readOnlyTools set)"
 match: ['mcp-gitlab', 'zereight/gitlab-mcp']
 names: [gitlab]
-read_only_switches: ['--permission-mode[= ]readonly', 'GITLAB_PERMISSION_MODE\W{0,4}readonly']
+read_only_switches: ['--permission-mode[= ]readonly', 'GITLAB_PERMISSION_MODE=readonly']
 notes:
   - "Issues, merge requests, notes, discussions, wiki pages, snippets, file contents and CI job output in projects that take outside contributions are written by others, so they are untrusted input; in private projects they are private data too. One token with both is a single-server trifecta, the same toxic flow as the GitHub MCP case."
   - "Tools outside the server's readOnlyTools set are egress: they create, change or delete something on GitLab (comments, merge requests, files, variables, webhooks, pipelines)."

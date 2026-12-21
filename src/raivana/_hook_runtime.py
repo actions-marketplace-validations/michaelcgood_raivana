@@ -24,8 +24,6 @@ def section(name):
 # ----------------------------------------------------------------------------------------- session state and log
 LOCK_WAIT = 5.0  # seconds; below every client's hook timeout, so waiting too long refuses instead of timing out
 LOG_MAX = 5 * 1024 * 1024  # bytes; then the log moves to decisions.previous.jsonl and the chain continues
-STATE_DAYS = 30  # state files of sessions idle for longer are removed
-NO_SESSION_HOURS = 8  # a client that sends no session id gets one state per folder, dropped after this idle time
 
 
 def private_dir(path):
@@ -44,17 +42,13 @@ def private_dir(path):
 
 
 def state_dir():
-    override = os.environ.get("RAIVANA_HOOK_STATE_DIR")
-    if override:
-        return private_dir(override)
-    try:
-        path = private_dir(os.path.join(os.path.expanduser("~"), ".raivana", "state"))
-        if os.access(path, os.W_OK):
-            return path
-    except OSError:
-        pass  # no writable home folder, as in some containers
-    user = str(os.getuid()) if hasattr(os, "getuid") else "user"
-    return private_dir(os.path.join(tempfile.gettempdir(), "raivana-hook-" + user))
+    """Always the same folder: falling back to another one would forget what the session already holds. Where the
+    home folder is not writable (some containers), set RAIVANA_HOOK_STATE_DIR; until then every MCP call is refused."""
+    path = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(os.path.expanduser("~"), ".raivana", "state")
+    path = private_dir(path)
+    if not os.access(path, os.W_OK):
+        raise PermissionError("the state directory is not writable: " + path)
+    return path
 
 
 def open_private(path, flags):
@@ -132,22 +126,33 @@ def log(folder, entry):
         fh.write(line.encode())
 
 
-def load_state(folder, path, max_idle):
-    """This session's record, or a clean one. Unreadable state raises, which refuses the call."""
-    import time
-    now = time.time()
+def load_state(path):
+    """This session's record, or a clean one for a new session. A record is never dropped for being old: a session
+    can be resumed. Unreadable state raises, which refuses the call."""
     try:
         fd = open_private(path, os.O_RDONLY)
     except FileNotFoundError:
-        for name in os.listdir(folder):  # a new session: a good moment to drop long-finished ones
-            old = os.path.join(folder, name)
-            if re.fullmatch(r"[0-9a-f]{16}\.json", name) and now - os.lstat(old).st_mtime > STATE_DAYS * 86400:
-                os.unlink(old)
         return {"P": [], "U": []}
     with os.fdopen(fd, encoding="utf-8") as fh:
-        if max_idle and now - os.fstat(fh.fileno()).st_mtime > max_idle:
-            return {"P": [], "U": []}
         return json.load(fh)
+
+
+def session_key(session, cwd):
+    """A client that sends no session id gets one record per folder."""
+    return session or "no-session:" + os.path.realpath(cwd or ".")
+
+
+def reset(cwd):
+    """Remove the per-folder record of a client that sends no session id; return what was done."""
+    folder = state_dir()
+    path = os.path.join(folder, hashlib.sha256(session_key("", cwd).encode()).hexdigest()[:16] + ".json")
+    with Locked(folder):
+        if not os.path.exists(path):
+            return "raivana guard: no record for " + os.path.abspath(cwd)
+        os.unlink(path)
+        log(folder, {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                     "session": os.path.basename(path)[:16], "decision": "reset", "rule": "user-reset"})
+    return "raivana guard: started over for " + os.path.abspath(cwd)
 
 
 def save_state(folder, path, state):
@@ -163,16 +168,13 @@ def save_state(folder, path, state):
 
 def decide(session, cwd, label, legs, finding):
     """None to allow, or the reason to refuse. Records the call and what it brought into the session."""
-    max_idle = 0
-    if not session:
-        session, max_idle = "no-session:" + os.path.abspath(cwd or "."), NO_SESSION_HOURS * 3600
-    sid = hashlib.sha256(session.encode()).hexdigest()[:16]
+    sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
     folder = state_dir()
     path = os.path.join(folder, sid + ".json")
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
     entry = {"ts": now, "session": sid, "tool": label, "legs": sorted(legs), "finding": finding}
     with Locked(folder):
-        state = load_state(folder, path, max_idle)
+        state = load_state(path)
         # what the session held before this call, plus this call's own private read; this call's untrusted input
         # arrives in its response, after the egress decision, so it cannot have steered this call
         held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
@@ -181,8 +183,10 @@ def decide(session, cwd, label, legs, finding):
             return ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from "
                     + (state.get("P") or [label])[0] + ") and untrusted input (from "
                     + (state.get("U") or [label])[0] + "), and " + label + " can send data out. Policy: no egress "
-                    "once a session holds both (lethal trifecta). Start a new session for this step, or ask the "
-                    "user to change the policy.")
+                    "once a session holds both (lethal trifecta). "
+                    + ("Start a new session for this step, or ask the user to change the policy." if session else
+                       "This client sends no session id, so the record covers this folder: the user can run "
+                       "`python3 raivana_guard.py --reset` in " + os.path.abspath(cwd or ".") + " to start over."))
         for k in ("P", "U"):
             if k in legs and label not in state.setdefault(k, []):
                 state[k].append(label)
@@ -253,8 +257,8 @@ def launch_target(argv):
         flag, eq, value = arg.partition("=")
         if arg.startswith("-") and arg != "--":
             takes_name = flag in NAMING or (flag == "-p" and prog in ("npx", "npm"))
-            if prog == "python" and flag == "-m":
-                return rest[i + 1:i + 2]
+            if prog == "python" and flag == "-m":  # a module name: mcp_server_fetch is the package mcp-server-fetch
+                return [w for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
             if eq:
                 if takes_name:
                     named.append(value)
@@ -293,7 +297,7 @@ def pick_manifest(name, cfg, catalog):
         if found:
             return found
     for c in catalog:
-        if name.lower() in c["names"]:
+        if name.lower() in [n.lower() for n in c["names"]]:
             return c
     rest = [a for a in argv if not re.match(r"[/~.\\]|[A-Za-z]:[\\/]", a)] if argv and \
         program(argv[0]) not in LAUNCHERS else []
@@ -302,4 +306,34 @@ def pick_manifest(name, cfg, catalog):
         if found:
             return found
     return None
+
+
+def switch_words(cfg):
+    """Where a read-only switch can be set, one setting per word: each argument, each argument with the one after it
+    (`--mode readonly`), each environment variable and header as NAME=value, the URL and each of its query
+    parameters. A switch pattern must match a whole word, so `--read-only=false`, or a value that merely contains a
+    switch, does not count."""
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command")
+    if isinstance(command, list):
+        args = [str(c) for c in command[1:]] + args
+    elif command and not args:
+        args = words(str(command))[1:]
+    out = args + [a + " " + b for a, b in zip(args, args[1:], strict=False)]
+    for key in ("env", "headers", "http_headers"):
+        values = cfg.get(key)
+        if isinstance(values, dict):
+            out += [str(k) + "=" + str(v).strip() for k, v in values.items()]
+    for key in ("url", "serverUrl", "httpUrl"):
+        if cfg.get(key):
+            url = str(cfg[key])
+            out += [url, url.split("?")[0]] + [q for q in re.split(r"[&;]", url.partition("?")[2]) if q]
+    return out
+
+
+def read_only_on(cfg, patterns):
+    """True when one of a manifest's read-only switches is set in this server's configuration."""
+    found = switch_words(cfg)
+    return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
 # [/match]

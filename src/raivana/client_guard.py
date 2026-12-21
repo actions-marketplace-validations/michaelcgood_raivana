@@ -155,7 +155,8 @@ def config_files(client, cwd):
                     (home("Library", "Application Support", "Code", "User", "mcp.json"), "servers", "json"),
                     (os.path.join(appdata, "Code", "User", "mcp.json") if appdata else None, "servers", "json"),
                     (nearest(cwd, os.path.join(".vscode", "mcp.json")), "servers", "json"),
-                    (nearest(cwd, os.path.join(".github", "mcp.json")), "mcpServers", "json")],
+                    (nearest(cwd, os.path.join(".github", "mcp.json")), "mcpServers", "json"),
+                    (nearest(cwd, os.path.join(".github", "mcp-config.json")), "mcpServers", "json")],
         "devin": [(home(".codeium", "windsurf", "mcp_config.json"), "mcpServers", "json"),
                   (home(".config", "devin", "config.json"), "mcpServers", "json"),
                   (nearest(cwd, os.path.join(".devin", "config.json")), "mcpServers", "json")],
@@ -180,25 +181,20 @@ def claude_servers(cwd):
 
 
 def configured_servers(client, cwd):
-    """(this client's servers, servers other clients configure). The others only help to identify a server by name;
-    a broken file of theirs is skipped, while a broken file of this client's refuses the call."""
-    own, other = {}, {}
-    sources = [("claude", None, None, None)] + [(c, *f) for c in CLIENTS for f in config_files(c, cwd)]
-    for owner, path, key, kind in sources:
-        try:
-            if owner == "claude":
-                section = claude_servers(cwd)
-            elif os.path.isfile(path):
-                data = read_toml(path) if kind == "toml" else read_json(path)
-                section = data.get(key) if isinstance(data, dict) else None
-            else:
-                continue
-            if isinstance(section, dict):
-                (own if owner == client else other).update({k: v for k, v in section.items() if isinstance(v, dict)})
-        except (OSError, ValueError, AttributeError, TypeError):
-            if owner == client:
-                raise
-    return own, other
+    """name -> every definition of that server in this client's own configs. Other clients' configs are not read:
+    they say nothing about the server this client runs. A broken config file refuses the call."""
+    sections = [claude_servers(cwd)] if client == "claude" else []
+    for path, key, kind in config_files(client, cwd):
+        if os.path.isfile(path):
+            data = read_toml(path) if kind == "toml" else read_json(path)
+            sections.append(data.get(key) if isinstance(data, dict) else None)
+    own = {}
+    for section in sections:
+        if isinstance(section, dict):
+            for name, cfg in section.items():
+                if isinstance(cfg, dict):
+                    own.setdefault(name, []).append(cfg)
+    return own
 
 
 __MATCH__
@@ -213,19 +209,19 @@ def synced_table():
     return data
 
 
-def classify(server, tool, cfg):
-    """(legs, finding) for one MCP tool, or (None, None) when nothing classifies its server."""
-    m = pick_manifest(server, cfg, CATALOG)
-    if m is not None:
-        args = cfg.get("args") or []
-        args = [args] if isinstance(args, str) else args
-        settings = [*(cfg.get("env") or {}).items(), *(cfg.get("headers") or cfg.get("http_headers") or {}).items()]
-        switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in settings),
-                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
-        # another client's read-only setting says nothing about the server this client runs
-        read_only = not cfg.get("borrowed") and any(re.search(p, switches, re.I) for p in m["read_only_switches"])
-        tools = m["ro_tools"] if read_only else m["tools"]
-        return tools.get(tool, m["default"]), "manifest:" + m["id"]
+def classify(server, tool, cfgs):
+    """(legs, finding) for one MCP tool, or (None, None) when nothing classifies its server. A server defined in
+    several of this client's configs (user and project, CLI and editor) gets every leg any of them gives it: which
+    one the client runs cannot be told from here, so none of them may take a leg away."""
+    legs, findings = set(), []
+    for cfg in cfgs or [{}]:
+        m = pick_manifest(server, cfg, CATALOG)
+        if m is not None:
+            tools = m["ro_tools"] if read_only_on(cfg, m["read_only_switches"]) else m["tools"]
+            legs |= set(tools.get(tool, m["default"]))
+            findings.append("manifest:" + m["id"])
+    if findings:
+        return sorted(legs), "+".join(dict.fromkeys(findings))
     entry = synced_table().get(server)
     if isinstance(entry, dict):
         return entry["tools"].get(tool, entry["default"]), entry["finding"]
@@ -247,15 +243,28 @@ def split_qualified(name, prefix, sep, known):
     return None, None
 
 
-def split_cataloged(rest, seps):
-    """A server no config on this machine lists, such as one the client's host provides: split by the names the
-    manifests know, and only when that manifest lists the tool, so other tools are not mistaken for it."""
-    for alias, m in sorted(((a, m) for m in CATALOG for a in {m["id"], *m["names"]}), key=lambda x: -len(x[0])):
-        if rest.lower().startswith(alias) and rest[len(alias):len(alias) + 1] in seps:
-            tool = rest[len(alias) + 1:]
-            if tool in m["tools"]:
-                return rest[:len(alias)], tool
-    return None, None
+HOST_SERVERS = ("github-mcp-server",)  # servers Copilot provides itself, with no config on this machine
+
+
+def split_copilot(name, known):
+    """Copilot names an MCP tool mcp_<server>_<tool> (VS Code) or <server>-<tool>, / or . (the CLI). The longest
+    server name that fits wins, configured or known to a manifest; on a tie, the configured one. A manifest name
+    counts for a tool it does not list only where the name is surely an MCP server's: the mcp_ form, or a server
+    Copilot provides. Otherwise a built-in tool that starts with a server's name could be mistaken for it."""
+    vscode = name.startswith("mcp_")
+    rest, seps = (name[4:], "_") if vscode else (name, "-/.")
+    best = None
+    for s in known:
+        if rest.startswith(s) and rest[len(s):len(s) + 1] in seps and len(rest) > len(s) + 1:
+            best = max(best or (0, 0, None, None), (len(s), 1, s, rest[len(s) + 1:]))
+    for m in CATALOG:
+        for alias in {m["id"], *m["names"]}:
+            size = len(alias)
+            if rest.lower().startswith(alias) and rest[size:size + 1] in seps and len(rest) > size + 1:
+                tool = rest[size + 1:]
+                if tool in m["tools"] or vscode or alias in HOST_SERVERS:
+                    best = max(best or (0, 0, None, None), (size, 0, rest[:size], tool))
+    return (best[2], best[3]) if best else (None, None)
 
 
 def parse(client, data):
@@ -269,8 +278,8 @@ def parse(client, data):
         return None  # a built-in tool: decided before any config is read, so a broken config cannot refuse it
     if client == "copilot" and not re.search(r"^mcp_|[-/.]", called):
         return None
-    own, other = configured_servers(client, cwd)
-    known = set(own) | set(other) | set(synced_table())
+    own = configured_servers(client, cwd)
+    known = set(own) | set(synced_table())
     server = tool = None
     cfg = None
     if client == "gemini":
@@ -293,24 +302,12 @@ def parse(client, data):
     else:
         name = called
         server, tool = split_qualified(name, "mcp__", "__", known)
-        if server is None and client == "copilot" and name.startswith("mcp_"):
-            # VS Code agent mode: mcp_<server>_<tool>; only a configured server name can split it safely
-            server, tool = next(((s, name[len(s) + 5:]) for s in sorted(known, key=len, reverse=True)
-                                 if name.startswith("mcp_" + s + "_")), (None, None))
         if server is None and client == "copilot":
-            for s in sorted(known, key=len, reverse=True):
-                sep = next((c for c in ("/", "-", ".") if name.startswith(s + c)), None)
-                if sep:
-                    server, tool = s, name[len(s) + 1:]
-                    break
-        if server is None and client == "copilot":
-            server, tool = split_cataloged(name[4:], "_") if name.startswith("mcp_") else split_cataloged(name, "-/.")
+            server, tool = split_copilot(name, known)
     if not server or not tool:
         return None
-    if not cfg:
-        cfg = own.get(server) or dict(other.get(server) or {}, borrowed=True)
     return {"session": client + ":" + str(session) if session else "", "cwd": cwd, "server": str(server),
-            "tool": str(tool), "cfg": cfg}
+            "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, [])}
 
 
 __STATE__
@@ -350,6 +347,9 @@ def client_from(argv, data):
 
 
 def main(argv):
+    if "--reset" in argv:  # for a client that sends no session id: start this folder's record over
+        print(reset(os.getcwd()))
+        return 0
     data = json.loads(sys.stdin.read() or "{}")
     if not isinstance(data, dict):
         raise ValueError("the hook payload is not a JSON object")
@@ -357,7 +357,7 @@ def main(argv):
     call = parse(client, data)
     if call is None:
         return respond(client, None)
-    legs, finding = classify(call["server"], call["tool"], call["cfg"])
+    legs, finding = classify(call["server"], call["tool"], call["cfgs"])
     if legs is None:
         return respond(client, None)  # not a server the manifests or the synced table classify
     label = call["server"] + "." + call["tool"]
@@ -372,6 +372,8 @@ if __name__ == "__main__":
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
         message = "raivana guard error (" + type(exc).__name__ + "): blocking this call (fail closed)"
+        if isinstance(exc, OSError):
+            message += ". " + str(exc)[:300] + ". Set RAIVANA_HOOK_STATE_DIR to a folder only you can write to"
         if "cursor" in argv:
             sys.stdout.write(json.dumps({"permission": "deny", "user_message": message, "agent_message": message}))
         elif "copilot" in argv:
