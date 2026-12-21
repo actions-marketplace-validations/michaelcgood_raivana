@@ -230,7 +230,8 @@ def classify(server, tool, cfg):
     m, args = manifest_for(server, cfg or {})
     if m is not None:
         env = cfg.get("env") if isinstance(cfg, dict) else None
-        switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in (env or {}).items())])
+        switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in (env or {}).items()),
+                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
         read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
         tools = m["ro_tools"] if read_only else m["tools"]
         return tools.get(tool, m["default"]), "manifest:" + m["id"]
