@@ -24,6 +24,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ._hook_runtime import pick_manifest
+
 SCHEMA = "raivana.capability-manifest/v1"
 EGRESS_ACTIONS = {"share", "send", "write", "create", "update", "delete", "execute", "upload", "post"}
 LEGS = ("P", "U", "E")
@@ -100,7 +102,7 @@ class CapabilityManifest(BaseModel):
     title: str
     source: str
     reviewed_against: str  # the release / commit the tool list was checked against
-    match: list[str]  # regexes over the configured command, args, package and URL (case-insensitive)
+    match: list[str]  # regexes over the URL, package or program that launches the server (case-insensitive)
     names: list[str] = []  # configured server names that identify it when nothing else matches (lower case)
     read_only_switches: list[str] = []  # regexes over args / env that turn every egress tool off
     tools: dict[str, ToolCapability]
@@ -163,10 +165,15 @@ def builtin_manifests() -> tuple[CapabilityManifest, ...]:
     return tuple(out)
 
 
+def match_server(name: str, config: dict[str, Any],
+                 manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
+    """The manifest for a configured MCP server (`command`, `args`, `url`), or None. Same code as the runtime guard."""
+    ms = manifests if manifests is not None else builtin_manifests()
+    found = pick_manifest(name, config, [{"match": m.match, "names": m.names, "manifest": m} for m in ms])
+    return found["manifest"] if found else None
+
+
 def find_manifest(blob: str, name: str,
                   manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
-    """The first manifest whose `match` hits the configured command/args/package/URL, else one whose `names` lists
-    the configured server name."""
-    ms = manifests if manifests is not None else builtin_manifests()
-    return next((m for m in ms if any(re.search(p, blob, re.I) for p in m.match)), None) or \
-        next((m for m in ms if name.lower() in m.names), None)
+    """`match_server` for a server given as one command line or URL."""
+    return match_server(name, {"command": blob}, manifests)

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Security: three ways past the runtime guard are closed. Upgrade and rerun `raivana guard install`.**
+  - *Parallel tool calls.* Clients run hooks for parallel calls at the same time, and one call could overwrite what
+    another had recorded, so a later call that sends data out was allowed. State and log are now updated under a lock.
+  - *Folder names.* A server was matched against all its arguments, so a filesystem server allowed to read
+    `/work/context7` was taken for Context7 and its private reads were not recorded. A server is now identified by
+    the package, image, program or URL that is launched. `raivana scan` uses the same code.
+  - *`GITHUB_READ_ONLY=false`* counted as read-only and dropped the write tools' egress label.
+- **Guard state moves from the shared temp folder to `~/.raivana/state`,** private to your user. A folder owned by
+  someone else and symlinked files are refused. The decision log rotates at 5 MB and is no longer read in full on
+  each call. Sessions in progress during the upgrade start clean.
+- **Guard for GitHub Copilot:** servers the host provides are recognized without a local config; another client's
+  broken config no longer refuses calls, and its read-only setting is not borrowed; payloads without a session id
+  are kept per folder and expire after 8 idle hours.
 - **Exploit gallery (`examples/exploit_gallery/`).** Replays three published MCP attacks (GitHub MCP issue to
   public PR, Supabase MCP support ticket, the mcp-server-git CVE chain) through the shipped guard script and records
   each decision, including the variant raivana does not block. CI fails if a decision changes.

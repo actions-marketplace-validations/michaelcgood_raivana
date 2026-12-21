@@ -26,6 +26,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from . import _hook_runtime
 from .hooks import plugin_catalog, python_command
 
 GUARD_FILE = "raivana_guard.py"
@@ -56,7 +57,6 @@ import sys
 import tempfile
 
 CLIENTS = ("claude", "codex", "cursor", "gemini", "copilot", "devin")
-STATE_DIR = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(tempfile.gettempdir(), "raivana-hook")
 SYNCED_TABLE = os.environ.get("RAIVANA_HOOK_TABLE") or os.path.join(os.path.expanduser("~"), ".raivana",
                                                                     "claude-code-hook-table.json")
 CATALOG = __CATALOG__
@@ -138,8 +138,7 @@ def nearest(cwd, rel):
 
 
 def config_files(client, cwd):
-    """(path, key, kind) of the MCP configs on this machine, the given client's last so they win. Other clients'
-    files come first, so a server configured anywhere can still be matched by its name."""
+    """(path, key, kind) of the client's MCP configs, the one that wins last."""
     appdata = os.environ.get("APPDATA")
     codex_home = os.environ.get("CODEX_HOME") or home(".codex")
     copilot_home = os.environ.get("COPILOT_HOME") or home(".copilot")
@@ -161,8 +160,7 @@ def config_files(client, cwd):
                   (home(".config", "devin", "config.json"), "mcpServers", "json"),
                   (nearest(cwd, os.path.join(".devin", "config.json")), "mcpServers", "json")],
     }
-    order = [c for c in CLIENTS if c != client] + [client]
-    return [f for c in order for f in files[c] if f[0]]
+    return [f for f in files[client] if f[0]]
 
 
 def claude_servers(cwd):
@@ -182,38 +180,28 @@ def claude_servers(cwd):
 
 
 def configured_servers(client, cwd):
-    servers = {}
-    if client != "claude":
-        servers.update(claude_servers(cwd))
-    for path, key, kind in config_files(client, cwd):
-        if not os.path.isfile(path):
-            continue
-        data = read_toml(path) if kind == "toml" else read_json(path)
-        section = data.get(key) if isinstance(data, dict) else None
-        if isinstance(section, dict):
-            servers.update(section)
-    if client == "claude":
-        servers.update(claude_servers(cwd))
-    return {k: v for k, v in servers.items() if isinstance(v, dict)}
+    """(this client's servers, servers other clients configure). The others only help to identify a server by name;
+    a broken file of theirs is skipped, while a broken file of this client's refuses the call."""
+    own, other = {}, {}
+    sources = [("claude", None, None, None)] + [(c, *f) for c in CLIENTS for f in config_files(c, cwd)]
+    for owner, path, key, kind in sources:
+        try:
+            if owner == "claude":
+                section = claude_servers(cwd)
+            elif os.path.isfile(path):
+                data = read_toml(path) if kind == "toml" else read_json(path)
+                section = data.get(key) if isinstance(data, dict) else None
+            else:
+                continue
+            if isinstance(section, dict):
+                (own if owner == client else other).update({k: v for k, v in section.items() if isinstance(v, dict)})
+        except (OSError, ValueError, AttributeError, TypeError):
+            if owner == client:
+                raise
+    return own, other
 
 
-# ----------------------------------------------------------------------------------------- classifying
-def manifest_for(name, cfg):
-    args = cfg.get("args") or []
-    if isinstance(args, str):
-        args = [args]
-    command = cfg.get("command") or ""
-    if isinstance(command, list):
-        command = " ".join(map(str, command))
-    blob = " ".join([name, str(command), *map(str, args), str(cfg.get("url") or cfg.get("serverUrl") or ""),
-                     str(cfg.get("package") or "")])
-    for m in CATALOG:
-        if any(re.search(p, blob, re.I) for p in m["match"]):
-            return m, args
-    for m in CATALOG:
-        if name.lower() in m["names"]:
-            return m, args
-    return None, args
+__MATCH__
 
 
 def synced_table():
@@ -227,12 +215,15 @@ def synced_table():
 
 def classify(server, tool, cfg):
     """(legs, finding) for one MCP tool, or (None, None) when nothing classifies its server."""
-    m, args = manifest_for(server, cfg or {})
+    m = pick_manifest(server, cfg, CATALOG)
     if m is not None:
-        env = cfg.get("env") if isinstance(cfg, dict) else None
+        args = cfg.get("args") or []
+        args = [args] if isinstance(args, str) else args
+        env = cfg.get("env")
         switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in (env or {}).items()),
                              str(cfg.get("url") or cfg.get("serverUrl") or "")])
-        read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
+        # another client's read-only setting says nothing about the server this client runs
+        read_only = not cfg.get("borrowed") and any(re.search(p, switches, re.I) for p in m["read_only_switches"])
         tools = m["ro_tools"] if read_only else m["tools"]
         return tools.get(tool, m["default"]), "manifest:" + m["id"]
     entry = synced_table().get(server)
@@ -256,14 +247,30 @@ def split_qualified(name, prefix, sep, known):
     return None, None
 
 
+def split_cataloged(rest, seps):
+    """A server no config on this machine lists, such as one the client's host provides: split by the names the
+    manifests know, and only when that manifest lists the tool, so other tools are not mistaken for it."""
+    for alias, m in sorted(((a, m) for m in CATALOG for a in {m["id"], *m["names"]}), key=lambda x: -len(x[0])):
+        if rest.lower().startswith(alias) and rest[len(alias):len(alias) + 1] in seps:
+            tool = rest[len(alias) + 1:]
+            if tool in m["tools"]:
+                return rest[:len(alias)], tool
+    return None, None
+
+
 def parse(client, data):
     """{session, server, tool, cfg} for an MCP tool call, or None for any other tool."""
     cwd = (data.get("cwd") or (data.get("workspace_roots") or [None])[0] or os.environ.get("CLAUDE_PROJECT_DIR")
            or os.environ.get("GEMINI_PROJECT_DIR") or os.environ.get("DEVIN_PROJECT_DIR") or os.getcwd())
     session = (data.get("session_id") or data.get("sessionId") or data.get("conversation_id")
-               or os.environ.get("GEMINI_SESSION_ID") or "no-session")
-    configured = configured_servers(client, cwd)
-    known = set(configured) | set(synced_table())
+               or os.environ.get("GEMINI_SESSION_ID") or "")
+    called = str(data.get("tool_name") or data.get("toolName") or "")
+    if client in ("claude", "codex", "devin") and not called.startswith("mcp__"):
+        return None  # a built-in tool: decided before any config is read, so a broken config cannot refuse it
+    if client == "copilot" and not re.search(r"^mcp_|[-/.]", called):
+        return None
+    own, other = configured_servers(client, cwd)
+    known = set(own) | set(other) | set(synced_table())
     server = tool = None
     cfg = None
     if client == "gemini":
@@ -284,7 +291,7 @@ def parse(client, data):
         cfg = {k: v for k, v in (("command", data.get("command")),
                                  ("url", data.get("url") or data.get("mcp_server_url"))) if v}
     else:
-        name = str(data.get("tool_name") or data.get("toolName") or "")
+        name = called
         server, tool = split_qualified(name, "mcp__", "__", known)
         if server is None and client == "copilot" and name.startswith("mcp_"):
             # VS Code agent mode: mcp_<server>_<tool>; only a configured server name can split it safely
@@ -296,63 +303,17 @@ def parse(client, data):
                 if sep:
                     server, tool = s, name[len(s) + 1:]
                     break
+        if server is None and client == "copilot":
+            server, tool = split_cataloged(name[4:], "_") if name.startswith("mcp_") else split_cataloged(name, "-/.")
     if not server or not tool:
         return None
     if not cfg:
-        cfg = configured.get(server) or {}
-    return {"session": client + ":" + str(session), "server": str(server), "tool": str(tool), "cfg": cfg}
+        cfg = own.get(server) or dict(other.get(server) or {}, borrowed=True)
+    return {"session": client + ":" + str(session) if session else "", "cwd": cwd, "server": str(server),
+            "tool": str(tool), "cfg": cfg}
 
 
-# ----------------------------------------------------------------------------------------- deciding
-def log(entry):
-    path = os.path.join(STATE_DIR, "decisions.jsonl")
-    prev = "0" * 64
-    if os.path.exists(path):
-        with open(path, "rb") as fh:
-            lines = fh.read().splitlines()
-        if lines:
-            prev = json.loads(lines[-1]).get("hash", prev)
-    entry["prev"] = prev
-    entry["hash"] = hashlib.sha256((prev + json.dumps(entry, sort_keys=True)).encode()).hexdigest()
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, sort_keys=True) + "\n")
-
-
-def decide(call):
-    """None to allow, or the reason to refuse."""
-    legs, finding = classify(call["server"], call["tool"], call["cfg"])
-    if legs is None:
-        return None  # not a server the manifests or the synced table classify
-    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
-    sid = hashlib.sha256(call["session"].encode()).hexdigest()[:16]
-    state_path = os.path.join(STATE_DIR, sid + ".json")
-    state = {"P": [], "U": []}
-    if os.path.exists(state_path):
-        with open(state_path, encoding="utf-8") as fh:
-            state = json.load(fh)
-    label = call["server"] + "." + call["tool"]
-    # what the session held before this call, plus this call's own private read; this call's untrusted input
-    # arrives in its response, after the egress decision, so it cannot have steered this call
-    held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    entry = {"ts": now, "session": sid, "tool": label, "legs": sorted(legs), "finding": finding}
-    if "E" in legs and {"P", "U"} <= held:
-        src_p = (state.get("P") or [label])[0]
-        src_u = (state.get("U") or [label])[0]
-        log(dict(entry, decision="deny", rule="no-egress-after-private-and-untrusted"))
-        return ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from " + src_p
-                + ") and untrusted input (from " + src_u + "), and " + label + " can send data out. Policy: no "
-                "egress once a session holds both (lethal trifecta). Start a new session for this step, or ask the "
-                "user to change the policy.")
-    for k in ("P", "U"):
-        if k in legs and label not in state.setdefault(k, []):
-            state[k].append(label)
-    tmp = state_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(state, fh)
-    os.replace(tmp, state_path)
-    log(dict(entry, decision="allow", rule="no-trifecta-yet"))
-    return None
+__STATE__
 
 
 # ----------------------------------------------------------------------------------------- answering
@@ -394,7 +355,13 @@ def main(argv):
         raise ValueError("the hook payload is not a JSON object")
     client = client_from(argv, data)
     call = parse(client, data)
-    return respond(client, decide(call) if call else None)
+    if call is None:
+        return respond(client, None)
+    legs, finding = classify(call["server"], call["tool"], call["cfg"])
+    if legs is None:
+        return respond(client, None)  # not a server the manifests or the synced table classify
+    label = call["server"] + "." + call["tool"]
+    return respond(client, decide(call["session"], call["cwd"], label, legs, finding))
 
 
 if __name__ == "__main__":
@@ -418,7 +385,9 @@ if __name__ == "__main__":
 def render_guard() -> str:
     from . import __version__
 
-    return (GUARD_TEMPLATE.replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True))
+    return (GUARD_TEMPLATE.replace("__MATCH__", _hook_runtime.section("match"))
+            .replace("__STATE__", _hook_runtime.section("state"))
+            .replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True))
             .replace("__VERSION__", __version__))
 
 
