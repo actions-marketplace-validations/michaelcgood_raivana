@@ -22,7 +22,24 @@ Include the affected version or commit, steps to reproduce, and the impact you o
 | Version | Supported |
 |---|---|
 | `main` | yes |
-| 0.1.x | yes |
+| latest release (0.3.x) | yes |
+| older releases | no: upgrade to the latest |
+
+## Verifying a release
+
+Every release is built by GitHub Actions from a version tag, with no human handling the files:
+
+- **PyPI** stores a Sigstore-signed attestation for each file (Trusted Publishing, PEP 740), shown on
+  [pypi.org/project/raivana](https://pypi.org/project/raivana/#files).
+- **Build provenance (SLSA)** and an **SBOM** (CycloneDX) are attested for the same files. Check a downloaded file
+  with the [GitHub CLI](https://cli.github.com):
+
+  ```bash
+  pip download raivana --no-deps -d .
+  gh attestation verify raivana-*.whl --repo michaelcgood/raivana
+  ```
+
+- The wheel, sdist and SBOM are also attached to each [GitHub release](https://github.com/michaelcgood/raivana/releases).
 
 ## In scope
 

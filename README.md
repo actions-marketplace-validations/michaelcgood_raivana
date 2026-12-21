@@ -6,6 +6,7 @@
 [![PyPI](https://img.shields.io/pypi/v/raivana.svg)](https://pypi.org/project/raivana/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![raivana MCP server](https://glama.ai/mcp/servers/michaelcgood/raivana/badges/score.svg)](https://glama.ai/mcp/servers/michaelcgood/raivana)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/michaelcgood/raivana/badge)](https://scorecard.dev/viewer/?uri=github.com/michaelcgood/raivana)
 
 raivana refuses the MCP tool calls that would let a hijacked AI agent leak your data.
 
