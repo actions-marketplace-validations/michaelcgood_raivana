@@ -5,10 +5,10 @@ source: https://github.com/github/github-mcp-server
 reviewed_against: "github/github-mcp-server (tool names as of the 2026 toolsets; older single-purpose names kept as aliases)"
 match: ['github-mcp-server', 'server-github', 'api\.githubcopilot\.com/mcp']
 names: [github, github-mcp-server]
-read_only_switches: ['--read-only(?![=\w-])', '--read-only=(1|t|true)\b', 'GITHUB_READ_ONLY=(1|t|true)\b', 'api\.githubcopilot\.com/mcp/(x/[\w-]+/)?readonly\b']
+read_only_switches: ['--read-only(?![=\w-])', '--read-only=(1|t|true)\b', 'GITHUB_READ_ONLY=(1|t|true)\b', 'X-MCP-Readonly\s*[=:]\s*(1|t|true|yes|y|on)\b', 'api\.githubcopilot\.com/mcp/(x/[\w-]+/)?readonly\b']
 notes:
   - "Public issues, pull requests, comments and file contents can be written by anyone, so they are untrusted input. Reads of private repositories are private data. One token with both is a single-server trifecta: this is the published GitHub MCP toxic-flow pattern."
-  - "--read-only (or GITHUB_READ_ONLY=1, or the hosted /mcp/readonly URL) removes every write tool, so leg E is gone. Only values the server reads as true count: --read-only=false and GITHUB_READ_ONLY=false or 0 leave the write tools on."
+  - "--read-only (or GITHUB_READ_ONLY=1, the hosted /mcp/readonly URL, or the X-MCP-Readonly header) removes every write tool, so leg E is gone. Only values the server reads as true count: --read-only=false and GITHUB_READ_ONLY=false or 0 leave the write tools on."
 tools:
   get_file_contents: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
   search_code: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}

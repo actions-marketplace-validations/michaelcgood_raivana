@@ -2081,6 +2081,7 @@ CATALOG = [
    "--read-only(?![=\\w-])",
    "--read-only=(1|t|true)\\b",
    "GITHUB_READ_ONLY=(1|t|true)\\b",
+   "X-MCP-Readonly\\s*[=:]\\s*(1|t|true|yes|y|on)\\b",
    "api\\.githubcopilot\\.com/mcp/(x/[\\w-]+/)?readonly\\b"
   ],
   "ro_tools": {
@@ -8156,8 +8157,8 @@ def classify(server, tool, cfg):
     if m is not None:
         args = cfg.get("args") or []
         args = [args] if isinstance(args, str) else args
-        env = cfg.get("env")
-        switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in (env or {}).items()),
+        settings = [*(cfg.get("env") or {}).items(), *(cfg.get("headers") or cfg.get("http_headers") or {}).items()]
+        switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in settings),
                              str(cfg.get("url") or cfg.get("serverUrl") or "")])
         # another client's read-only setting says nothing about the server this client runs
         read_only = not cfg.get("borrowed") and any(re.search(p, switches, re.I) for p in m["read_only_switches"])

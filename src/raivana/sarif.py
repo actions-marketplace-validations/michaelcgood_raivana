@@ -84,10 +84,17 @@ RULES = (
          "start can run whatever the registry serves at that moment.",
          "Pin the package to a version you have reviewed, for example `@scope/server@1.2.3` or `server==1.2.3`.",
          3.7, "high", ("security", "mcp", "supply-chain")),
+    Rule("RVN006", "MissingMcpServerPackage", "MCP server package does not exist in the public registry",
+         "An MCP server is launched from npm or PyPI under a name nobody has published there. The server cannot "
+         "start, and if someone else can publish that name, their code runs. Only reported with --check-packages.",
+         "Check the server's own documentation for the right package name, or remove the entry. If the package is "
+         "private, launch it with its registry set, so the public one is never asked.",
+         7.0, "medium", ("security", "mcp", "supply-chain")),
 )
 RULE_INDEX = {r.id: i for i, r in enumerate(RULES)}
 BY_ID = {r.id: r for r in RULES}
-FLAG_RULES = {"plaintext_secret": "RVN003", "unencrypted_remote": "RVN004", "unpinned_package": "RVN005"}
+FLAG_RULES = {"plaintext_secret": "RVN003", "unencrypted_remote": "RVN004", "unpinned_package": "RVN005",
+              "missing_package": "RVN006"}
 
 
 def severity_for(score: float) -> str:
@@ -208,6 +215,9 @@ def results(entities: list[Any], analysis: dict[str, Any], root: Path) -> list[d
             elif rid == "RVN004":
                 text = f"MCP server '{e.name}' ({label}) is reached over unencrypted http://."
                 key = "url"
+            elif rid == "RVN006":
+                text = f"MCP server '{e.name}' ({label}) launches {md['missing_package']}, which does not exist there."
+                key = "args"
             else:
                 text = f"MCP server '{e.name}' ({label}) runs {md.get('package') or 'a package'} without a pinned version."
                 key = "args"

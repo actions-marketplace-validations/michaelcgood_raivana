@@ -333,3 +333,12 @@ def test_gemini_extension_at_the_repository_root():
 
     scan = tomllib.loads((ROOT / "commands" / "raivana" / "scan.toml").read_text(encoding="utf-8"))
     assert f"uvx raivana=={__version__} scan" in scan["prompt"]
+
+
+@pytest.mark.parametrize(("value", "refused"), [("true", False), ("false", True)])
+def test_github_read_only_header_is_honored(env, value, refused):
+    configure("claude", env, {"github": {"type": "http", "url": "https://api.githubcopilot.com/mcp/",
+                                         "headers": {"X-MCP-Readonly": value}}})
+    run(env, "claude", payload("claude", env, "h", "github", "issue_read"))
+    out = run(env, "claude", payload("claude", env, "h", "github", "create_pull_request"))
+    assert is_deny("claude", *out[:2]) is refused

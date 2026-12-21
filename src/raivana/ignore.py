@@ -1,7 +1,7 @@
 """`.raivana-ignore.yml`: findings a team has reviewed and accepted.
 
     ignore:
-      - rule: RVN001                 # RVN001 .. RVN005
+      - rule: RVN001                 # RVN001 .. RVN006
         servers: [playwright]        # trifecta: exactly the servers of the finding; other rules: the one server
         client: claude_code          # optional: claude_code, cursor, vscode, gemini_cli, ...
         reason: Browser automation for e2e tests; the guard hook blocks egress at runtime.
@@ -23,7 +23,7 @@ from typing import Any
 import yaml
 
 DEFAULT_FILE = ".raivana-ignore.yml"
-RULE_IDS = ("RVN001", "RVN002", "RVN003", "RVN004", "RVN005")
+RULE_IDS = ("RVN001", "RVN002", "RVN003", "RVN004", "RVN005", "RVN006")
 TRIFECTA_RULES = ("RVN001", "RVN002")
 KEYS = {"rule", "servers", "client", "reason", "expires"}
 

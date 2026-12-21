@@ -230,6 +230,18 @@ def _runner(command: str, args: list[str]) -> tuple[str, list[str]]:
     return base, args
 
 
+def npm_package_flag(args: list[str]) -> str | None:
+    """The package in `npx -p PKG command`: npx installs PKG, and the first bare word is only the command to run."""
+    for i, a in enumerate(args):
+        if a in ("-p", "--package") and i + 1 < len(args):
+            return args[i + 1]
+        if a.startswith("--package="):
+            return a.partition("=")[2]
+        if not a.startswith("-") and a != "dlx":
+            return None
+    return None
+
+
 def package_spec(command: str, args: list[str]) -> tuple[str | None, str | None, bool | None]:
     """(runner, package_spec, pinned). pinned is None when the command is not a package runner."""
     runner, rest = _runner(command, args)
@@ -399,7 +411,7 @@ def _entity(loc: ConfigLocation, name: str, cfg: dict[str, Any], home: Path, sco
     raw_args = [str(a) for a in (cfg.get("args") or []) if a is not None]
     url = str(cfg.get("url") or cfg.get("serverUrl") or cfg.get("httpUrl") or "")
     env = cfg.get("env") or {}
-    headers = cfg.get("headers") or {}
+    headers = cfg.get("headers") or cfg.get("http_headers") or {}
 
     args = [clean(f"args[{i}]", None, a) for i, a in enumerate(raw_args)]
     safe_url = clean("url", None, url) if url else ""
@@ -443,6 +455,7 @@ def _entity(loc: ConfigLocation, name: str, cfg: dict[str, Any], home: Path, sco
             "env_var_names": sorted(safe_env),
             "header_names": sorted(safe_headers),
             "env": safe_env,
+            "headers": safe_headers,
             "disabled": bool(cfg.get("disabled", False)),
             "flags": sorted(set(flags)),
             **extra,

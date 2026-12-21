@@ -929,13 +929,14 @@ def _local_mcp(project_dirs: tuple[str, ...], no_home: bool,
     return res.entities, res, analyze(res.entities, _command_prefix())
 
 
-def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) -> None:
+def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any], offline: bool = True) -> None:
     from .mcp_risk import CLIENT_LABEL
 
     servers = analysis["servers"]
     clients = sorted({CLIENT_LABEL.get(s.client, s.client) for s in servers})
     files = sorted({s.config_path for s in servers})
-    console.print(f"[bold]raivana scan[/] [dim]local MCP configs, read-only, offline[/]\n"
+    console.print("[bold]raivana scan[/] [dim]local MCP configs, read-only"
+                  + (", offline" if offline else "") + "[/]\n"
                   f"  {len(servers)} MCP server(s) in {len(files)} config file(s)"
                   + (f" ({', '.join(clients)})" if clients else ""), highlight=False)
     for w in res.warnings:
@@ -1002,20 +1003,24 @@ def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) ->
 @click.option("--ignore-file", default=None, type=click.Path(dir_okay=False),
               help="With no collector flag: accepted findings (default: .raivana-ignore.yml in the current "
                    "directory, when it exists). See `raivana scan --help-ignore`.")
+@click.option("--check-packages", is_flag=True,
+              help="With no collector flag: ask npm and PyPI whether each launched package exists (RVN006). Sends "
+                   "only package names; without this flag the scan makes no network call.")
 @click.option("--help-ignore", is_flag=True, help="Show the format of the ignore file and exit.")
 @click.argument("paths", nargs=-1, type=click.Path(exists=True))
 def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, c_all: bool,
          project_dirs: tuple[str, ...], no_home: bool, github_org: str | None, aws_profile: str | None,
          owners_file: str | None, organization: str | None, host_label: str | None, out: str | None,
          as_json: bool, evidence_dir: str | None, no_branding: bool, fail_on_trifecta: bool, output_format: str,
-         sarif_out: str | None, fail_on: str, ignore_file: str | None, help_ignore: bool,
+         sarif_out: str | None, fail_on: str, ignore_file: str | None, check_packages: bool,
+         help_ignore: bool,
          paths: tuple[str, ...]) -> None:
     """Find MCP servers that combine into a lethal trifecta; or discover non-human identities (read-only).
 
     With no collector flag: read the local MCP client configs (Claude Code, Cursor, VS Code, Claude Desktop,
     Copilot CLI, Windsurf, Gemini CLI, Codex; user-level and the current directory) and report which servers, loaded
     together, give an agent private data + untrusted input + egress, with one command per finding to block it.
-    Offline; no API key; secrets are redacted and never printed or stored.
+    Offline unless --check-packages is given; no API key; secrets are redacted and never printed or stored.
 
     PATHS (repository folders or MCP config files) scan only those, without user-level configs: the form for CI.
     --format sarif or --sarif FILE gives SARIF 2.1.0 for GitHub code scanning, and --fail-on SEVERITY sets the exit
@@ -1048,9 +1053,12 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
         dirs = tuple(p for p in paths if Path(p).is_dir())
         files = tuple(p for p in paths if not Path(p).is_dir())
         entities, res, analysis = _local_mcp(project_dirs + dirs, no_home or bool(paths), files)
+        if check_packages:
+            from . import package_check
+            res.warnings.extend(package_check.check(entities))
         entries, ignore_path = _load_ignore(ignore_file)
         log = sarif.report(entities, analysis, Path.cwd(), res.warnings) \
-            if fmt == "sarif" or sarif_out or fail_on != "none" or entries else None
+            if fmt == "sarif" or sarif_out or fail_on != "none" or entries or check_packages else None
         outcome = None
         if entries:
             from . import ignore
@@ -1066,11 +1074,13 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
                                    "suppressed": [{"entry": e.index, "rule": e.rule, "matched": what,
                                                    "reason": e.reason} for e, what in
                                                   (outcome.suppressed if outcome else [])],
+                                   "missing_packages": [{"server": e.name, "package": e.metadata["missing_package"]}
+                                                        for e in entities if "missing_package" in e.metadata],
                                    "warnings": res.warnings}, indent=2))
         elif fmt == "sarif":
             click.echo(json.dumps(log, indent=2))
         else:
-            _print_trifectas(entities, res, analysis)
+            _print_trifectas(entities, res, analysis, offline=not check_packages)
             if log:
                 _print_other_results(log)
             if outcome:
@@ -1100,8 +1110,8 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
                 console.print(f"[bold red]failing:[/] a finding is {sarif.highest(log)} severity, at or above "
                               f"--fail-on {fail_on}", highlight=False)
         sys.exit(1 if failed else 0)
-    if paths or fmt == "sarif" or sarif_out or fail_on != "none":
-        raise click.UsageError("PATHS, --format sarif, --sarif and --fail-on apply to the MCP config scan: run "
+    if paths or fmt == "sarif" or sarif_out or fail_on != "none" or check_packages:
+        raise click.UsageError("PATHS, --format sarif, --sarif, --fail-on and --check-packages apply to the MCP config scan: run "
                                "raivana scan without collector flags")
     with console.status("Scanning (read-only)...", spinner="line") as status:
         inv, results = run_scan(selected, {"project_dirs": project_dirs, "no_home": no_home, "github_org": github_org,
