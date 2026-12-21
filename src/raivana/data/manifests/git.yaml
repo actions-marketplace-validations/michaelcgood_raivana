@@ -1,0 +1,28 @@
+schema: raivana.capability-manifest/v1
+id: git
+title: Git (MCP reference server)
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/git
+reviewed_against: "mcp-server-git 2026.12.18, modelcontextprotocol/servers@27190e142ff4"
+match: ['mcp-server-git(?![a-z])']
+names: [git]
+read_only_switches: []
+notes:
+  - "Working-tree contents, diffs and history are private data. Commit messages and code written by others are not counted as leg U here; add it if the repository takes outside contributions you have not reviewed."
+  - "The server has no push or fetch tool, so nothing leaves the machine through it. Commits, resets, checkouts and merges change local state and count as leg E."
+tools:
+  git_status: {action: read, resource_type: repository, reads_private: true}
+  git_diff_unstaged: {action: read, resource_type: repository, reads_private: true}
+  git_diff_staged: {action: read, resource_type: repository, reads_private: true}
+  git_diff: {action: read, resource_type: repository, reads_private: true}
+  git_diff_summary: {action: read, resource_type: repository, reads_private: true}
+  git_log: {action: read, resource_type: repository, reads_private: true}
+  git_show: {action: read, resource_type: repository, reads_private: true}
+  git_branch: {action: list, resource_type: repository, reads_private: true}
+  git_remote: {action: list, resource_type: repository, reads_private: true}
+  git_commit: {action: write, resource_type: repository}
+  git_add: {action: write, resource_type: repository}
+  git_reset: {action: write, resource_type: repository}
+  git_create_branch: {action: create, resource_type: repository}
+  git_checkout: {action: write, resource_type: repository}
+  git_merge: {action: write, resource_type: repository}
+unknown_tool: {action: write, resource_type: repository, reads_private: true, note: "unlisted tools are assumed to read and write"}
