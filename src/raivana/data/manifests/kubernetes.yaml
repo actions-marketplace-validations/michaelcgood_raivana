@@ -1,0 +1,109 @@
+schema: raivana.capability-manifest/v1
+id: kubernetes
+title: Kubernetes MCP server (containers/kubernetes-mcp-server)
+source: https://github.com/containers/kubernetes-mcp-server
+reviewed_against: "containers/kubernetes-mcp-server@5a082f619c1a (README tool reference, all toolsets; config and core are on by default)"
+match: ['kubernetes-mcp-server', 'openshift-mcp-server']
+names: [kubernetes, k8s]
+read_only_switches: ['--read-only(?!=false)', 'read_only\s*=\s*true']
+notes:
+  - "Cluster state, resources (Secrets included), kubeconfig contents, metrics and traces are private data. Container logs, events, VM consoles and pipeline logs are written by the workloads, so they are untrusted input too, as the server's own tool descriptions warn."
+  - "pods_exec, pods_run, resources_create_or_update, helm_install and the VM and Tekton start tools run code or change the cluster: egress. pods_exec output is also workload output (untrusted). helm_install pulls a chart from a caller-chosen repository."
+  - "--read-only (read_only = true in TOML) exposes only tools annotated readOnlyHint=true, which removes leg E. --disable-destructive removes destructive tools but keeps create and exec, so it does not."
+tools:
+  api_resources_list: {action: list, resource_type: cluster, reads_private: true}
+  configuration_contexts_list: {action: list, resource_type: cluster, reads_private: true}
+  configuration_view: {action: read, resource_type: cluster, reads_private: true}
+  create_alert_rule: {action: create, resource_type: cluster}
+  create_silence: {action: create, resource_type: cluster}
+  delete_alert_rules: {action: delete, resource_type: cluster}
+  delete_silence: {action: delete, resource_type: cluster}
+  events_list: {action: list, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  execute_instant_query: {action: read, resource_type: cluster, reads_private: true}
+  execute_range_query: {action: read, resource_type: cluster, reads_private: true}
+  get_alerts: {action: read, resource_type: cluster, reads_private: true}
+  get_label_names: {action: read, resource_type: cluster, reads_private: true}
+  get_label_values: {action: read, resource_type: cluster, reads_private: true}
+  get_series: {action: read, resource_type: cluster, reads_private: true}
+  get_silences: {action: read, resource_type: cluster, reads_private: true}
+  helm_install: {action: execute, resource_type: cluster, ingests_untrusted: true}
+  helm_list: {action: list, resource_type: cluster, reads_private: true}
+  helm_uninstall: {action: delete, resource_type: cluster}
+  kcp_workspace_describe: {action: read, resource_type: cluster, reads_private: true}
+  kcp_workspaces_list: {action: list, resource_type: cluster, reads_private: true}
+  kiali_get_logs: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  kiali_get_mesh_status: {action: read, resource_type: cluster, reads_private: true}
+  kiali_get_mesh_traffic_graph: {action: read, resource_type: cluster, reads_private: true}
+  kiali_get_metrics: {action: read, resource_type: cluster, reads_private: true}
+  kiali_get_pod_performance: {action: read, resource_type: cluster, reads_private: true}
+  kiali_get_resource_details: {action: read, resource_type: cluster, reads_private: true}
+  kiali_get_trace_details: {action: read, resource_type: cluster, reads_private: true}
+  kiali_list_mesh_clusters: {action: read, resource_type: cluster, reads_private: true}
+  kiali_list_traces: {action: read, resource_type: cluster, reads_private: true}
+  kiali_manage_istio_config: {action: write, resource_type: cluster}
+  kiali_manage_istio_config_read: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_create_goals_graph: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_create_neighbors_graph: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_get_console: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_get_objects: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_help: {action: read, resource_type: documentation}
+  korrel8r_list_domain_classes: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_list_domains: {action: read, resource_type: cluster, reads_private: true}
+  korrel8r_show_in_console: {action: execute, resource_type: cluster}
+  list_alert_rules: {action: list, resource_type: cluster, reads_private: true}
+  list_alerts: {action: list, resource_type: cluster, reads_private: true}
+  list_metrics: {action: list, resource_type: cluster, reads_private: true}
+  loki_label_names: {action: read, resource_type: cluster, reads_private: true}
+  loki_label_values: {action: read, resource_type: cluster, reads_private: true}
+  loki_list_instances: {action: read, resource_type: cluster, reads_private: true}
+  loki_query_range: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  namespaces_list: {action: list, resource_type: cluster, reads_private: true}
+  netobserv_export_flows: {action: read, resource_type: cluster, reads_private: true}
+  netobserv_get_flow_metrics: {action: read, resource_type: cluster, reads_private: true}
+  netobserv_list_flows: {action: read, resource_type: cluster, reads_private: true}
+  nodes_log: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  nodes_stats_summary: {action: read, resource_type: cluster, reads_private: true}
+  nodes_top: {action: read, resource_type: cluster, reads_private: true}
+  otelcol_get_component_schema: {action: read, resource_type: documentation}
+  otelcol_get_versions: {action: read, resource_type: documentation}
+  otelcol_list_components: {action: read, resource_type: documentation}
+  otelcol_validate_config: {action: read, resource_type: documentation}
+  pods_delete: {action: delete, resource_type: cluster}
+  pods_exec: {action: execute, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  pods_get: {action: read, resource_type: cluster, reads_private: true}
+  pods_list: {action: list, resource_type: cluster, reads_private: true}
+  pods_list_in_namespace: {action: read, resource_type: cluster, reads_private: true}
+  pods_log: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  pods_run: {action: execute, resource_type: cluster}
+  pods_top: {action: read, resource_type: cluster, reads_private: true}
+  preview_alert_rule: {action: read, resource_type: documentation}
+  projects_list: {action: list, resource_type: cluster, reads_private: true}
+  resources_create_or_update: {action: write, resource_type: cluster}
+  resources_delete: {action: delete, resource_type: cluster}
+  resources_get: {action: read, resource_type: cluster, reads_private: true}
+  resources_list: {action: list, resource_type: cluster, reads_private: true}
+  resources_scale: {action: write, resource_type: cluster}
+  show_timeseries: {action: read, resource_type: cluster, reads_private: true}
+  targets_list: {action: list, resource_type: cluster, reads_private: true}
+  tekton_pipeline_start: {action: execute, resource_type: cluster}
+  tekton_pipelinerun_diagnose: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  tekton_pipelinerun_lifecycle: {action: execute, resource_type: cluster}
+  tekton_pipelinerun_logs: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  tekton_task_start: {action: execute, resource_type: cluster}
+  tekton_taskrun_logs: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  tekton_taskrun_restart: {action: execute, resource_type: cluster}
+  tempo_get_trace_by_id: {action: read, resource_type: cluster, reads_private: true}
+  tempo_list_instances: {action: read, resource_type: cluster, reads_private: true}
+  tempo_search_tag_values: {action: read, resource_type: cluster, reads_private: true}
+  tempo_search_tags: {action: read, resource_type: cluster, reads_private: true}
+  tempo_search_traces: {action: read, resource_type: cluster, reads_private: true}
+  update_alert_rule: {action: write, resource_type: cluster}
+  update_silence: {action: write, resource_type: cluster}
+  vm_clone: {action: create, resource_type: cluster}
+  vm_console_screenshot: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  vm_create: {action: create, resource_type: cluster}
+  vm_create_from_template: {action: create, resource_type: cluster}
+  vm_guest_info: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+  vm_lifecycle: {action: execute, resource_type: cluster}
+  vm_troubleshoot: {action: read, resource_type: cluster, reads_private: true, ingests_untrusted: true}
+unknown_tool: {action: write, resource_type: cluster, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and change the cluster"}

@@ -1,0 +1,25 @@
+schema: raivana.capability-manifest/v1
+id: whatsapp
+title: WhatsApp MCP (lharries/whatsapp-mcp)
+source: https://github.com/lharries/whatsapp-mcp
+reviewed_against: "lharries/whatsapp-mcp@7d6a06dcdce1 (whatsapp-mcp-server/main.py)"
+match: ['whatsapp-mcp']
+names: [whatsapp]
+read_only_switches: []
+notes:
+  - "Your chats are private data, and anyone with your number can message you, so every message read is untrusted input too. send_message and send_file go to any recipient, so the server alone is a complete trifecta: a single inbound message can ask the agent to forward other chats or files."
+  - "download_media saves an attachment to local disk; it is a read of private, untrusted content, not egress. send_file uploads any local file path, so it is also a private read."
+tools:
+  search_contacts: {action: list, resource_type: contact, reads_private: true}
+  list_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  list_chats: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_chat: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_direct_chat_by_contact: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_contact_chats: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_last_interaction: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_message_context: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  download_media: {action: read, resource_type: file, reads_private: true, ingests_untrusted: true}
+  send_message: {action: send, resource_type: message, destination: external}
+  send_file: {action: send, resource_type: file, destination: external, reads_private: true}
+  send_audio_message: {action: send, resource_type: file, destination: external, reads_private: true}
+unknown_tool: {action: send, resource_type: message, destination: external, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read chats and send"}

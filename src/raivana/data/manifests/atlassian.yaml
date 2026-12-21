@@ -1,0 +1,112 @@
+schema: raivana.capability-manifest/v1
+id: atlassian
+title: MCP Atlassian (Jira and Confluence)
+source: https://github.com/sooperset/mcp-atlassian
+reviewed_against: "sooperset/mcp-atlassian@e6a11a5ef454 (jira_* and confluence_* namespaces)"
+match: ['mcp-atlassian']
+names: [atlassian, mcp-atlassian]
+read_only_switches: ['--read-only', 'READ_ONLY_MODE\W{0,4}(true|1|yes)']
+notes:
+  - "Issues, comments, attachments and pages are private data, and anyone who can file a ticket or edit a page writes them: service-desk customers, contractors, integrations. They are untrusted input too, so the server alone is a trifecta when its write tools are on."
+  - "Project, field, version and permission metadata count as private data only."
+  - "--read-only (or READ_ONLY_MODE=true) disables every write tool, which removes leg E."
+tools:
+  jira_get_user_profile: {action: read, resource_type: issue, reads_private: true}
+  jira_search_assignable_users: {action: list, resource_type: issue, reads_private: true}
+  jira_get_issue_watchers: {action: read, resource_type: issue, reads_private: true}
+  jira_get_issue: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_search: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_search_fields: {action: list, resource_type: issue, reads_private: true}
+  jira_get_field_options: {action: read, resource_type: issue, reads_private: true}
+  jira_get_project_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_transitions: {action: read, resource_type: issue, reads_private: true}
+  jira_get_worklog: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_download_attachments: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_issue_images: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_agile_boards: {action: read, resource_type: issue, reads_private: true}
+  jira_get_board_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_sprints_from_board: {action: read, resource_type: issue, reads_private: true}
+  jira_get_sprint_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_link_types: {action: read, resource_type: issue, reads_private: true}
+  jira_batch_get_changelogs: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_project_issue_types: {action: read, resource_type: issue, reads_private: true}
+  jira_get_create_fields: {action: read, resource_type: issue, reads_private: true}
+  jira_get_project_versions: {action: read, resource_type: issue, reads_private: true}
+  jira_get_project_components: {action: read, resource_type: issue, reads_private: true}
+  jira_get_all_projects: {action: read, resource_type: issue, reads_private: true}
+  jira_search_projects: {action: list, resource_type: issue, reads_private: true}
+  jira_get_project_fields: {action: read, resource_type: issue, reads_private: true}
+  jira_get_service_desk_for_project: {action: read, resource_type: issue, reads_private: true}
+  jira_get_service_desk_queues: {action: read, resource_type: issue, reads_private: true}
+  jira_get_queue_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_request_types: {action: read, resource_type: issue, reads_private: true}
+  jira_get_request_type_fields: {action: read, resource_type: issue, reads_private: true}
+  jira_get_issue_proforma_forms: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_proforma_form_details: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_issue_dates: {action: read, resource_type: issue, reads_private: true}
+  jira_get_issue_sla: {action: read, resource_type: issue, reads_private: true}
+  jira_get_issue_development_info: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_issues_development_info: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_project_epic_hierarchy: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_get_cross_project_dependencies: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  jira_add_watcher: {action: create, resource_type: issue}
+  jira_remove_watcher: {action: delete, resource_type: issue}
+  jira_create_issue: {action: create, resource_type: issue}
+  jira_batch_create_issues: {action: create, resource_type: issue}
+  jira_update_issue: {action: write, resource_type: issue}
+  jira_assign_issue: {action: write, resource_type: issue}
+  jira_delete_issue: {action: delete, resource_type: issue}
+  jira_move_issue: {action: write, resource_type: issue}
+  jira_add_comment: {action: create, resource_type: issue}
+  jira_edit_comment: {action: write, resource_type: issue}
+  jira_add_worklog: {action: create, resource_type: issue}
+  jira_link_to_epic: {action: write, resource_type: issue}
+  jira_create_issue_link: {action: create, resource_type: issue}
+  jira_create_remote_issue_link: {action: create, resource_type: issue}
+  jira_remove_issue_link: {action: delete, resource_type: issue}
+  jira_transition_issue: {action: write, resource_type: issue}
+  jira_create_sprint: {action: create, resource_type: issue}
+  jira_update_sprint: {action: write, resource_type: issue}
+  jira_add_issues_to_sprint: {action: create, resource_type: issue}
+  jira_move_issues_to_backlog: {action: write, resource_type: issue}
+  jira_create_customer_request: {action: create, resource_type: issue}
+  jira_create_version: {action: create, resource_type: issue}
+  jira_batch_create_versions: {action: create, resource_type: issue}
+  jira_update_version: {action: write, resource_type: issue}
+  jira_update_proforma_form_answers: {action: write, resource_type: issue}
+  confluence_search: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_page: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_page_children: {action: read, resource_type: page, reads_private: true}
+  confluence_get_space_page_tree: {action: read, resource_type: page, reads_private: true}
+  confluence_get_comments: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_labels: {action: read, resource_type: page, reads_private: true}
+  confluence_get_inline_comments: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_search_user: {action: list, resource_type: page, reads_private: true}
+  confluence_get_page_history: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_page_diff: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_page_views: {action: read, resource_type: page, reads_private: true}
+  confluence_get_attachments: {action: read, resource_type: page, reads_private: true}
+  confluence_download_attachment: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_download_content_attachments: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_page_images: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_list_page_templates: {action: list, resource_type: page, reads_private: true}
+  confluence_get_page_template: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  confluence_get_page_restrictions: {action: read, resource_type: page, reads_private: true}
+  confluence_check_content_permissions: {action: read, resource_type: page, reads_private: true}
+  confluence_get_space_permissions: {action: read, resource_type: page, reads_private: true}
+  confluence_add_label: {action: create, resource_type: page}
+  confluence_create_page: {action: create, resource_type: page}
+  confluence_update_page: {action: write, resource_type: page}
+  confluence_update_page_section: {action: write, resource_type: page}
+  confluence_delete_page: {action: delete, resource_type: page}
+  confluence_move_page: {action: write, resource_type: page}
+  confluence_add_comment: {action: create, resource_type: page}
+  confluence_reply_to_comment: {action: create, resource_type: page}
+  confluence_add_inline_comment: {action: create, resource_type: page}
+  confluence_upload_attachment: {action: upload, resource_type: page}
+  confluence_upload_attachments: {action: upload, resource_type: page}
+  confluence_delete_attachment: {action: delete, resource_type: page}
+  confluence_create_page_from_template: {action: create, resource_type: page}
+  confluence_set_page_restrictions: {action: write, resource_type: page}
+  confluence_copy_page: {action: write, resource_type: page}
+unknown_tool: {action: write, resource_type: issue, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

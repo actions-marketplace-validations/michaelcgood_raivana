@@ -1,0 +1,61 @@
+schema: raivana.capability-manifest/v1
+id: azure-devops
+title: Azure DevOps MCP server (official)
+source: https://github.com/microsoft/azure-devops-mcp
+reviewed_against: "@azure-devops/mcp 2.11.1, microsoft/azure-devops-mcp@45f8995bf34f (src/tools/*.ts, docs/TOOLSET.md)"
+match: ['@azure-devops/mcp', 'azure-devops-mcp']
+names: [ado, azure-devops, azureDevOps]
+read_only_switches: []
+notes:
+  - "Work items, pull requests, review threads, wiki pages, file contents, build logs and search results are private data, and anyone with contributor access (or a pull request from a fork) writes them, so they are untrusted input too. With the write tools loaded the server alone is a trifecta."
+  - "Tools named *_write, plus repo_create_branch, wiki_upsert_page, wit_work_item_attachment_upload and advsec_submit_triage_signals, change Azure DevOps or send data to it: egress. pipelines_write queues runs, which execute code."
+  - "There is no read-only switch. Loading fewer domains (-d core work-items) narrows the tool set; a PAT with read scopes makes the write tools fail at the API."
+tools:
+  advsec_get_alerts: {action: read, resource_type: alert, reads_private: true}
+  advsec_get_alert_details: {action: read, resource_type: alert, reads_private: true}
+  advsec_download_sarif: {action: read, resource_type: alert, reads_private: true}
+  advsec_list_draft_alerts: {action: list, resource_type: alert, reads_private: true}
+  advsec_submit_triage_signals: {action: send, resource_type: alert}
+  core_list_project_teams: {action: list, resource_type: project, reads_private: true}
+  core_list_projects: {action: list, resource_type: project, reads_private: true}
+  core_get_identity_ids: {action: read, resource_type: project, reads_private: true}
+  pipelines_build: {action: read, resource_type: pipeline, reads_private: true}
+  pipelines_build_log: {action: read, resource_type: pipeline, reads_private: true, ingests_untrusted: true}
+  pipelines_definition: {action: read, resource_type: pipeline, reads_private: true}
+  pipelines_run: {action: read, resource_type: pipeline, reads_private: true}
+  pipelines_artifact: {action: read, resource_type: pipeline, reads_private: true, ingests_untrusted: true}
+  pipelines_write: {action: execute, resource_type: pipeline}
+  repo_repository: {action: read, resource_type: repository_content, reads_private: true}
+  repo_pull_request: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  repo_pull_request_org: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  repo_pull_request_thread: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  repo_branch: {action: read, resource_type: repository_content, reads_private: true}
+  repo_file: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  repo_file_write: {action: write, resource_type: repository_content}
+  repo_search_commits: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  repo_pull_request_write: {action: write, resource_type: repository_content}
+  repo_pull_request_thread_write: {action: create, resource_type: repository_content}
+  repo_create_branch: {action: create, resource_type: repository_content}
+  search_code: {action: list, resource_type: search_result, reads_private: true, ingests_untrusted: true}
+  search_wiki: {action: list, resource_type: search_result, reads_private: true, ingests_untrusted: true}
+  search_workitem: {action: list, resource_type: search_result, reads_private: true, ingests_untrusted: true}
+  testplan: {action: read, resource_type: test_plan, reads_private: true}
+  testplan_show_test_results_from_build_id: {action: read, resource_type: test_plan, reads_private: true, ingests_untrusted: true}
+  testplan_test_plan_write: {action: write, resource_type: test_plan}
+  testplan_test_suite_write: {action: write, resource_type: test_plan}
+  testplan_test_case_write: {action: write, resource_type: test_plan}
+  wiki: {action: read, resource_type: wiki, reads_private: true, ingests_untrusted: true}
+  wiki_upsert_page: {action: write, resource_type: wiki}
+  wit_work_item: {action: read, resource_type: work_item, reads_private: true, ingests_untrusted: true}
+  wit_query: {action: read, resource_type: work_item, reads_private: true, ingests_untrusted: true}
+  wit_backlog: {action: read, resource_type: work_item, reads_private: true, ingests_untrusted: true}
+  wit_work_item_attachment: {action: read, resource_type: work_item, reads_private: true, ingests_untrusted: true}
+  wit_work_item_attachment_upload: {action: upload, resource_type: work_item}
+  wit_work_item_attachment_link: {action: write, resource_type: work_item}
+  wit_work_item_write: {action: write, resource_type: work_item}
+  wit_work_item_comment_write: {action: create, resource_type: work_item}
+  wit_work_item_link_write: {action: write, resource_type: work_item}
+  work: {action: read, resource_type: iteration, reads_private: true}
+  work_iteration_write: {action: write, resource_type: iteration}
+  work_capacity_write: {action: write, resource_type: iteration}
+unknown_tool: {action: write, resource_type: work_item, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}
