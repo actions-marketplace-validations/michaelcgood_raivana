@@ -206,6 +206,18 @@ def test_committed_copy_is_up_to_date():
 
 
 # ------------------------------------------------------------------------------------- installer
+def hook_entries(obj):
+    """Every hook entry (a dict with type "command") anywhere in a parsed config."""
+    if isinstance(obj, dict):
+        if obj.get("type") == "command":
+            yield obj
+        for v in obj.values():
+            yield from hook_entries(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from hook_entries(v)
+
+
 @pytest.mark.parametrize("client", CLIENTS)
 def test_install_merges_and_uninstall_restores(env, client):
     home = env["home"]
@@ -225,7 +237,8 @@ def test_install_merges_and_uninstall_restores(env, client):
     config = json.loads(path.read_text())
     text = json.dumps(config)
     assert text.count("raivana_guard.py") <= 2  # copilot lists it for bash and powershell
-    assert f"--client {client}" in text and str(r["script"]) in text
+    commands = [h.get("command") or h.get("bash") for h in hook_entries(config)]
+    assert any(f"--client {client}" in c and str(r["script"]) in c for c in commands), commands
     if client != "copilot":
         for k, v in existing.items():
             if k not in ("hooks", "PreToolUse"):
