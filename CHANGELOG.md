@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Ignore file (`.raivana-ignore.yml`).** Accept a reviewed finding by rule, servers and optionally client, with a
+  required reason and an optional `expires` date. Accepted findings stop counting for `--fail-on`, leave the text
+  output, and stay in SARIF with a `suppressions` entry (external, accepted, the reason as justification). Expired
+  entries and entries that match nothing are reported as warnings; a malformed file is a usage error. `--ignore-file`
+  picks another file, `raivana scan --help-ignore` prints the format. The GitHub Action's `findings-count` leaves
+  accepted findings out, the pre-commit hook runs when the file changes, and the MegaLinter plugin reads it.
+- **Strands Agents intervention handler (`raivana.strands_intervention.RaivanaIntervention`).** For
+  `Agent(interventions=[...])`: `before_tool_call` decides every tool call, MCP tools included, and returns `Deny` with
+  the policy's reasons. One session per agent, kept across invocations, or one for a whole swarm or graph with
+  `shared_session=True`. The tools of one response, which Strands runs concurrently, are decided one at a time in the
+  model's order. Fails closed, including when the handler itself errors. `subject_id` can be read from the invocation
+  state. Install with `pip install "raivana[strands]"`; tested with strands-agents 1.70.0.
 - **Vercel AI SDK policy (`raivana hook ai-sdk`).** Writes a Rego module, with tests, for `@ai-sdk/policy-opa`.
   It rebuilds the session from the tool calls in `input.messages` and denies a tool that sends data out once earlier
   calls read private data and took in untrusted input. Calls with an `execution-denied` result don't count. Tool legs
