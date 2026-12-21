@@ -2,6 +2,12 @@
 
 ## 0.3.5 - 2026-12-20
 
+- **Vercel AI SDK policy (`raivana hook ai-sdk`).** Writes a Rego module, with tests, for `@ai-sdk/policy-opa`.
+  It rebuilds the session from the tool calls in `input.messages` and denies a tool that sends data out once earlier
+  calls read private data and took in untrusted input. Calls with an `execution-denied` result don't count. Tool legs
+  come from the bundled manifests of the MCP servers in your configs; other tools are `not-applicable`. Tested through
+  `generateText` with `ai` 7.1.15 and `@ai-sdk/policy-opa` 2.0.15, the policy compiled to Wasm. See
+  `docs/vercel-ai-sdk.md`.
 - **SARIF `helpUri` points at a README section that exists** (`#running-in-ci`).
 - **Claude Code plugin manifest drops the `network` field**, which the plugin directory's submission check flagged.
 - **Agno tool hook (`raivana.agno_hook.raivana_tool_hook`).** For `Agent(tool_hooks=[...])` or `Team(tool_hooks=[...])`;

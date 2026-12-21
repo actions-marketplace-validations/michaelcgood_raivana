@@ -1289,6 +1289,59 @@ def hook_sync(project_dirs: tuple[str, ...], no_home: bool, out_path: str | None
                       highlight=False)
 
 
+@hook_group.command("ai-sdk")
+@click.option("--project-dir", "project_dirs", multiple=True, type=click.Path(exists=True, file_okay=False),
+              help="Project scanned for MCP configs (repeatable; default: cwd).")
+@click.option("--no-home", is_flag=True, help="Skip user-level MCP configs.")
+@click.option("-o", "--out", "out_path", default="raivana-ai-sdk.rego", show_default=True,
+              type=click.Path(dir_okay=False), help="Rego module to write; a _test.rego is written next to it.")
+@click.option("--package", default="agent.call", show_default=True,
+              help="Rego package. The opaPolicy path is this with dots as slashes, plus /decision.")
+@click.option("--name-format", default="{tool}", show_default=True,
+              help="AI SDK tool name for an MCP tool, from {server} and {tool}, e.g. '{server}_{tool}' if you "
+                   "prefix tools when merging several MCP clients.")
+def hook_ai_sdk(project_dirs: tuple[str, ...], no_home: bool, out_path: str, package: str, name_format: str) -> None:
+    """Write a Rego policy for the Vercel AI SDK's @ai-sdk/policy-opa.
+
+    The policy denies a tool call that sends data out once earlier tool calls in the conversation have read private
+    data and taken in untrusted input. Tool legs come from the MCP servers `raivana scan` recognizes by a bundled
+    manifest; other tools fall through as "not-applicable".
+
+    \b
+    raivana hook ai-sdk -o policy/raivana.rego
+    opa test policy/
+    opa build -t wasm -e agent/call/decision -o bundle.tar.gz policy/raivana.rego
+    """
+    from .ai_sdk_policy import render_policy, render_tests, tool_legs
+
+    if "{tool}" not in name_format:
+        raise click.UsageError("--name-format must contain {tool}")
+    _, _, analysis = _local_mcp(project_dirs, no_home)
+    try:
+        tools, covered, uncovered = tool_legs(analysis["servers"], name_format)
+        policy = render_policy(tools, package, covered)
+        tests = render_tests(tools, package)
+    except (KeyError, IndexError, ValueError) as e:
+        raise click.UsageError(str(e)) from e
+    if not tools:
+        console.print("No MCP server with a bundled manifest found: nothing to write.")
+        if uncovered:
+            console.print(f"[dim]Recognized only by heuristic (tool names unknown): {escape(', '.join(uncovered))}[/]")
+        return
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(policy, encoding="utf-8", newline="\n")  # LF: `opa fmt` flags CRLF
+    console.print(f"[green]wrote[/] {out}: {len(tools)} tool(s) from {escape(', '.join(covered))}")
+    if tests:
+        test_path = out.with_name(out.stem + "_test.rego")
+        test_path.write_text(tests, encoding="utf-8", newline="\n")
+        console.print(f"[green]wrote[/] {test_path}")
+    if uncovered:
+        console.print(f"[yellow]not covered[/] (no manifest, so their tool names are unknown): "
+                      f"{escape(', '.join(uncovered))}. Add their tools to the `tools` table by hand.")
+    console.print(f"[dim]opaPolicy({{ client, path: '{package.replace('.', '/')}/decision' }})[/]")
+
+
 @main.command()
 @click.option("--policy", "policy_file", default=None, type=click.Path(exists=True, dir_okay=False),
               help="Written AI-use / NHI access policy (.md or .txt). Omit for baseline rules only.")
