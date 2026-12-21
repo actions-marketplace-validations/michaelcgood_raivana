@@ -14,7 +14,9 @@ from typing import Any
 from dify_plugin.entities.agent import AgentInvokeMessage
 from dify_plugin.entities.model.message import AssistantPromptMessage
 from dify_plugin.interfaces.agent import AgentModelConfig
-from strategies.function_calling import FunctionCallingAgentStrategy
+# Import the module, not the class: Dify's loader takes the one AgentStrategy subclass bound in this module's namespace,
+# and binding FunctionCallingAgentStrategy here too would make two.
+from strategies import function_calling
 from strategies.raivana_guard import AuthZenClient, Guard, GuardedSession, GuardedTools
 
 TRUE = {"true", "1", "yes", "on"}
@@ -50,7 +52,7 @@ def history_tool_calls(model: Any) -> list[tuple[str, dict[str, Any]]]:
     return calls
 
 
-class RaivanaFunctionCallingStrategy(FunctionCallingAgentStrategy):
+class RaivanaFunctionCallingStrategy(function_calling.FunctionCallingAgentStrategy):
     def guard_from(self, parameters: Mapping[str, Any]) -> Guard:
         client = AuthZenClient(
             endpoint=str(parameters.get("raivana_endpoint") or "").strip(),

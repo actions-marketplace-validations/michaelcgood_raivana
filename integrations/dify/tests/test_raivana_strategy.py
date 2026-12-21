@@ -366,3 +366,17 @@ def test_end_to_end_fails_closed_when_serve_authzen_stops(tmp_path):
     ran, results = run([(READ,)], endpoint=url, raivana_timeout=1)
     assert ran == []
     assert results[0][1].startswith("Raivana decision point unavailable, so query_customers was not run: ")
+
+
+def test_dify_loader_finds_exactly_one_strategy():
+    """The plugin daemon loads each strategy file with load_single_subclass_from_source, which fails on a second
+    AgentStrategy subclass bound in the module (the vendored FunctionCallingAgentStrategy, if imported by name)."""
+    from pathlib import Path
+
+    from dify_plugin.core.utils.class_loader import load_single_subclass_from_source
+    from dify_plugin.interfaces.agent import AgentStrategy
+
+    path = Path(__file__).resolve().parents[1] / "strategies" / "raivana_function_calling.py"
+    cls = load_single_subclass_from_source(module_name="strategies.raivana_function_calling", script_path=str(path),
+                                           parent_type=AgentStrategy)
+    assert cls.__name__ == "RaivanaFunctionCallingStrategy"
