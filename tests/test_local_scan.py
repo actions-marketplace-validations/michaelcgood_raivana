@@ -79,6 +79,17 @@ def test_github_read_only_switch_removes_egress():
     gh = next(m for m in builtin_manifests() if m.id == "github")
     assert set(gh.legs()) == {"P", "U", "E"} and "E" not in gh.legs(read_only=True)
     assert gh.read_only("--read-only stdio") and gh.read_only("GITHUB_READ_ONLY=1")
+    assert gh.read_only("GITHUB_READ_ONLY=true") and gh.read_only("--read-only=true")
+    assert gh.read_only("https://api.githubcopilot.com/mcp/readonly")
+
+
+@pytest.mark.parametrize("blob", ["GITHUB_READ_ONLY=false", "GITHUB_READ_ONLY=0", "GITHUB_READ_ONLY=",
+                                  "--read-only=false", "--read-only=0", "-e GITHUB_READ_ONLY GITHUB_READ_ONLY=false",
+                                  "https://api.githubcopilot.com/mcp/"])
+def test_github_read_only_switch_set_to_false_keeps_egress(blob):
+    """A switch that names read-only mode but turns it off must not drop the write tools (leg E)."""
+    gh = next(m for m in builtin_manifests() if m.id == "github")
+    assert not gh.read_only(blob)
 
 
 @pytest.mark.parametrize("m", builtin_manifests(), ids=lambda m: m.id)
