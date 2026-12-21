@@ -32,6 +32,12 @@ CLIENT_LABEL = {"claude_code": "Claude Code", "claude_desktop": "Claude Desktop"
                 "junie": "JetBrains Junie", "qwen_code": "Qwen Code", "crush": "Crush", "amp": "Amp",
                 "lm_studio": "LM Studio", "librechat": "LibreChat", "mcp": "MCP client"}
 HOOK_CLIENTS = {"claude_code"}  # clients with a PreToolUse hook raivana can export
+# scan client -> `raivana guard --client` value, for the clients whose pre-tool hook the guard speaks (VS Code's
+# agent mode runs Copilot hooks; Windsurf is now Devin Desktop)
+GUARD_CLIENTS = {"cursor": "cursor", "codex": "codex", "gemini_cli": "gemini", "copilot_cli": "copilot",
+                 "vscode": "copilot", "windsurf": "devin"}
+# the project config file each guard client reads, to get from a project session back to its folder
+PROJECT_CONFIGS = (".cursor/mcp.json", ".vscode/mcp.json", ".gemini/settings.json", ".mcp.json")
 LEG_PHRASE = {"P": "can read private data", "U": "pulls in content an outsider can write",
               "E": "can send data out or change state"}
 OWASP_REFS = ["ASI02:2026", "ASI03:2026"]
@@ -160,6 +166,16 @@ def _install_target(session: str) -> str:
     return f"--project-dir {_shell_path(path)}"
 
 
+def _guard_fix(command_prefix: str, client: str, session: str) -> str:
+    fix = f"{command_prefix} guard install --client {GUARD_CLIENTS[client]}"
+    if session == "user":
+        return fix
+    path = session.split(":", 1)[1] if ":" in session else session
+    folder = next((path[:-len(rel)].rstrip("/") or "." for rel in PROJECT_CONFIGS if path.endswith("/" + rel)),
+                  path.rsplit("/", 1)[0] if "/" in path else ".")
+    return f"{fix} --scope project --project-dir {_shell_path(folder)}"
+
+
 def _shell_path(path: str) -> str:
     """Quote for a POSIX shell but keep a leading ~/ outside the quotes so the shell still expands it."""
     if path.startswith("~/"):
@@ -196,6 +212,8 @@ def find_trifectas(servers: list[ServerLegs], command_prefix: str = "raivana") -
                 fid = _fid(client, session, sorted(names))
                 if client in HOOK_CLIENTS:
                     fix = f"{command_prefix} hook export --finding {fid} --install {_install_target(session)}"
+                elif client in GUARD_CLIENTS:
+                    fix = _guard_fix(command_prefix, client, session)
                 else:
                     fix = f"{command_prefix} scan --export-evidence raivana-evidence"
                 findings.append(TrifectaFinding(fid, "single_server" if size == 1 else "cross_server", client,

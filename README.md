@@ -28,7 +28,8 @@ uvx raivana scan
 or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
 
 raivana looks for configs from Claude Code (user and project), Claude Desktop, Cursor, VS Code, Copilot CLI,
-Windsurf, Gemini CLI and Codex, plus a `.mcp.json` in the current directory. It doesn't start the servers or
+Windsurf, Gemini CLI, Codex, opencode, Goose, Cline, Kilo Code, Continue, Zed, Kiro, Amazon Q Developer, JetBrains
+Junie, Qwen Code, Crush, Amp, LM Studio and LibreChat, plus a `.mcp.json` in the current directory. It doesn't start the servers or
 connect to them. Secrets found in the configs are redacted in all output.
 
 Example output:

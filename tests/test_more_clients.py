@@ -187,3 +187,42 @@ def test_scan_reports_a_trifecta_in_a_new_client(tmp_path, monkeypatch):
     result = CliRunner().invoke(main, ["scan", str(repo), "--no-home", "--fail-on", "high"])
     assert result.exit_code == 1, result.output
     assert "cross-server lethal trifecta" in result.output and "opencode" in result.output
+
+
+TRIFECTA = {"fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.8.21", "."]},
+            "fetch": {"command": "uvx", "args": ["mcp-server-fetch==2025.4.7"]}}
+
+
+@pytest.mark.parametrize("rel, key, expected", [
+    ("home/.cursor/mcp.json", "mcpServers", "raivana guard install --client cursor"),
+    ("home/.codeium/windsurf/mcp_config.json", "mcpServers", "raivana guard install --client devin"),
+    ("repo/.vscode/mcp.json", "servers", "raivana guard install --client copilot --scope project --project-dir {repo}"),
+    ("repo/.gemini/settings.json", "mcpServers",
+     "raivana guard install --client gemini --scope project --project-dir {repo}"),
+    ("repo/opencode.json", "mcp", "raivana scan --export-evidence raivana-evidence"),
+])
+def test_fix_points_to_the_guard_for_clients_it_covers(tmp_path, rel, key, expected):
+    from raivana.mcp_risk import analyze
+
+    write(tmp_path / rel, {key: TRIFECTA})
+    res = mcp.collect(project_dirs=(str(tmp_path / "repo"),), home=str(tmp_path / "home"))
+    (finding,) = analyze(res.entities)["findings"]
+    assert finding.fix_command == expected.format(repo=(tmp_path / "repo").resolve().as_posix())
+
+
+def test_pre_commit_hook_runs_for_every_project_config():
+    import re
+    from pathlib import Path
+
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    hooks = root / ".pre-commit-hooks.yaml"
+    if not hooks.is_file():
+        pytest.skip(".pre-commit-hooks.yaml is not part of the sdist")
+    (hook,) = yaml.safe_load(hooks.read_text(encoding="utf-8"))
+    files = re.compile(hook["files"])
+    for _, rel, _ in mcp.PROJECT_FILES:
+        assert files.search(rel) and files.search("sub/" + rel), rel
+    assert files.search(".continue/mcpServers/playwright.yaml") and files.search(".raivana-ignore.yml")
+    assert not files.search("settings.json") and not files.search("package.json")
