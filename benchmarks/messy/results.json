@@ -20,16 +20,16 @@
       "policies_fully_correct": 0
     },
     "offline_sentences": {
-      "translated": 20,
-      "unresolved": 0,
+      "translated": 19,
+      "unresolved": 1,
       "not-a-rule": 8,
       "meta": 0
     },
     "hybrid_dry_run": {
-      "sentences_sent": 14,
+      "sentences_sent": 15,
       "sentences_total": 28,
-      "est_cost_cold_usd": 0.0757,
-      "est_cost_warm_usd": 0.0281,
+      "est_cost_cold_usd": 0.0776,
+      "est_cost_warm_usd": 0.0299,
       "est_system_tokens": 3965
     }
   },
@@ -1115,16 +1115,15 @@
           {
             "index": 4,
             "text": "Users with clearance level 4 or higher may read restricted documents, and users below that level may read a restricted document only if they own it.",
-            "status": "translated",
-            "template": "only-condition",
-            "confidence": 0.956,
+            "status": "unresolved",
+            "template": null,
+            "confidence": 0.0,
             "notes": [
-              "Unrecognised words: level"
+              "Unrecognised words: level",
+              "Could not understand the 'if ...' clause. Not translated: a rule without it would apply when the sentence says it should not.",
+              "Best sample 'only-condition' scored 0.0 (threshold 0.6)."
             ],
-            "rules": [
-              "r5",
-              "r6"
-            ]
+            "rules": []
           },
           {
             "index": 5,
@@ -1134,9 +1133,9 @@
             "confidence": 1.0,
             "notes": [],
             "rules": [
-              "r7",
-              "r8",
-              "r9"
+              "r5",
+              "r6",
+              "r7"
             ]
           },
           {
@@ -1175,25 +1174,15 @@
           {
             "id": "r5",
             "effect": "Permit",
-            "summary": "ALLOW users whose department is it and clearance is at least 4 to perform read on resources where classification is restricted and type is document."
+            "summary": "ALLOW users whose employment type is employee to perform any action on resources where classification is internal and type is server, when network is corporate and mfa is satisfied."
           },
           {
             "id": "r6",
             "effect": "Deny",
-            "summary": "DENY users whose department is it and clearance is less than 4 to perform read on resources where classification is restricted and type is document."
-          },
-          {
-            "id": "r7",
-            "effect": "Permit",
-            "summary": "ALLOW users whose employment type is employee to perform any action on resources where classification is internal and type is server, when network is corporate and mfa is satisfied."
-          },
-          {
-            "id": "r8",
-            "effect": "Deny",
             "summary": "DENY users whose employment type is employee to perform any action on resources where classification is internal and type is server, when network is not corporate."
           },
           {
-            "id": "r9",
+            "id": "r7",
             "effect": "Deny",
             "summary": "DENY users whose employment type is employee to perform any action on resources where classification is internal and type is server, when mfa is not satisfied."
           }
@@ -1377,14 +1366,15 @@
       "hybrid_dry_run": {
         "requests": 1,
         "sentences_sent": [
-          "Audit records shall be protected from unauthorized deletion;"
+          "Audit records shall be protected from unauthorized deletion;",
+          "Users with clearance level 4 or higher may read restricted documents, and users below that level may read a restricted document only if they own it."
         ],
         "est_system_tokens": 3965,
-        "est_user_tokens": 37,
-        "est_input_tokens": 4002,
-        "est_output_tokens": 180,
-        "est_cost_cold_usd": 0.0118,
-        "est_cost_warm_usd": 0.0023,
+        "est_user_tokens": 76,
+        "est_input_tokens": 4041,
+        "est_output_tokens": 360,
+        "est_cost_cold_usd": 0.0137,
+        "est_cost_warm_usd": 0.0041,
         "kept_offline": [
           {
             "index": 1,
@@ -1404,22 +1394,13 @@
             ]
           },
           {
-            "index": 4,
-            "text": "Users with clearance level 4 or higher may read restricted documents, and users below that level may read a restricted document only if they own it.",
-            "confidence": 0.956,
-            "rules": [
-              "r5",
-              "r6"
-            ]
-          },
-          {
             "index": 5,
             "text": "Employees may access internal servers only from the corporate network or when using multi-factor authentication.",
             "confidence": 1.0,
             "rules": [
-              "r7",
-              "r8",
-              "r9"
+              "r5",
+              "r6",
+              "r7"
             ]
           }
         ]
@@ -2003,7 +1984,7 @@
           {
             "id": "r3",
             "effect": "Permit",
-            "summary": "ALLOW users whose role is you're to perform read on resources where type is handbook or source code and department is it, when device is unmanaged."
+            "summary": "ALLOW users whose role is you're to perform read on resources where type is handbook or source code, when device is unmanaged."
           }
         ],
         "learned": [

@@ -13,11 +13,11 @@ An empty policy already "passes" every must-deny check (nothing is permitted), s
 
 ## Offline statement handling
 
-20 translated, 0 unresolved, 8 classified as not a rule, 0 meta (defaults/combining).
+19 translated, 1 unresolved, 8 classified as not a rule, 0 meta (defaults/combining).
 
 ## Hybrid routing and cost
 
-Hybrid mode would send **14 of 28** sentences to Claude in one request per document. Estimated cached system prompt: ~3965 tokens. Estimated cost for all five documents at Sonnet 5.5 list price: **$0.076** with a cold cache, **$0.028** when the system prompt is already cached.
+Hybrid mode would send **15 of 28** sentences to Claude in one request per document. Estimated cached system prompt: ~3965 tokens. Estimated cost for all five documents at Sonnet 5.5 list price: **$0.078** with a cold cache, **$0.030** when the system prompt is already cached.
 
 ## Per policy
 
@@ -67,7 +67,7 @@ Vocabulary guessed by the offline engine: protect.
 
 ### nist-800-53-ac (NIST SP 800-53 AC-3 / AC-6 / AC-17 style organisational policy)
 
-Offline: 5/9 checks (permit 1/5, deny 4/4); hybrid would send 1 sentence(s) to Claude.
+Offline: 5/9 checks (permit 1/5, deny 4/4); hybrid would send 2 sentence(s) to Claude.
 
 | # | Statement (excerpt) | Offline status | Rules |
 |---|---|---|---|
@@ -75,8 +75,8 @@ Offline: 5/9 checks (permit 1/5, deny 4/4); hybrid would send 1 sentence(s) to C
 | 1 | Only security officers may change the system configuration. | translated (only-subject, 1.00) | r1, r2 |
 | 2 | Audit records shall be protected from unauthorized deletion; | translated (permit, 0.64) | r3 |
 | 3 | no user, including administrators, may delete audit logs. | translated (deny-everyone, 0.93) | r4 |
-| 4 | Users with clearance level 4 or higher may read restricted documents, and users below t... | translated (only-condition, 0.96) | r5, r6 |
-| 5 | Employees may access internal servers only from the corporate network or when using mul... | translated (only-condition, 1.00) | r7, r8, r9 |
+| 4 | Users with clearance level 4 or higher may read restricted documents, and users below t... | unresolved |  |
+| 5 | Employees may access internal servers only from the corporate network or when using mul... | translated (only-condition, 1.00) | r5, r6, r7 |
 | 6 | Accounts inactive for 90 days are disabled. | not-a-rule |  |
 
 Failed offline checks:
@@ -86,7 +86,7 @@ Failed offline checks:
 - `{"subject": {"employment_type": "employee"}, "action": "read", "resource": {"type": "server"}, "environment": {"network": "corporate", "mfa": false}}` -> NotApplicable, expected Permit
 - `{"subject": {"employment_type": "employee"}, "action": "read", "resource": {"type": "server"}, "environment": {"network": "public", "mfa": true}}` -> NotApplicable, expected Permit
 
-Kept on the offline translation in hybrid mode (confidence >= 0.85, not sent to Claude): #1 (1.00, r1, r2); #3 (0.93, r4); #4 (0.96, r5, r6); #5 (1.00, r7, r8, r9).
+Kept on the offline translation in hybrid mode (confidence >= 0.85, not sent to Claude): #1 (1.00, r1, r2); #3 (0.93, r4); #5 (1.00, r5, r6, r7).
 
 Vocabulary guessed by the offline engine: protected, audit, unauthorized_deletion.
 

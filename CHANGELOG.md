@@ -1,10 +1,19 @@
 # Changelog
 
-## 0.3.7 - 2026-12-21
+## Unreleased
 
+- **Security: negated conditions no longer compile to the opposite rule.** The offline translator ignored "not" and
+  "no" inside a condition, so "users who are not managers cannot approve invoices" denied managers, and "if the session
+  does not contain private data" permitted the call when it did. A negation is now applied to the one condition it
+  covers. Where that is unclear, the sentence is reported as not translated. The same goes for "if" clauses it does not
+  understand, and a verb inside a condition ("if the device is managed") is no longer granted as an action. **Check
+  policies you generated from sentences with "not", "no" or "if": translate them again and read the result.**
 - **Cedar schema.** Every generated `.cedar` file now comes with a `.cedarschema`, also available as
   `translate -F cedarschema`. It declares the actions and attributes the policy uses. `raivana verify` runs Cedar's
   strict validator with it before comparing decisions, so a policy Cedar would reject now fails verification.
+
+## 0.3.7 - 2026-12-21
+
 - **`raivana scan --check-packages`** asks npm and PyPI whether each package an MCP config launches exists, and
   reports the ones that don't as `RVN006`. Opt-in: it is the scan's only network call and sends only package names.
   Entries that use another registry, a git or file source, or a locally installed command are skipped.
