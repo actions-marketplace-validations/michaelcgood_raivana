@@ -8,6 +8,11 @@
   covers. Where that is unclear, the sentence is reported as not translated. The same goes for "if" clauses it does not
   understand, and a verb inside a condition ("if the device is managed") is no longer granted as an action. **Check
   policies you generated from sentences with "not", "no" or "if": translate them again and read the result.**
+- **Runtime guard policy: a page fetch counts as sending data out.** The policy behind `demo-trifecta`,
+  `raivana.guard` and `check_tool_call` allowed `web.fetch` to any URL after the session held private data and
+  untrusted input, though a URL can carry data. It is now refused, and so is the same call in the AuthZEN policy. The
+  exported Cedar and Rego also refuse a request that leaves the session facts out. Rule ids change: the external-send
+  denial is now `r8`. The client guard (`raivana guard install`) already refused such fetches.
 - **Cedar schema.** Every generated `.cedar` file now comes with a `.cedarschema`, also available as
   `translate -F cedarschema`. It declares the actions and attributes the policy uses. `raivana verify` runs Cedar's
   strict validator with it before comparing decisions, so a policy Cedar would reject now fails verification.

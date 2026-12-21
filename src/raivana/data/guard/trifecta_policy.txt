@@ -1,5 +1,9 @@
 AI agents can read customer records.
-AI agents can fetch web pages.
 AI agents can send messages to internal destinations.
-AI agents can send messages to external destinations unless the session contains untrusted input and private data.
+AI agents can fetch web pages if the session does not contain private data.
+AI agents can fetch web pages if the session does not contain untrusted input.
+AI agents can send messages to external destinations if the session does not contain private data.
+AI agents can send messages to external destinations if the session does not contain untrusted input.
+AI agents cannot fetch web pages if the session contains untrusted input and private data.
+AI agents cannot send messages to external destinations if the session contains untrusted input and private data.
 Deny by default.

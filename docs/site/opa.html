@@ -87,12 +87,12 @@ longer generated.</p>
 
 <h2 id="tool-calls">Use case: MCP tool-call enforcement</h2>
 <p>An agent that can read private data, has read untrusted content and can send messages out can be made to leak that
-data. One sentence covers it: <em>"AI agents can send messages to external destinations unless the session contains
+data. This sentence blocks it: <em>"AI agents cannot send messages to external destinations if the session contains
 untrusted input and private data."</em> Here the input carries two session facts in <code>environment</code>, which
 the guard updates after each tool call:</p>
 <pre>{{guard_input}}</pre>
-<p>The sentence compiles to a <code>permit</code> rule and this exception:</p>
-{{rule_r5}}
+<p>The sentence compiles to this rule:</p>
+{{rule_r8}}
 {{guard_session}}
 <p>At run time, the guard checks each tool call before the tool runs. Agents reach it through the
 <code>check_tool_call</code> tool of Raivana's MCP server (<code>raivana mcp</code>, which needs the

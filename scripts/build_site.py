@@ -229,7 +229,7 @@ def _opa_guide(out: Path, site_url: str) -> None:
         "types": ", ".join(f"<code>{t.value}</code>" for t in EntityType),
         "session": _session(steps), "guard_session": _session(guard_steps),
         "rule_g4": _highlight(rule_block((code / rego).read_text(encoding="utf-8"), "g4")),
-        "rule_r5": _highlight(rule_block((tri / f"{guard}.rego").read_text(encoding="utf-8"), "r5")),
+        "rule_r8": _highlight(rule_block((tri / f"{guard}.rego").read_text(encoding="utf-8"), "r8")),
         "layering": _highlight(LAYERING),
         "layering_run": "<b>$ " + e("opa eval -f pretty -d app/authz/authz.rego -d remediation_policy/" + rego
                                     + " \\\n    -i remediation_policy/input.json data.app.authz.allow")

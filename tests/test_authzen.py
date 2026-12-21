@@ -350,3 +350,12 @@ def test_no_commercial_client_names():
              ROOT / "docs" / "site" / "authzen.html"]
     hits = [(p.name, n) for p in files if p.exists() for n in names if n in p.read_text(encoding="utf-8").lower()]
     assert not hits
+
+
+def test_a_fetch_is_refused_once_the_session_holds_both(pdp):
+    """A URL can carry data out, so a page fetch is treated like a send."""
+    trifecta = next(v for v in VECTORS if v["id"].startswith("06"))
+    fetch = copy.deepcopy(next(s for s in trifecta["steps"] if "web.fetch" in json.dumps(s["request"])))["request"]
+    for private, untrusted, allowed in [(True, False, True), (False, True, True), (True, True, False)]:
+        fetch["context"]["session"] = {"private_data": private, "untrusted_input": untrusted}
+        assert pdp.evaluation(fetch)["decision"] is allowed
