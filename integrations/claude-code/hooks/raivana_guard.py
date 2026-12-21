@@ -1043,7 +1043,7 @@ CATALOG = [
    "supabase"
   ],
   "read_only_switches": [
-   "--read-only",
+   "--read-only(?!=false)",
    "read_only=true"
   ],
   "ro_tools": {
