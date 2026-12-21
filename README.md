@@ -128,6 +128,21 @@ Outputs: `findings-count`, `sarif-file` and `trifecta-found`.
 | `RVN004` | medium | Remote MCP server over plain `http://`. |
 | `RVN005` | low | MCP server package with no pinned version. |
 
+To accept a finding you have reviewed, add it to `.raivana-ignore.yml` at the repository root, with the reason:
+
+```yaml
+ignore:
+  - rule: RVN001
+    servers: [playwright]
+    reason: Browser automation for e2e tests; the runtime guard blocks egress.
+    expires: 2027-06-30 # optional
+```
+
+An accepted finding no longer fails `--fail-on` and leaves the text output. In SARIF it stays, marked as suppressed
+with the reason, so code scanning shows it as accepted. Entries match on the rule, the exact set of servers and,
+optionally, the client. Expired entries, and entries that match nothing, are reported as warnings.
+`raivana scan --help-ignore` prints the format.
+
 Other CI systems can run the same check. Passing a path skips user-level configs:
 
 ```bash

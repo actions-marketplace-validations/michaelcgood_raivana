@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Ignore file (`.raivana-ignore.yml`).** Accept a reviewed finding by rule, servers and optionally client, with a
+  required reason and an optional `expires` date. Accepted findings stop counting for `--fail-on`, leave the text
+  output, and stay in SARIF with a `suppressions` entry (external, accepted, the reason as justification). Expired
+  entries and entries that match nothing are reported as warnings; a malformed file is a usage error. `--ignore-file`
+  picks another file, `raivana scan --help-ignore` prints the format. The GitHub Action's `findings-count` leaves
+  accepted findings out, the pre-commit hook runs when the file changes, and the MegaLinter plugin reads it.
 - **Strands Agents intervention handler (`raivana.strands_intervention.RaivanaIntervention`).** For
   `Agent(interventions=[...])`: `before_tool_call` decides every tool call, MCP tools included, and returns `Deny` with
   the policy's reasons. One session per agent, kept across invocations, or one for a whole swarm or graph with

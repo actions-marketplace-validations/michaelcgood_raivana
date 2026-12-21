@@ -49,12 +49,16 @@ linters:
       It fails on any finding by default. To fail only at high severity or above, set
       `REPOSITORY_RAIVANA_ARGUMENTS: "--fail-on high"`.
 
+      To accept a reviewed finding, list it in `.raivana-ignore.yml` at the repository root with a reason (raivana
+      0.3.5 or later). It then stops failing the linter and is marked as suppressed in SARIF.
+
       raivana reads those fixed paths and does not walk the tree, so `EXCLUDED_DIRECTORIES` does not apply to it.
     linter_url: https://github.com/michaelcgood/raivana
     linter_repo: https://github.com/michaelcgood/raivana
     linter_spdx_license: Apache-2.0
     linter_rules_url: https://github.com/michaelcgood/raivana#running-in-ci
     linter_rules_configuration_url: https://github.com/michaelcgood/raivana/blob/main/integrations/megalinter/README.md#configuration
+    linter_rules_ignore_config_url: https://github.com/michaelcgood/raivana#running-in-ci
     linter_megalinter_ref_url: https://github.com/michaelcgood/raivana/blob/main/integrations/megalinter/README.md
     linter_icon_png_url: https://raw.githubusercontent.com/michaelcgood/raivana/main/integrations/claude-code/.claude-plugin/icon.png
     active_only_if_file_found:
