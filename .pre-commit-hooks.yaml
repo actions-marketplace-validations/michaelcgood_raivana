@@ -6,4 +6,4 @@
   entry: raivana scan . --fail-on high
   language: python
   pass_filenames: false
-  files: (^|/)(\.mcp\.json|\.cursor/mcp\.json|\.vscode/mcp\.json|\.gemini/settings\.json)$
+  files: (^|/)(\.mcp\.json|\.cursor/mcp\.json|\.vscode/mcp\.json|\.gemini/settings\.json|\.raivana-ignore\.yml)$

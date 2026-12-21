@@ -999,12 +999,17 @@ def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) ->
               help="With no collector flag: also write a SARIF 2.1.0 report to this file.")
 @click.option("--fail-on", type=click.Choice(["none", "low", "medium", "high", "critical"]), default="none",
               show_default=True, help="With no collector flag: exit 1 if any finding has this severity or higher.")
+@click.option("--ignore-file", default=None, type=click.Path(dir_okay=False),
+              help="With no collector flag: accepted findings (default: .raivana-ignore.yml in the current "
+                   "directory, when it exists). See `raivana scan --help-ignore`.")
+@click.option("--help-ignore", is_flag=True, help="Show the format of the ignore file and exit.")
 @click.argument("paths", nargs=-1, type=click.Path(exists=True))
 def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, c_all: bool,
          project_dirs: tuple[str, ...], no_home: bool, github_org: str | None, aws_profile: str | None,
          owners_file: str | None, organization: str | None, host_label: str | None, out: str | None,
          as_json: bool, evidence_dir: str | None, no_branding: bool, fail_on_trifecta: bool, output_format: str,
-         sarif_out: str | None, fail_on: str, paths: tuple[str, ...]) -> None:
+         sarif_out: str | None, fail_on: str, ignore_file: str | None, help_ignore: bool,
+         paths: tuple[str, ...]) -> None:
     """Find MCP servers that combine into a lethal trifecta; or discover non-human identities (read-only).
 
     With no collector flag: read the local MCP client configs (Claude Code, Cursor, VS Code, Claude Desktop,
@@ -1030,6 +1035,10 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     from .nhi.redact import SecretLeakError
     from .nhi.scan import run_scan
 
+    if help_ignore:
+        from . import ignore
+        click.echo(ignore.__doc__.strip())
+        return
     flags = {"mcp": c_mcp, "aws": c_aws, "github": c_github, "okta": c_okta, "entra": c_entra}
     selected = list(COLLECTOR_FLAGS) if c_all else [k for k in COLLECTOR_FLAGS if flags[k]]
     fmt = "json" if as_json else output_format
@@ -1039,11 +1048,24 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
         dirs = tuple(p for p in paths if Path(p).is_dir())
         files = tuple(p for p in paths if not Path(p).is_dir())
         entities, res, analysis = _local_mcp(project_dirs + dirs, no_home or bool(paths), files)
+        entries, ignore_path = _load_ignore(ignore_file)
         log = sarif.report(entities, analysis, Path.cwd(), res.warnings) \
-            if fmt == "sarif" or sarif_out or fail_on != "none" else None
+            if fmt == "sarif" or sarif_out or fail_on != "none" or entries else None
+        outcome = None
+        if entries:
+            from . import ignore
+            analysis, outcome = ignore.apply(entries, analysis, log)
+            notes = outcome.warnings(ignore_path)
+            res.warnings.extend(notes)
+            if log is not None and notes:
+                log["runs"][0]["invocations"][0].setdefault("toolExecutionNotifications", []).extend(
+                    {"level": "warning", "message": {"text": n}} for n in notes)
         if fmt == "json":
             click.echo(json.dumps({"servers": [s.__dict__ for s in analysis["servers"]],
                                    "findings": [f.to_dict() for f in analysis["findings"]],
+                                   "suppressed": [{"entry": e.index, "rule": e.rule, "matched": what,
+                                                   "reason": e.reason} for e, what in
+                                                  (outcome.suppressed if outcome else [])],
                                    "warnings": res.warnings}, indent=2))
         elif fmt == "sarif":
             click.echo(json.dumps(log, indent=2))
@@ -1051,6 +1073,8 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
             _print_trifectas(entities, res, analysis)
             if log:
                 _print_other_results(log)
+            if outcome:
+                _print_suppressed(outcome, ignore_path)
         if sarif_out:
             Path(sarif_out).parent.mkdir(parents=True, exist_ok=True)
             Path(sarif_out).write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
@@ -1113,9 +1137,34 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     sys.exit(1 if (results and all(r.error for r in results)) or (fail_on_trifecta and findings) else 0)
 
 
+def _load_ignore(path: str | None) -> tuple[list[Any], str]:
+    from . import ignore
+
+    target = path or ignore.DEFAULT_FILE
+    if not path and not Path(target).is_file():
+        return [], target
+    try:
+        return ignore.load(target), target
+    except (OSError, ignore.IgnoreFileError) as e:
+        raise click.UsageError(str(e)) from e
+
+
+def _print_suppressed(outcome: Any, path: str) -> None:
+    """Suppressed findings, one line each. The lines start with `suppressed`, never with a rule id, so tools that
+    count findings in the text (MegaLinter's error regex) don't count them."""
+    if not outcome.suppressed:
+        return
+    console.print(f"  [bold]Accepted in {escape(path)}[/] (not counted for --fail-on)")
+    for entry, what in outcome.suppressed:
+        console.print(f"    suppressed by entry {entry.index}: {escape(what)}  [dim]{escape(entry.reason)}[/]",
+                      highlight=False)
+    console.print("")
+
+
 def _print_other_results(log: dict[str, Any]) -> None:
     """The SARIF results that are not trifectas (those are printed above): secrets, transport, pinning."""
-    other = [r for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")]
+    other = [r for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")
+             and not r.get("suppressions")]
     if not other:
         return
     console.print("  [bold]Other findings[/]")

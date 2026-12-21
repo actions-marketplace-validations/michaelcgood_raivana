@@ -59,6 +59,19 @@ REPOSITORY_RAIVANA_ARGUMENTS: "--fail-on high" # or medium, critical; "none" to 
 
 Findings below that level still appear in the log and in the SARIF report.
 
+To accept one finding you have reviewed instead of lowering the threshold for all of them, list it in
+`.raivana-ignore.yml` at the repository root (raivana 0.3.5 or later; see the
+[main README](../../README.md#running-in-ci)):
+
+```yaml
+ignore:
+  - rule: RVN001
+    servers: [playwright]
+    reason: Browser automation for e2e tests; the runtime guard blocks egress.
+```
+
+It no longer fails the linter, and the SARIF report keeps it marked as suppressed.
+
 Other standard MegaLinter variables apply, such as `REPOSITORY_RAIVANA_DISABLE_ERRORS: true` to report without
 failing, or `DISABLE_LINTERS: [REPOSITORY_RAIVANA]`.
 

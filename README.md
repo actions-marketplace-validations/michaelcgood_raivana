@@ -128,6 +128,21 @@ Outputs: `findings-count`, `sarif-file` and `trifecta-found`.
 | `RVN004` | medium | Remote MCP server over plain `http://`. |
 | `RVN005` | low | MCP server package with no pinned version. |
 
+To accept a finding you have reviewed, add it to `.raivana-ignore.yml` at the repository root, with the reason:
+
+```yaml
+ignore:
+  - rule: RVN001
+    servers: [playwright]
+    reason: Browser automation for e2e tests; the runtime guard blocks egress.
+    expires: 2027-06-30 # optional
+```
+
+An accepted finding no longer fails `--fail-on` and leaves the text output. In SARIF it stays, marked as suppressed
+with the reason, so code scanning shows it as accepted. Entries match on the rule, the exact set of servers and,
+optionally, the client. Expired entries, and entries that match nothing, are reported as warnings.
+`raivana scan --help-ignore` prints the format.
+
 Other CI systems can run the same check. Passing a path skips user-level configs:
 
 ```bash
@@ -190,11 +205,12 @@ built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.git
 | Agno agents and teams | `pip install "raivana[agno]"`, then `Agent(..., tool_hooks=[raivana_tool_hook(...)])`. See [docs/agno.md](docs/agno.md) |
 | smolagents | `pip install "raivana[smolagents]"`, then `ToolCallingAgent(tools=RaivanaGuard(...).wrap(tools))` (or `CodeAgent`). See [docs/smolagents.md](docs/smolagents.md) |
 | LlamaIndex agents | `pip install "raivana[llama-index]"`, then `FunctionAgent(tools=RaivanaGuard(...).wrap(tools))`. See [docs/llama-index.md](docs/llama-index.md) |
+| Strands Agents | `pip install "raivana[strands]"`, then `Agent(..., interventions=[RaivanaIntervention(...)])`. See [docs/strands.md](docs/strands.md) |
 | FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
 | Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
 | Vercel AI SDK | `raivana hook ai-sdk` writes a Rego policy for `@ai-sdk/policy-opa`'s `opaPolicy()`. See [docs/vercel-ai-sdk.md](docs/vercel-ai-sdk.md) |
 
-The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, Agno, smolagents, LlamaIndex, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, Agno, smolagents, LlamaIndex, Strands, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
 guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
 
 ## Other commands

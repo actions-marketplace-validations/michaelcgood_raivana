@@ -249,6 +249,6 @@ def report(entities: list[Any], analysis: dict[str, Any], root: Path | None = No
 
 
 def highest(log: dict[str, Any]) -> str:
-    """The highest severity among a log's results ("none" when there are none)."""
-    found = [r["properties"]["severity"] for run in log["runs"] for r in run["results"]]
+    """The highest severity among a log's results that are not suppressed ("none" when there are none)."""
+    found = [r["properties"]["severity"] for run in log["runs"] for r in run["results"] if not r.get("suppressions")]
     return max(found, key=SEVERITIES.index, default="none")

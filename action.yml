@@ -96,14 +96,16 @@ runs:
         path = os.environ["RAIVANA_SARIF"]
         with open(path, encoding="utf-8") as f:
             run = json.load(f)["runs"][0]
-        results = run["results"]
+        results = [r for r in run["results"] if not r.get("suppressions")]
+        accepted = len(run["results"]) - len(results)
         trifecta = any(r["ruleId"] in ("RVN001", "RVN002") for r in results)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"findings-count={len(results)}\nsarif-file={path}\ntrifecta-found={str(trifecta).lower()}\n")
         names = {r["id"]: r["shortDescription"]["text"] for r in run["tool"]["driver"]["rules"]}
         counts = Counter((r["ruleId"], r["properties"]["severity"]) for r in results)
         lines = ["### Raivana MCP scan", "",
-                 f"{len(results)} finding(s); fail-on: `{os.environ['RAIVANA_FAIL_ON']}`; report: `{path}`", ""]
+                 f"{len(results)} finding(s); fail-on: `{os.environ['RAIVANA_FAIL_ON']}`; report: `{path}`"
+                 + (f"; {accepted} accepted in `.raivana-ignore.yml`" if accepted else ""), ""]
         if counts:
             lines += ["| Rule | Severity | Findings | |", "|---|---|---|---|"]
             lines += [f"| {rid} | {sev} | {n} | {names.get(rid, '')} |" for (rid, sev), n in sorted(counts.items())]
