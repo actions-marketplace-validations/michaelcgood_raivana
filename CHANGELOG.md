@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.6 - 2026-12-21
 
 - **Security: three ways past the runtime guard are closed. Upgrade and rerun `raivana guard install`.**
   - *Parallel tool calls.* Clients run hooks for parallel calls at the same time, and one call could overwrite what
