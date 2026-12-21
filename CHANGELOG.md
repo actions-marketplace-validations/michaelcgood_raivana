@@ -9,6 +9,12 @@
   reads each client's hook payload, recognizes servers by the bundled manifests or the `raivana hook sync` table,
   and answers in the client's deny format. It fails closed on its own errors. `raivana guard status` and
   `raivana guard uninstall` complete it; configs are backed up and other hooks are left alone.
+- **14 more MCP clients.** `raivana scan` reads the configs of opencode, Goose, Cline, Kilo Code, Continue, Zed,
+  Kiro, Amazon Q Developer, JetBrains Junie, Qwen Code, Crush, Amp, LM Studio and LibreChat, user-level and per
+  repository, each in its own shape (opencode's command list, Goose extensions, Continue's server list and block
+  files, Zed `context_servers`). The pre-commit hook runs when any of their project files change.
+- **Findings point to the guard.** For Cursor, Codex, Gemini CLI, Copilot (CLI and VS Code) and Windsurf, a
+  finding's `fix:` is now the `raivana guard install` command for that client and scope.
 - **Gemini CLI extension.** `gemini extensions install https://github.com/michaelcgood/raivana` adds the guard as a
   `BeforeTool` hook and a `/raivana:scan` command.
 - **Ignore file (`.raivana-ignore.yml`).** Accept a reviewed finding by rule, servers and optionally client, with a

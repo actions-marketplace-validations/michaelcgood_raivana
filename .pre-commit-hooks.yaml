@@ -6,4 +6,5 @@
   entry: raivana scan . --fail-on high
   language: python
   pass_filenames: false
-  files: (^|/)(\.mcp\.json|\.cursor/mcp\.json|\.vscode/mcp\.json|\.gemini/settings\.json|\.raivana-ignore\.yml)$
+  # every project config raivana reads (tests/test_more_clients.py keeps this in step), plus the ignore file
+  files: (^|/)(\.mcp\.json|\.cursor/mcp\.json|\.vscode/mcp\.json|\.(gemini|qwen|zed)/settings\.json|(\.opencode/)?opencode\.jsonc?|\.(kilocode|kilo|amazonq)/mcp\.json|\.kiro/settings/mcp\.json|\.junie/mcp/mcp\.json|\.?crush\.json|librechat\.yaml|\.continue/mcpServers/[^/]+\.(ya?ml|json)|\.raivana-ignore\.yml)$

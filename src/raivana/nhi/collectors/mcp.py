@@ -1,5 +1,6 @@
 """Local MCP server configuration collector (Claude Desktop, Claude Code, Cursor, VS Code / Copilot, Windsurf,
-Gemini CLI, Codex).
+Gemini CLI, Codex, opencode, Goose, Cline, Kilo Code, Continue, Zed, Kiro, Amazon Q, JetBrains Junie, Qwen Code,
+Crush, Amp, LM Studio, LibreChat).
 
 Reads JSON / JSONC / TOML config files only; never starts a server, never follows a command. Every value that could
 hold a secret (env, headers, args, URL) goes through `redact.inspect` before it is stored.
@@ -23,7 +24,8 @@ from .base import CollectorResult, tier_of
 class ConfigLocation:
     client: str
     path: Path
-    key: str  # "mcpServers" or "servers"
+    key: str  # where the servers are: "mcpServers", "servers", "mcp_servers", "mcp" (opencode, Crush),
+    #           "extensions" (Goose), "context_servers" (Zed), "amp.mcpServers"; Continue keeps a list
     scope: str  # "user" or "project"
 
 
@@ -37,11 +39,42 @@ def _codex_home(home: Path) -> Path:
     return Path(v).expanduser() if v else home / ".codex"
 
 
+# VS Code extensions that keep their MCP servers in the editor's global storage
+VSCODE_EXTENSIONS = [("cline", "saoudrizwan.claude-dev/settings/cline_mcp_settings.json"),
+                     ("kilo_code", "kilocode.kilo-code/settings/mcp_settings.json")]
+
+# project files, relative to a project folder: (client, path, key)
+PROJECT_FILES = [
+    ("claude_code", ".mcp.json", "mcpServers"),
+    ("cursor", ".cursor/mcp.json", "mcpServers"),
+    ("vscode", ".vscode/mcp.json", "servers"),
+    ("gemini_cli", ".gemini/settings.json", "mcpServers"),
+    ("opencode", "opencode.json", "mcp"),
+    ("opencode", "opencode.jsonc", "mcp"),
+    ("opencode", ".opencode/opencode.json", "mcp"),
+    ("opencode", ".opencode/opencode.jsonc", "mcp"),
+    ("kilo_code", ".kilocode/mcp.json", "mcpServers"),
+    ("kilo_code", ".kilo/mcp.json", "mcpServers"),
+    ("kiro", ".kiro/settings/mcp.json", "mcpServers"),
+    ("amazon_q", ".amazonq/mcp.json", "mcpServers"),
+    ("junie", ".junie/mcp/mcp.json", "mcpServers"),
+    ("qwen_code", ".qwen/settings.json", "mcpServers"),
+    ("zed", ".zed/settings.json", "context_servers"),
+    ("crush", "crush.json", "mcp"),
+    ("crush", ".crush.json", "mcp"),
+    ("librechat", "librechat.yaml", "mcpServers"),
+]
+CONTINUE_BLOCKS = ".continue/mcpServers"  # one YAML or JSON file per server block
+
+
 def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = (),
                      appdata: Path | None = None) -> list[ConfigLocation]:
-    """Every known config location (existing or not) for this machine plus the given project directories."""
+    """Every known config location (existing or not) for this machine plus the given project directories. Continue's
+    per-server block files are listed only when they exist."""
     home = home or Path.home()
     appdata = appdata if appdata is not None else _appdata()
+    vscode_storage = [home / "Library/Application Support/Code/User/globalStorage",
+                      home / ".config/Code/User/globalStorage"]
     locs = [
         ConfigLocation("claude_desktop", home / "Library/Application Support/Claude/claude_desktop_config.json",
                        "mcpServers", "user"),
@@ -54,19 +87,36 @@ def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = 
         ConfigLocation("windsurf", home / ".codeium/windsurf/mcp_config.json", "mcpServers", "user"),
         ConfigLocation("gemini_cli", home / ".gemini/settings.json", "mcpServers", "user"),
         ConfigLocation("codex", _codex_home(home) / "config.toml", "mcp_servers", "user"),
+        ConfigLocation("opencode", home / ".config/opencode/opencode.json", "mcp", "user"),
+        ConfigLocation("opencode", home / ".config/opencode/opencode.jsonc", "mcp", "user"),
+        ConfigLocation("goose", home / ".config/goose/config.yaml", "extensions", "user"),
+        ConfigLocation("cline", home / ".cline/data/settings/cline_mcp_settings.json", "mcpServers", "user"),
+        ConfigLocation("continue", home / ".continue/config.yaml", "mcpServers", "user"),
+        ConfigLocation("zed", home / ".config/zed/settings.json", "context_servers", "user"),
+        ConfigLocation("kiro", home / ".kiro/settings/mcp.json", "mcpServers", "user"),
+        ConfigLocation("amazon_q", home / ".aws/amazonq/mcp.json", "mcpServers", "user"),
+        ConfigLocation("junie", home / ".junie/mcp/mcp.json", "mcpServers", "user"),
+        ConfigLocation("qwen_code", home / ".qwen/settings.json", "mcpServers", "user"),
+        ConfigLocation("crush", home / ".config/crush/crush.json", "mcp", "user"),
+        ConfigLocation("amp", home / ".config/amp/settings.json", "amp.mcpServers", "user"),
+        ConfigLocation("lm_studio", home / ".lmstudio/mcp.json", "mcpServers", "user"),
     ]
     if appdata:
         locs += [
             ConfigLocation("claude_desktop", appdata / "Claude/claude_desktop_config.json", "mcpServers", "user"),
             ConfigLocation("vscode", appdata / "Code/User/mcp.json", "servers", "user"),
+            ConfigLocation("goose", appdata / "Block/goose/config/config.yaml", "extensions", "user"),
+            ConfigLocation("zed", appdata / "Zed/settings.json", "context_servers", "user"),
         ]
+        vscode_storage.append(appdata / "Code/User/globalStorage")
+    for storage in vscode_storage:
+        locs += [ConfigLocation(client, storage / rel, "mcpServers", "user") for client, rel in VSCODE_EXTENSIONS]
     for proj in project_dirs:
-        locs += [
-            ConfigLocation("claude_code", proj / ".mcp.json", "mcpServers", "project"),
-            ConfigLocation("cursor", proj / ".cursor/mcp.json", "mcpServers", "project"),
-            ConfigLocation("vscode", proj / ".vscode/mcp.json", "servers", "project"),
-            ConfigLocation("gemini_cli", proj / ".gemini/settings.json", "mcpServers", "project"),
-        ]
+        locs += [ConfigLocation(client, proj / rel, key, "project") for client, rel, key in PROJECT_FILES]
+        blocks = proj / CONTINUE_BLOCKS
+        if blocks.is_dir():
+            locs += [ConfigLocation("continue", f, "mcpServers", "project") for f in sorted(blocks.iterdir())
+                     if f.suffix.lower() in (".yaml", ".yml", ".json") and f.is_file()]
     seen, out = set(), []
     for loc in locs:
         key = (loc.client, str(loc.path))
@@ -80,14 +130,24 @@ def config_locations(home: Path | None = None, project_dirs: tuple[Path, ...] = 
 FILE_CLIENTS = {".mcp.json": "claude_code", ".claude.json": "claude_code", ".cursor/mcp.json": "cursor",
                 ".vscode/mcp.json": "vscode", "claude_desktop_config.json": "claude_desktop",
                 "mcp-config.json": "copilot_cli", "mcp_config.json": "windsurf", ".gemini/settings.json": "gemini_cli",
-                ".codex/config.toml": "codex", "config.toml": "codex"}
+                ".codex/config.toml": "codex", "config.toml": "codex", "opencode.json": "opencode",
+                "opencode.jsonc": "opencode", "goose/config.yaml": "goose", "cline_mcp_settings.json": "cline",
+                "mcp_settings.json": "kilo_code", ".kilocode/mcp.json": "kilo_code", ".kilo/mcp.json": "kilo_code",
+                ".continue/config.yaml": "continue", ".zed/settings.json": "zed", "zed/settings.json": "zed",
+                "settings/mcp.json": "kiro", ".amazonq/mcp.json": "amazon_q", "amazonq/mcp.json": "amazon_q",
+                ".qwen/settings.json": "qwen_code", "crush.json": "crush", ".crush.json": "crush",
+                "amp/settings.json": "amp", ".lmstudio/mcp.json": "lm_studio", "librechat.yaml": "librechat"}
+CLIENT_KEYS = {"vscode": "servers", "codex": "mcp_servers", "opencode": "mcp", "crush": "mcp", "goose": "extensions",
+               "zed": "context_servers", "amp": "amp.mcpServers"}
 
 
 def file_location(path: Path) -> ConfigLocation:
     """The location of a config file named explicitly. Its servers form one project-scoped session; a file whose
     name no client uses is read as a generic MCP client config (`mcpServers`, or VS Code's `servers`)."""
     client = FILE_CLIENTS.get(f"{path.parent.name}/{path.name}") or FILE_CLIENTS.get(path.name, "mcp")
-    key = {"vscode": "servers", "codex": "mcp_servers"}.get(client, "mcpServers")
+    if client == "mcp" and path.parent.name == "mcpServers" and path.parent.parent.name == ".continue":
+        client = "continue"
+    key = CLIENT_KEYS.get(client, "mcpServers")
     if client == "mcp":
         try:
             data = load_config(path)
@@ -130,8 +190,15 @@ def strip_jsonc(text: str) -> str:
 
 
 def load_config(path: Path) -> dict[str, Any]:
-    """JSON / JSONC, or TOML for a .toml file (Codex). TOML needs Python 3.11+ (tomllib); on 3.10 it raises
-    ValueError, which the caller reports as a parse warning."""
+    """JSON / JSONC, YAML for a .yaml file (Goose, Continue, LibreChat), or TOML for a .toml file (Codex). TOML needs
+    Python 3.11+ (tomllib); on 3.10 it raises ValueError, which the caller reports as a parse warning."""
+    if path.suffix.lower() in (".yaml", ".yml"):
+        import yaml
+
+        try:
+            return yaml.safe_load(path.read_text(encoding="utf-8-sig")) or {}
+        except yaml.YAMLError as e:
+            raise ValueError(f"invalid YAML: {e}") from e
     if path.suffix.lower() == ".toml":
         try:
             import tomllib
@@ -383,16 +450,58 @@ def _entity(loc: ConfigLocation, name: str, cfg: dict[str, Any], home: Path, sco
     )
 
 
-def parse_config(loc: ConfigLocation, data: dict[str, Any], home: Path) -> list[NHIEntity]:
-    out: list[NHIEntity] = []
+def _standard(cfg: dict[str, Any]) -> dict[str, Any]:
+    """One server entry in the common shape (command, args, env, url, headers, type, disabled) from the shapes other
+    clients use: opencode's command list and `environment`, Goose's `cmd`/`envs`/`uri`, Zed's older
+    `command: {path, args, env}`."""
+    cfg = dict(cfg)
+    command = cfg.get("command")
+    if isinstance(command, list):  # opencode: "command": ["npx", "-y", "pkg"]
+        parts = [str(c) for c in command if c is not None]
+        cfg["command"], cfg["args"] = (parts[0] if parts else ""), parts[1:] + list(cfg.get("args") or [])
+    elif isinstance(command, dict):  # Zed before 0.190: "command": {"path", "args", "env"}
+        cfg["command"] = command.get("path") or ""
+        cfg.setdefault("args", command.get("args") or [])
+        cfg.setdefault("env", command.get("env") or {})
+    if "cmd" in cfg and not cfg.get("command"):  # Goose
+        cfg["command"] = cfg.get("cmd") or ""
+    for alias in ("environment", "envs"):  # opencode, Goose
+        if isinstance(cfg.get(alias), dict) and not cfg.get("env"):
+            cfg["env"] = cfg[alias]
+    if cfg.get("uri") and not cfg.get("url"):  # Goose
+        cfg["url"] = cfg["uri"]
+    if cfg.get("enabled") is False:  # Codex, opencode v1, Goose: `enabled: false` turns a server off
+        cfg["disabled"] = True
+    if cfg.get("type") == "local":  # opencode
+        cfg["type"] = "stdio"
+    elif cfg.get("type") == "remote":
+        cfg["type"] = "http"
+    return cfg
+
+
+def servers_in(loc: ConfigLocation, data: dict[str, Any]) -> dict[str, Any]:
+    """name -> raw server entry, wherever this client keeps them."""
     servers = data.get(loc.key)
+    if loc.key == "amp.mcpServers" and not isinstance(servers, dict):
+        servers = (data.get("amp") or {}).get("mcpServers")
     if not isinstance(servers, dict) and loc.key == "servers":
         servers = (data.get("mcp") or {}).get("servers")  # VS Code settings.json style
-    for name, cfg in (servers or {}).items():
+    if loc.key == "mcp" and isinstance(servers, dict) and isinstance(servers.get("servers"), dict) and \
+            all(isinstance(v, dict) for v in servers["servers"].values()):
+        servers = servers["servers"]  # opencode v2: mcp.servers.<name>
+    if isinstance(servers, list):  # Continue: a list of {name, command, ...}
+        servers = {str(s.get("name") or f"server-{i + 1}"): s for i, s in enumerate(servers) if isinstance(s, dict)}
+    if loc.key == "extensions" and isinstance(servers, dict):  # Goose: built-in extensions are not MCP servers
+        servers = {n: c for n, c in servers.items()
+                   if isinstance(c, dict) and c.get("type") not in ("builtin", "platform", "frontend", "inline_python")}
+    return servers if isinstance(servers, dict) else {}
+
+
+def parse_config(loc: ConfigLocation, data: dict[str, Any], home: Path) -> list[NHIEntity]:
+    out: list[NHIEntity] = []
+    for name, cfg in servers_in(loc, data).items():
         if isinstance(cfg, dict):
-            if cfg.get("enabled") is False:  # Codex: `enabled = false` turns a server off
-                cfg = {**cfg, "disabled": True}
-            out.append(_entity(loc, name, cfg, home, loc.scope))
+            out.append(_entity(loc, str(name), _standard(cfg), home, loc.scope))
     if loc.client == "claude_code" and loc.path.name == ".claude.json":
         for proj, pcfg in (data.get("projects") or {}).items():
             for name, cfg in ((pcfg or {}).get("mcpServers") or {}).items():

@@ -36,7 +36,11 @@ Every file that names the version, checked by the tests or by the release workfl
 - the guard script: `raivana guard print > integrations/guard/raivana_guard.py`
 
 After the release is on PyPI: bump the MegaLinter plugin's pin and regenerate its lock
-(`integrations/megalinter/README.md`, "Maintaining").
+(`integrations/megalinter/README.md`, "Maintaining"), and add the project files listed under that version in
+`UNRELEASED` (`tests/test_megalinter_plugin.py`) to the plugin's `active_only_if_file_found`.
+
+`gemini extensions install <repo>` installs the latest GitHub release, so the README's `--ref main` is needed only
+while the newest release predates the extension (v0.3.4); drop it once v0.3.5 is out.
 
 ## After the first release
 
