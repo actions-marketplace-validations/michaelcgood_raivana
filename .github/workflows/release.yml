@@ -29,10 +29,10 @@ jobs:
       id-token: write  # sign the build provenance and SBOM attestations (Sigstore, keyless)
       attestations: write  # store them with the repository: `gh attestation verify <file> --repo michaelcgood/raivana`
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Tag matches the package version
@@ -86,12 +86,12 @@ jobs:
         with:
           subject-path: dist/*.whl
           sbom-path: sbom/*.cdx.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom/
@@ -106,7 +106,7 @@ jobs:
     permissions:
       contents: write  # upload release assets
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: assets/
           merge-multiple: true
@@ -132,7 +132,7 @@ jobs:
     permissions:
       id-token: write  # OIDC token for Trusted Publishing and for signing the attestations
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
@@ -161,11 +161,11 @@ jobs:
     env:
       MCP_PUBLISHER_VERSION: v1.8.28
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install cosign
-        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6  # v4.1.2
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
       - name: Download and verify mcp-publisher
         shell: bash
         run: |
