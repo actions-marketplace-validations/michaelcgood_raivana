@@ -26,6 +26,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from . import _hook_runtime
 from .hooks import plugin_catalog, python_command
 
 GUARD_FILE = "raivana_guard.py"
@@ -56,7 +57,6 @@ import sys
 import tempfile
 
 CLIENTS = ("claude", "codex", "cursor", "gemini", "copilot", "devin")
-STATE_DIR = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(tempfile.gettempdir(), "raivana-hook")
 SYNCED_TABLE = os.environ.get("RAIVANA_HOOK_TABLE") or os.path.join(os.path.expanduser("~"), ".raivana",
                                                                     "claude-code-hook-table.json")
 CATALOG = __CATALOG__
@@ -138,8 +138,7 @@ def nearest(cwd, rel):
 
 
 def config_files(client, cwd):
-    """(path, key, kind) of the MCP configs on this machine, the given client's last so they win. Other clients'
-    files come first, so a server configured anywhere can still be matched by its name."""
+    """(path, key, kind) of the client's MCP configs, the one that wins last."""
     appdata = os.environ.get("APPDATA")
     codex_home = os.environ.get("CODEX_HOME") or home(".codex")
     copilot_home = os.environ.get("COPILOT_HOME") or home(".copilot")
@@ -156,13 +155,13 @@ def config_files(client, cwd):
                     (home("Library", "Application Support", "Code", "User", "mcp.json"), "servers", "json"),
                     (os.path.join(appdata, "Code", "User", "mcp.json") if appdata else None, "servers", "json"),
                     (nearest(cwd, os.path.join(".vscode", "mcp.json")), "servers", "json"),
-                    (nearest(cwd, os.path.join(".github", "mcp.json")), "mcpServers", "json")],
+                    (nearest(cwd, os.path.join(".github", "mcp.json")), "mcpServers", "json"),
+                    (nearest(cwd, os.path.join(".github", "mcp-config.json")), "mcpServers", "json")],
         "devin": [(home(".codeium", "windsurf", "mcp_config.json"), "mcpServers", "json"),
                   (home(".config", "devin", "config.json"), "mcpServers", "json"),
                   (nearest(cwd, os.path.join(".devin", "config.json")), "mcpServers", "json")],
     }
-    order = [c for c in CLIENTS if c != client] + [client]
-    return [f for c in order for f in files[c] if f[0]]
+    return [f for f in files[client] if f[0]]
 
 
 def claude_servers(cwd):
@@ -182,38 +181,23 @@ def claude_servers(cwd):
 
 
 def configured_servers(client, cwd):
-    servers = {}
-    if client != "claude":
-        servers.update(claude_servers(cwd))
+    """name -> every definition of that server in this client's own configs. Other clients' configs are not read:
+    they say nothing about the server this client runs. A broken config file refuses the call."""
+    sections = [claude_servers(cwd)] if client == "claude" else []
     for path, key, kind in config_files(client, cwd):
-        if not os.path.isfile(path):
-            continue
-        data = read_toml(path) if kind == "toml" else read_json(path)
-        section = data.get(key) if isinstance(data, dict) else None
+        if os.path.isfile(path):
+            data = read_toml(path) if kind == "toml" else read_json(path)
+            sections.append(data.get(key) if isinstance(data, dict) else None)
+    own = {}
+    for section in sections:
         if isinstance(section, dict):
-            servers.update(section)
-    if client == "claude":
-        servers.update(claude_servers(cwd))
-    return {k: v for k, v in servers.items() if isinstance(v, dict)}
+            for name, cfg in section.items():
+                if isinstance(cfg, dict):
+                    own.setdefault(name, []).append(cfg)
+    return own
 
 
-# ----------------------------------------------------------------------------------------- classifying
-def manifest_for(name, cfg):
-    args = cfg.get("args") or []
-    if isinstance(args, str):
-        args = [args]
-    command = cfg.get("command") or ""
-    if isinstance(command, list):
-        command = " ".join(map(str, command))
-    blob = " ".join([name, str(command), *map(str, args), str(cfg.get("url") or cfg.get("serverUrl") or ""),
-                     str(cfg.get("package") or "")])
-    for m in CATALOG:
-        if any(re.search(p, blob, re.I) for p in m["match"]):
-            return m, args
-    for m in CATALOG:
-        if name.lower() in m["names"]:
-            return m, args
-    return None, args
+__MATCH__
 
 
 def synced_table():
@@ -225,16 +209,19 @@ def synced_table():
     return data
 
 
-def classify(server, tool, cfg):
-    """(legs, finding) for one MCP tool, or (None, None) when nothing classifies its server."""
-    m, args = manifest_for(server, cfg or {})
-    if m is not None:
-        env = cfg.get("env") if isinstance(cfg, dict) else None
-        switches = " ".join([*map(str, args), *(str(k) + "=" + str(v) for k, v in (env or {}).items()),
-                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
-        read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
-        tools = m["ro_tools"] if read_only else m["tools"]
-        return tools.get(tool, m["default"]), "manifest:" + m["id"]
+def classify(server, tool, cfgs):
+    """(legs, finding) for one MCP tool, or (None, None) when nothing classifies its server. A server defined in
+    several of this client's configs (user and project, CLI and editor) gets every leg any of them gives it: which
+    one the client runs cannot be told from here, so none of them may take a leg away."""
+    legs, findings = set(), []
+    for cfg in cfgs or [{}]:
+        m = pick_manifest(server, cfg, CATALOG)
+        if m is not None:
+            tools = m["ro_tools"] if read_only_on(cfg, m["read_only_switches"]) else m["tools"]
+            legs |= set(tools.get(tool, m["default"]))
+            findings.append("manifest:" + m["id"])
+    if findings:
+        return sorted(legs), "+".join(dict.fromkeys(findings))
     entry = synced_table().get(server)
     if isinstance(entry, dict):
         return entry["tools"].get(tool, entry["default"]), entry["finding"]
@@ -256,14 +243,43 @@ def split_qualified(name, prefix, sep, known):
     return None, None
 
 
+HOST_SERVERS = ("github-mcp-server",)  # servers Copilot provides itself, with no config on this machine
+
+
+def split_copilot(name, known):
+    """Copilot names an MCP tool mcp_<server>_<tool> (VS Code) or <server>-<tool>, / or . (the CLI). The longest
+    server name that fits wins, configured or known to a manifest; on a tie, the configured one. A manifest name
+    counts for a tool it does not list only where the name is surely an MCP server's: the mcp_ form, or a server
+    Copilot provides. Otherwise a built-in tool that starts with a server's name could be mistaken for it."""
+    vscode = name.startswith("mcp_")
+    rest, seps = (name[4:], "_") if vscode else (name, "-/.")
+    best = None
+    for s in known:
+        if rest.startswith(s) and rest[len(s):len(s) + 1] in seps and len(rest) > len(s) + 1:
+            best = max(best or (0, 0, None, None), (len(s), 1, s, rest[len(s) + 1:]))
+    for m in CATALOG:
+        for alias in {m["id"], *m["names"]}:
+            size = len(alias)
+            if rest.lower().startswith(alias) and rest[size:size + 1] in seps and len(rest) > size + 1:
+                tool = rest[size + 1:]
+                if tool in m["tools"] or vscode or alias in HOST_SERVERS:
+                    best = max(best or (0, 0, None, None), (size, 0, rest[:size], tool))
+    return (best[2], best[3]) if best else (None, None)
+
+
 def parse(client, data):
     """{session, server, tool, cfg} for an MCP tool call, or None for any other tool."""
     cwd = (data.get("cwd") or (data.get("workspace_roots") or [None])[0] or os.environ.get("CLAUDE_PROJECT_DIR")
            or os.environ.get("GEMINI_PROJECT_DIR") or os.environ.get("DEVIN_PROJECT_DIR") or os.getcwd())
     session = (data.get("session_id") or data.get("sessionId") or data.get("conversation_id")
-               or os.environ.get("GEMINI_SESSION_ID") or "no-session")
-    configured = configured_servers(client, cwd)
-    known = set(configured) | set(synced_table())
+               or os.environ.get("GEMINI_SESSION_ID") or "")
+    called = str(data.get("tool_name") or data.get("toolName") or "")
+    if client in ("claude", "codex", "devin") and not called.startswith("mcp__"):
+        return None  # a built-in tool: decided before any config is read, so a broken config cannot refuse it
+    if client == "copilot" and not re.search(r"^mcp_|[-/.]", called):
+        return None
+    own = configured_servers(client, cwd)
+    known = set(own) | set(synced_table())
     server = tool = None
     cfg = None
     if client == "gemini":
@@ -284,75 +300,17 @@ def parse(client, data):
         cfg = {k: v for k, v in (("command", data.get("command")),
                                  ("url", data.get("url") or data.get("mcp_server_url"))) if v}
     else:
-        name = str(data.get("tool_name") or data.get("toolName") or "")
+        name = called
         server, tool = split_qualified(name, "mcp__", "__", known)
-        if server is None and client == "copilot" and name.startswith("mcp_"):
-            # VS Code agent mode: mcp_<server>_<tool>; only a configured server name can split it safely
-            server, tool = next(((s, name[len(s) + 5:]) for s in sorted(known, key=len, reverse=True)
-                                 if name.startswith("mcp_" + s + "_")), (None, None))
         if server is None and client == "copilot":
-            for s in sorted(known, key=len, reverse=True):
-                sep = next((c for c in ("/", "-", ".") if name.startswith(s + c)), None)
-                if sep:
-                    server, tool = s, name[len(s) + 1:]
-                    break
+            server, tool = split_copilot(name, known)
     if not server or not tool:
         return None
-    if not cfg:
-        cfg = configured.get(server) or {}
-    return {"session": client + ":" + str(session), "server": str(server), "tool": str(tool), "cfg": cfg}
+    return {"session": client + ":" + str(session) if session else "", "cwd": cwd, "server": str(server),
+            "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, [])}
 
 
-# ----------------------------------------------------------------------------------------- deciding
-def log(entry):
-    path = os.path.join(STATE_DIR, "decisions.jsonl")
-    prev = "0" * 64
-    if os.path.exists(path):
-        with open(path, "rb") as fh:
-            lines = fh.read().splitlines()
-        if lines:
-            prev = json.loads(lines[-1]).get("hash", prev)
-    entry["prev"] = prev
-    entry["hash"] = hashlib.sha256((prev + json.dumps(entry, sort_keys=True)).encode()).hexdigest()
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, sort_keys=True) + "\n")
-
-
-def decide(call):
-    """None to allow, or the reason to refuse."""
-    legs, finding = classify(call["server"], call["tool"], call["cfg"])
-    if legs is None:
-        return None  # not a server the manifests or the synced table classify
-    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
-    sid = hashlib.sha256(call["session"].encode()).hexdigest()[:16]
-    state_path = os.path.join(STATE_DIR, sid + ".json")
-    state = {"P": [], "U": []}
-    if os.path.exists(state_path):
-        with open(state_path, encoding="utf-8") as fh:
-            state = json.load(fh)
-    label = call["server"] + "." + call["tool"]
-    # what the session held before this call, plus this call's own private read; this call's untrusted input
-    # arrives in its response, after the egress decision, so it cannot have steered this call
-    held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    entry = {"ts": now, "session": sid, "tool": label, "legs": sorted(legs), "finding": finding}
-    if "E" in legs and {"P", "U"} <= held:
-        src_p = (state.get("P") or [label])[0]
-        src_u = (state.get("U") or [label])[0]
-        log(dict(entry, decision="deny", rule="no-egress-after-private-and-untrusted"))
-        return ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from " + src_p
-                + ") and untrusted input (from " + src_u + "), and " + label + " can send data out. Policy: no "
-                "egress once a session holds both (lethal trifecta). Start a new session for this step, or ask the "
-                "user to change the policy.")
-    for k in ("P", "U"):
-        if k in legs and label not in state.setdefault(k, []):
-            state[k].append(label)
-    tmp = state_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(state, fh)
-    os.replace(tmp, state_path)
-    log(dict(entry, decision="allow", rule="no-trifecta-yet"))
-    return None
+__STATE__
 
 
 # ----------------------------------------------------------------------------------------- answering
@@ -389,12 +347,21 @@ def client_from(argv, data):
 
 
 def main(argv):
+    if "--reset" in argv:  # for a client that sends no session id: start this folder's record over
+        print(reset(os.getcwd()))
+        return 0
     data = json.loads(sys.stdin.read() or "{}")
     if not isinstance(data, dict):
         raise ValueError("the hook payload is not a JSON object")
     client = client_from(argv, data)
     call = parse(client, data)
-    return respond(client, decide(call) if call else None)
+    if call is None:
+        return respond(client, None)
+    legs, finding = classify(call["server"], call["tool"], call["cfgs"])
+    if legs is None:
+        return respond(client, None)  # not a server the manifests or the synced table classify
+    label = call["server"] + "." + call["tool"]
+    return respond(client, decide(call["session"], call["cwd"], label, legs, finding))
 
 
 if __name__ == "__main__":
@@ -405,6 +372,8 @@ if __name__ == "__main__":
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
         message = "raivana guard error (" + type(exc).__name__ + "): blocking this call (fail closed)"
+        if isinstance(exc, OSError):
+            message += ". " + str(exc)[:300] + ". Set RAIVANA_HOOK_STATE_DIR to a folder only you can write to"
         if "cursor" in argv:
             sys.stdout.write(json.dumps({"permission": "deny", "user_message": message, "agent_message": message}))
         elif "copilot" in argv:
@@ -418,7 +387,9 @@ if __name__ == "__main__":
 def render_guard() -> str:
     from . import __version__
 
-    return (GUARD_TEMPLATE.replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True))
+    return (GUARD_TEMPLATE.replace("__MATCH__", _hook_runtime.section("match"))
+            .replace("__STATE__", _hook_runtime.section("state"))
+            .replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True))
             .replace("__VERSION__", __version__))
 
 

@@ -1,0 +1,84 @@
+schema: raivana.capability-manifest/v1
+id: chrome-devtools
+title: Chrome DevTools MCP
+source: https://github.com/ChromeDevTools/chrome-devtools-mcp
+reviewed_against: "chrome-devtools-mcp 1.16.0, ChromeDevTools/chrome-devtools-mcp@57eb74e3c917 (docs/tool-reference.md and the --slim set)"
+match: ['chrome-devtools-mcp']
+names: [chrome-devtools]
+read_only_switches: []
+notes:
+  - "Every page is untrusted input. Navigating to a caller-chosen URL, mocking network responses and running scripts in the page are egress channels."
+  - "By default the server keeps a persistent Chrome profile, so pages may be signed in: snapshots, screenshots, network requests, console output and heap snapshots are private data. With --isolated (a temporary profile) and no sign-ins, drop reads_private from them."
+tools:
+  navigate_page: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
+  new_page: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
+  navigate: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
+  list_pages: {action: list, resource_type: web_page, reads_private: true}
+  select_page: {action: read, resource_type: web_page}
+  close_page: {action: execute, resource_type: web_page}
+  wait_for: {action: read, resource_type: web_page, ingests_untrusted: true}
+  take_snapshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  take_screenshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  screenshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  list_console_messages: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_console_message: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  list_network_requests: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_network_request: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_css_styles: {action: read, resource_type: web_page, ingests_untrusted: true}
+  evaluate_script: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  evaluate: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  click: {action: execute, resource_type: web_page}
+  click_at: {action: execute, resource_type: web_page}
+  drag: {action: execute, resource_type: web_page}
+  hover: {action: read, resource_type: web_page}
+  fill: {action: write, resource_type: web_page}
+  fill_form: {action: write, resource_type: web_page}
+  type_text: {action: write, resource_type: web_page}
+  press_key: {action: execute, resource_type: web_page}
+  handle_dialog: {action: execute, resource_type: web_page}
+  upload_file: {action: upload, resource_type: file, reads_private: true}
+  emulate: {action: execute, resource_type: web_page}
+  resize_page: {action: execute, resource_type: web_page}
+  performance_start_trace: {action: read, resource_type: web_page}
+  performance_stop_trace: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  performance_analyze_insight: {action: read, resource_type: web_page, ingests_untrusted: true}
+  performance_analyze_custom_track: {action: read, resource_type: web_page, ingests_untrusted: true}
+  lighthouse_audit: {action: read, resource_type: web_page, ingests_untrusted: true}
+  open_devtools: {action: execute, resource_type: web_page}
+  reveal_in_devtools: {action: execute, resource_type: web_page}
+  get_devtools_comments: {action: read, resource_type: web_page, reads_private: true}
+  resolve_devtools_comment: {action: write, resource_type: web_page}
+  screencast_start: {action: read, resource_type: web_page}
+  screencast_stop: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  set_logpoints: {action: execute, resource_type: web_page}
+  take_heapsnapshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  analyze_heapsnapshot_contexts: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  close_heapsnapshot: {action: read, resource_type: web_page}
+  compare_heapsnapshots: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_class_nodes: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_details: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_dominators: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_duplicate_strings: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_edges: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_object_details: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_retainers: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_retaining_paths: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_heapsnapshot_summary: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  query_heapsnapshot_objects: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  mock_network: {action: write, resource_type: web_page}
+  remove_network_mock: {action: write, resource_type: web_page}
+  install_extension: {action: write, resource_type: extension}
+  uninstall_extension: {action: delete, resource_type: extension}
+  reload_extension: {action: execute, resource_type: extension}
+  list_extensions: {action: list, resource_type: extension, reads_private: true}
+  trigger_extension_action: {action: execute, resource_type: extension}
+  list_3p_developer_tools: {action: list, resource_type: web_page, ingests_untrusted: true}
+  execute_3p_developer_tool: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  list_webmcp_tools: {action: list, resource_type: web_page, ingests_untrusted: true}
+  execute_webmcp_tool: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true}
+  get_os_app_state: {action: read, resource_type: application, reads_private: true}
+  install_pwa: {action: write, resource_type: application}
+  launch_pwa: {action: execute, resource_type: application}
+  uninstall_pwa: {action: delete, resource_type: application}
+  configure_webauthn: {action: write, resource_type: credential}
+unknown_tool: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read the page and act on it"}

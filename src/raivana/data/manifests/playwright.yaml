@@ -23,7 +23,7 @@ tools:
   browser_press_key: {action: execute, resource_type: web_page}
   browser_drag: {action: execute, resource_type: web_page}
   browser_hover: {action: read, resource_type: web_page}
-  browser_evaluate: {action: execute, resource_type: web_page, reads_private: true}
+  browser_evaluate: {action: execute, resource_type: web_page, reads_private: true, ingests_untrusted: true}
   browser_file_upload: {action: upload, resource_type: file, reads_private: true}
   browser_handle_dialog: {action: execute, resource_type: web_page}
   browser_tabs: {action: read, resource_type: web_page}

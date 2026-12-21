@@ -149,7 +149,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.5
+      - uses: michaelcgood/raivana@v0.3.8
 ```
 
 | Input | Default | Description |
@@ -169,6 +169,7 @@ Outputs: `findings-count`, `sarif-file` and `trifecta-found`.
 | `RVN003` | high | Plaintext secret in an MCP config. Only the location and kind are reported. |
 | `RVN004` | medium | Remote MCP server over plain `http://`. |
 | `RVN005` | low | MCP server package with no pinned version. |
+| `RVN006` | high | MCP server package that does not exist on npm or PyPI. Only with `--check-packages`, which sends the package names to those registries. |
 
 To accept a finding you have reviewed, add it to `.raivana-ignore.yml` at the repository root, with the reason:
 
@@ -199,7 +200,7 @@ To check before each commit, add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/michaelcgood/raivana
-    rev: v0.3.5
+    rev: v0.3.8
     hooks:
       - id: raivana-scan
 ```
@@ -222,10 +223,13 @@ See [integrations/megalinter](integrations/megalinter/README.md) for its setting
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
 writes). For well-known servers the labels come from hand-written
 [capability manifests](src/raivana/data/manifests/), each checked against a pinned version of the server:
-filesystem, fetch, git, GitHub, Playwright, Context7, PostgreSQL, Slack, Supabase, Brave Search, Firecrawl, Tavily and
-Desktop Commander. For other servers raivana guesses from the
-package name and arguments and marks the finding as `RVN002`. New manifests are the most useful contribution; see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+filesystem, fetch, git, GitHub, GitLab, Azure DevOps, Atlassian (Jira and Confluence), Notion, Google Workspace,
+Slack, WhatsApp, Telegram, Playwright, Chrome DevTools, Context7, Supabase, Brave Search, Exa, Firecrawl, Tavily,
+PostgreSQL, Postgres MCP Pro, MySQL, DBHub, Kubernetes, Grafana, Desktop Commander, memory, Obsidian and Figma
+(Framelink). For other servers raivana guesses from the
+package name and arguments and marks the finding as `RVN002`. The [server catalog](https://michaelcgood.github.io/raivana/servers/)
+shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
+[request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
 ## Using it with a gateway or agent framework
 
@@ -262,7 +266,8 @@ raivana started as a policy compiler, and that part is still here:
 
 - `raivana translate -f policy.txt -o out` turns access rules written in English into Rego, Cedar, XACML 3.0 and
   NGAC. `raivana check` reports conflicting or unreachable rules, and `raivana verify` runs the generated Rego and
-  Cedar through OPA and Cedar and compares their decisions. See the
+  Cedar through OPA and Cedar and compares their decisions. Cedar output comes with a schema, and `verify` runs
+  Cedar's strict validator with it. See the
   [OPA guide](https://michaelcgood.github.io/raivana/opa/).
 - `raivana scan --aws`, `--github`, `--okta` and `--entra` list non-human identities, such as service accounts and
   tokens, without changing anything. `raivana audit` checks them against a written policy and maps the results to

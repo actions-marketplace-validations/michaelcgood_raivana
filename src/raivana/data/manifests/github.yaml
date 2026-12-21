@@ -4,11 +4,11 @@ title: GitHub MCP server
 source: https://github.com/github/github-mcp-server
 reviewed_against: "github/github-mcp-server (tool names as of the 2026 toolsets; older single-purpose names kept as aliases)"
 match: ['github-mcp-server', 'server-github', 'api\.githubcopilot\.com/mcp']
-names: [github]
-read_only_switches: ['--read-only', 'GITHUB_READ_ONLY']
+names: [github, github-mcp-server]
+read_only_switches: ['--read-only(=(1|t|true))?', 'GITHUB_READ_ONLY=(1|t|true)', 'X-MCP-Readonly\s*[=:]\s*(1|t|true|yes|y|on)', 'https?://api\.githubcopilot\.com/mcp/(x/[\w-]+/)?readonly/?']
 notes:
   - "Public issues, pull requests, comments and file contents can be written by anyone, so they are untrusted input. Reads of private repositories are private data. One token with both is a single-server trifecta: this is the published GitHub MCP toxic-flow pattern."
-  - --read-only (or GITHUB_READ_ONLY=1) removes every write tool, so leg E is gone.
+  - "--read-only (or GITHUB_READ_ONLY=1, the hosted /mcp/readonly URL, or the X-MCP-Readonly header) removes every write tool, so leg E is gone. Only values the server reads as true count: --read-only=false and GITHUB_READ_ONLY=false or 0 leave the write tools on."
 tools:
   get_file_contents: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
   search_code: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
@@ -21,6 +21,20 @@ tools:
   list_pull_requests: {action: read, resource_type: pull_request, reads_private: true, ingests_untrusted: true}
   pull_request_read: {action: read, resource_type: pull_request, reads_private: true, ingests_untrusted: true}
   get_me: {action: read, resource_type: user, reads_private: true}
+  list_commits: {action: list, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  get_commit: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  list_branches: {action: list, resource_type: branch, reads_private: true}
+  list_tags: {action: list, resource_type: branch, reads_private: true}
+  get_tag: {action: read, resource_type: branch, reads_private: true}
+  list_releases: {action: list, resource_type: release, reads_private: true, ingests_untrusted: true}
+  get_latest_release: {action: read, resource_type: release, reads_private: true, ingests_untrusted: true}
+  get_release_by_tag: {action: read, resource_type: release, reads_private: true, ingests_untrusted: true}
+  search_pull_requests: {action: read, resource_type: pull_request, reads_private: true, ingests_untrusted: true}
+  search_users: {action: list, resource_type: user, ingests_untrusted: true}
+  get_teams: {action: read, resource_type: user, reads_private: true}
+  get_team_members: {action: read, resource_type: user, reads_private: true}
+  list_copilot_spaces: {action: list, resource_type: copilot_space, reads_private: true}
+  get_copilot_space: {action: read, resource_type: copilot_space, reads_private: true, ingests_untrusted: true}
   create_issue: {action: create, resource_type: issue}
   issue_write: {action: write, resource_type: issue}
   add_issue_comment: {action: create, resource_type: comment}

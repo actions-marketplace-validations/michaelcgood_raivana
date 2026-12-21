@@ -98,6 +98,11 @@ def split_clauses(sentence: str) -> list[tuple[str, int]]:
     return out
 CONDITION_LEADS = {"if", "when", "while", "during", "between", "from", "on", "with", "within", "in",
                    "via", "using", "after", "before", "outside", "whenever", "provided", "as"}
+# Words that open a condition clause ("if the device is managed"), and words that reverse one.
+IF_LEADS = {"if", "when", "whenever", "while", "provided"}
+NEGATORS = {"not", "no", "never", "cannot", "isnt", "arent"}
+REVERSING = {"false", "absent", "missing", "lack", "lacks", "lacking", "disabled", "neither", "nor", "none", "nothing",
+             "nobody"}
 FILLER = {"use", "using", "be", "they", "them", "their", "any", "all", "ones", "one", "only", "other",
           "able", "allowed", "permitted", "also", "data", "information", "records", "record", "it",
           "that", "this", "these", "those", "which", "who", "own", "time", "times", "at", "always",
@@ -503,6 +508,8 @@ class RulesEngine:
             else:
                 region[idx] = cur
 
+        self._negations(an, tokens, lowers, consumed, region, modal)
+
         # ---- slot assignment
         groups: dict[str, list[Condition]] = {g: [] for g in ("S", "R", "C", "U", "X")}
         actions: list[str] = []
@@ -512,7 +519,7 @@ class RulesEngine:
             reg = region[e.start]
             before_modal = e.start < modal.start
             if e.kind == "action":
-                if reg in ("main",) and not before_modal:
+                if reg in ("main",) and not before_modal and not self._in_if_clause(e.start, modal, lowers):
                     if e.value not in actions:
                         actions.append(e.value or "*")
                 continue
@@ -555,13 +562,13 @@ class RulesEngine:
                     continue
                 if len(cats) == 1 and cat in ("subject", "resource"):
                     head = cat
-                conds = [self._condition(e, cat)]
+                conds = [self._condition(e, cat, deny=modal.kind == "DENY")]
                 if e.attribute.datatype == "boolean" or cat == "environment":
                     target = "C"
                 else:
                     target = {"subject": "S", "resource": "R"}.get(cat, "C")
                 # "No contractor may ..." => deny for contractors
-                if cat == "subject" and e.start > 0 and lowers[e.start - 1] == "no":
+                if cat == "subject" and before_modal and e.start > 0 and lowers[e.start - 1] == "no":
                     flags["NO_SUBJECT_FLIP"] = True
             if reg == "unless":
                 target = "U"
@@ -667,6 +674,13 @@ class RulesEngine:
                 an.notes.append(f"Could not understand the '{m.text} ...' clause. Not translated: a rule "
                                 "without it would be broader than the sentence.")
                 break
+        # The same for "if <clause>": without its condition the rule would apply always.
+        lead = next((j for j in range(modal.end, len(tokens)) if lowers[j] in IF_LEADS), None)
+        if lead is not None and not an.dropped_clause and not any(
+                e.start > lead and e.kind in ("value", "placeholder", "learned") for e in an.entities):
+            an.dropped_clause = tokens[lead].text
+            an.notes.append(f"Could not understand the '{tokens[lead].text} ...' clause. Not translated: a rule "
+                            "without it would apply when the sentence says it should not.")
         an.signature = sig
         an.groups = groups
         an.actions = actions
@@ -689,6 +703,50 @@ class RulesEngine:
         return rules
 
     # ---------------------------------------------------------------- helpers
+    @staticmethod
+    def _in_if_clause(pos: int, modal: Marker, lowers: list[str]) -> bool:
+        return any(lowers[j] in IF_LEADS for j in range(modal.end, pos))
+
+    @staticmethod
+    def _negations(an: SentenceAnalysis, tokens: list[nlp.Token], lowers: list[str], consumed: list[bool],
+                   region: list[str], modal: Marker) -> None:
+        """Apply "not X" to the condition it negates, or refuse the sentence.
+
+        Ignoring a negation yields the opposite rule: "users who are not managers cannot approve" would deny managers.
+        A negation is applied only when exactly one condition follows it in its part of the sentence. Anything else
+        (several conditions, "is false", a negated "unless") is refused rather than guessed.
+        """
+        inside = {j for e in an.entities if e.kind != "attribute" for j in range(e.start, e.end)}
+
+        def refuse(j: int) -> None:
+            an.dropped_clause = tokens[j].text
+            an.notes.append(f"Could not tell what '{tokens[j].text}' negates. Not translated: a wrong guess would "
+                            "reverse the rule. Try one condition per sentence.")
+
+        for j, low in enumerate(lowers):
+            if consumed[j] or j in inside:
+                continue
+            word = low.replace("\u2019", "'")
+            if word in REVERSING or (word == "free" and lowers[j + 1:j + 2] in (["of"], ["from"])):
+                return refuse(j)
+            if word not in NEGATORS and not word.endswith("n't"):
+                continue
+            nxt = next((e for e in an.entities if e.start >= j + 1), None)
+            if low == "no" and j < modal.start and nxt and nxt.start == j + 1 and nxt.category != "environment" \
+                    and nxt.kind in ("value", "universal", "nobody"):
+                continue  # "No contractor may ...": the whole rule is a denial
+            stop = modal.start if j < modal.start else next(
+                (m.start for m in an.markers if m.start > j and m.kind in ("UNLESS", "EXCEPT")), len(tokens))
+            scope = [e for e in an.entities if j < e.start < stop and e.kind != "attribute" and e.kind != "pronoun"]
+            if region[j] in ("unless", "except") or len(scope) != 1 or scope[0].negated:
+                return refuse(j)
+            e = scope[0]
+            if e.kind == "placeholder" and len(e.conditions) == 1:
+                e.conditions = [e.conditions[0].negated()]
+            elif e.kind != "value":
+                return refuse(j)
+            e.negated = True
+
     def _ner(self, tokens: list[nlp.Token], consumed: list[bool],
              placeholders: dict[str, list[Condition]]) -> list[Entity]:
         ents: list[Entity] = []
@@ -703,6 +761,9 @@ class RulesEngine:
                 i += 1
                 continue
             if consumed[i] or not tok.is_word:
+                i += 1
+                continue
+            if tok.lower == "it" and tok.text != "IT":  # the pronoun, not the IT department
                 i += 1
                 continue
             if tok.lower in ("they", "he", "she", "them"):
@@ -763,13 +824,15 @@ class RulesEngine:
         return Entity(start, end, text, "attribute", m.attribute, salience=0.3)
 
     @staticmethod
-    def _condition(e: Entity, category: str) -> Condition:
+    def _condition(e: Entity, category: str, deny: bool = False) -> Condition:
         attr = e.attribute
         assert attr is not None
         ref = AttributeRef(category=category, id=attr.id, datatype=attr.datatype)  # type: ignore[arg-type]
         value: Any = e.value
         if attr.datatype == "boolean":
             value = str(e.value).lower() in ("true", "yes", "1")
+            if e.negated and not deny:  # a permit needs the fact to be known; a denial also covers a missing one
+                return Condition(attribute=ref, operator=Operator.EQ, value=not value)
         elif attr.datatype == "integer":
             try:
                 value = int(str(e.value))

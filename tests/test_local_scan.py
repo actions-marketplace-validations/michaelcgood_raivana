@@ -65,7 +65,7 @@ def test_starter_manifests_are_valid_and_cover_flagship_servers():
     ms = builtin_manifests()
     ids = {m.id for m in ms}
     assert {"github", "playwright", "context7", "filesystem", "postgres", "slack", "fetch"} <= ids
-    assert 5 <= len(ms) <= 20
+    assert 5 <= len(ms) <= 60
     for m in ms:
         assert m.schema_ == SCHEMA and m.tools and m.reviewed_against and m.source.startswith("https://")
         assert m.unknown_tool.legs, f"{m.id}: unknown tools must be assumed to do something"
@@ -79,6 +79,17 @@ def test_github_read_only_switch_removes_egress():
     gh = next(m for m in builtin_manifests() if m.id == "github")
     assert set(gh.legs()) == {"P", "U", "E"} and "E" not in gh.legs(read_only=True)
     assert gh.read_only("--read-only stdio") and gh.read_only("GITHUB_READ_ONLY=1")
+    assert gh.read_only("GITHUB_READ_ONLY=true") and gh.read_only("--read-only=true")
+    assert gh.read_only("https://api.githubcopilot.com/mcp/readonly")
+
+
+@pytest.mark.parametrize("blob", ["GITHUB_READ_ONLY=false", "GITHUB_READ_ONLY=0", "GITHUB_READ_ONLY=",
+                                  "--read-only=false", "--read-only=0", "-e GITHUB_READ_ONLY GITHUB_READ_ONLY=false",
+                                  "https://api.githubcopilot.com/mcp/"])
+def test_github_read_only_switch_set_to_false_keeps_egress(blob):
+    """A switch that names read-only mode but turns it off must not drop the write tools (leg E)."""
+    gh = next(m for m in builtin_manifests() if m.id == "github")
+    assert not gh.read_only(blob)
 
 
 @pytest.mark.parametrize("m", builtin_manifests(), ids=lambda m: m.id)
@@ -295,3 +306,30 @@ def test_export_evidence_is_offline_redacted_and_mapped(home, monkeypatch):
     man = json.loads((ev / "MANIFEST.json").read_text(encoding="utf-8"))
     for rel, digest in man.items():
         assert hashlib.sha256((ev / rel).read_bytes()).hexdigest() == digest
+
+
+@pytest.mark.parametrize("mid,on,off", [
+    ("gitlab", "GITLAB_PERMISSION_MODE=readonly", "GITLAB_PERMISSION_MODE=full"),
+    ("atlassian", "READ_ONLY_MODE=true", "READ_ONLY_MODE=false"),
+    ("telegram", "TELEGRAM_EXPOSED_TOOLS=read-only", "TELEGRAM_EXPOSED_TOOLS=all"),
+    ("kubernetes", "kubernetes-mcp-server --read-only", "kubernetes-mcp-server --read-only=false"),
+    ("grafana", "mcp-grafana --disable-write", "mcp-grafana --disable-oncall"),
+    ("google-workspace", "workspace-mcp --read-only", "workspace-mcp --tool-tier core"),
+])
+def test_read_only_switch_removes_egress_only_when_on(mid, on, off):
+    m = next(x for x in builtin_manifests() if x.id == mid)
+    assert m.read_only(on) and not m.read_only(off)
+    assert "E" in m.legs() and "E" not in m.legs(read_only=True)
+
+
+@pytest.mark.parametrize("mid", ["gitlab", "atlassian", "notion", "google-workspace", "whatsapp", "telegram",
+                                 "azure-devops", "grafana", "kubernetes", "chrome-devtools"])
+def test_servers_that_read_outsider_content_and_write_are_single_server_trifectas(mid):
+    m = next(x for x in builtin_manifests() if x.id == mid)
+    assert set(m.legs()) == {"P", "U", "E"}
+
+
+@pytest.mark.parametrize("mid", ["memory", "obsidian", "figma", "mysql"])
+def test_local_only_writers_are_not_egress(mid):
+    m = next(x for x in builtin_manifests() if x.id == mid)
+    assert "E" not in m.legs()

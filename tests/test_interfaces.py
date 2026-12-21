@@ -18,7 +18,7 @@ def test_cli_translate_and_test(tmp_path):
     r = runner.invoke(main, ["translate", "-e", "rules", "--policy-id", "t", "-o", str(out), "-F", "all",
                              "Only doctors can prescribe medication."])
     assert r.exit_code == 0, r.output
-    assert {p.suffix for p in out.iterdir()} == {".json", ".xml", ".pml", ".cedar", ".rego"}
+    assert {p.suffix for p in out.iterdir()} == {".json", ".xml", ".pml", ".cedar", ".cedarschema", ".rego"}
     r = runner.invoke(main, ["test", str(out / "t.raivana.json"), "-s", "role=nurse", "-a", "prescribe",
                              "-R", "type=prescription", "--json"])
     assert json.loads(r.output)["decision"] == "Deny"

@@ -1,0 +1,38 @@
+schema: raivana.capability-manifest/v1
+id: notion
+title: Notion MCP server (local, OpenAPI-derived)
+source: https://github.com/makenotion/notion-mcp-server
+reviewed_against: "@notionhq/notion-mcp-server 2.6.2, makenotion/notion-mcp-server@a4c90f629017 (scripts/notion-openapi.json; tools are API-<operationId>)"
+match: ['notion-mcp-server']
+names: [notion, notionApi]
+read_only_switches: []
+notes:
+  - "Pages, blocks, comments and data-source rows are private data. Anyone the workspace shares a page with, guests and public form submissions included, can write them, so content reads are untrusted input too. With a write-capable integration token, the server alone is a trifecta."
+  - "The server has no read-only switch. A token granted only 'Read content' makes every write tool fail at the API, which removes leg E in practice; the manifest cannot see the token's capabilities, so it still lists them."
+  - "This covers the local package only. The hosted Notion MCP (mcp.notion.com) has a different tool set; it falls to the unknown-tool default."
+tools:
+  API-get-user: {action: read, resource_type: user, reads_private: true}
+  API-get-users: {action: list, resource_type: user, reads_private: true}
+  API-get-self: {action: read, resource_type: user, reads_private: true}
+  API-post-search: {action: list, resource_type: page, reads_private: true, ingests_untrusted: true}
+  API-get-block-children: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  API-retrieve-a-block: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  API-retrieve-a-page: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  API-retrieve-a-page-property: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  API-retrieve-page-markdown: {action: read, resource_type: page, reads_private: true, ingests_untrusted: true}
+  API-retrieve-a-comment: {action: read, resource_type: comment, reads_private: true, ingests_untrusted: true}
+  API-query-data-source: {action: read, resource_type: database, reads_private: true, ingests_untrusted: true}
+  API-retrieve-a-data-source: {action: read, resource_type: database, reads_private: true}
+  API-retrieve-a-database: {action: read, resource_type: database, reads_private: true}
+  API-list-data-source-templates: {action: list, resource_type: database, reads_private: true}
+  API-patch-block-children: {action: write, resource_type: page}
+  API-update-a-block: {action: write, resource_type: page}
+  API-delete-a-block: {action: delete, resource_type: page}
+  API-patch-page: {action: write, resource_type: page}
+  API-post-page: {action: create, resource_type: page}
+  API-move-page: {action: write, resource_type: page}
+  API-update-page-markdown: {action: write, resource_type: page}
+  API-create-a-comment: {action: create, resource_type: comment}
+  API-update-a-data-source: {action: write, resource_type: database}
+  API-create-a-data-source: {action: create, resource_type: database}
+unknown_tool: {action: write, resource_type: page, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

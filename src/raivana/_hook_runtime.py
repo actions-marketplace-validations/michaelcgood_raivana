@@ -1,0 +1,339 @@
+"""Code the generated hook scripts share, written once.
+
+`hooks.py` and `client_guard.py` paste the sections below into the scripts they generate, so everything here is
+standard library only and refers to nothing else in raivana. `manifests.py` imports `pick_manifest`, so the scan and
+the runtime guard identify a server the same way.
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+
+def section(name):
+    """The source between `# [name]` and `# [/name]` in this file."""
+    text = Path(__file__).read_text(encoding="utf-8")
+    return text.split("# [" + name + "]\n", 1)[1].split("# [/" + name + "]\n", 1)[0].strip("\n")
+
+
+# [state]
+# ----------------------------------------------------------------------------------------- session state and log
+LOCK_WAIT = 5.0  # seconds; below every client's hook timeout, so waiting too long refuses instead of timing out
+LOG_MAX = 5 * 1024 * 1024  # bytes; then the log moves to decisions.previous.jsonl and the chain continues
+
+
+def private_dir(path):
+    """Create `path` for this user only, or refuse it: a folder someone else controls could rewrite the state."""
+    import stat
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    st = os.lstat(path)
+    if not stat.S_ISDIR(st.st_mode):
+        raise PermissionError("the state directory is not a plain directory: " + path)
+    if hasattr(os, "getuid"):
+        if st.st_uid != os.getuid():
+            raise PermissionError("the state directory belongs to another user: " + path)
+        if st.st_mode & 0o022:
+            os.chmod(path, 0o700)
+    return path
+
+
+def state_dir():
+    """Always the same folder: falling back to another one would forget what the session already holds. Where the
+    home folder is not writable (some containers), set RAIVANA_HOOK_STATE_DIR; until then every MCP call is refused."""
+    path = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(os.path.expanduser("~"), ".raivana", "state")
+    path = private_dir(path)
+    if not os.access(path, os.W_OK):
+        raise PermissionError("the state directory is not writable: " + path)
+    return path
+
+
+def open_private(path, flags):
+    """Open without following a symlink, so a planted link cannot redirect a write."""
+    return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0), 0o600)
+
+
+class Locked:
+    """One lock for the state files and the log. Clients run hooks for parallel tool calls at the same time; without
+    it, two of them read the same state and one overwrites what the other recorded."""
+
+    def __init__(self, folder):
+        self.path = os.path.join(folder, "lock")
+
+    def __enter__(self):
+        import errno
+        import time
+        self.fd = open_private(self.path, os.O_RDWR | os.O_CREAT)
+        deadline = time.monotonic() + LOCK_WAIT
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except OSError as exc:
+                busy = exc.errno in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK, errno.EDEADLK)
+                if not busy or time.monotonic() > deadline:
+                    os.close(self.fd)
+                    raise
+                time.sleep(0.01)
+
+    def __exit__(self, *exc):
+        if os.name == "nt":
+            import msvcrt
+            os.lseek(self.fd, 0, os.SEEK_SET)
+            msvcrt.locking(self.fd, msvcrt.LK_UNLCK, 1)
+        os.close(self.fd)  # releases the POSIX lock
+
+
+def last_hash(path):
+    """(hash of the last log line, whether the file ends in a newline), reading only the end of the file."""
+    try:
+        fd = open_private(path, os.O_RDONLY)
+    except FileNotFoundError:
+        return "0" * 64, True
+    with os.fdopen(fd, "rb") as fh:
+        size = fh.seek(0, os.SEEK_END)
+        fh.seek(max(0, size - 65536))
+        tail = fh.read()
+    lines = tail.splitlines()
+    if not lines:
+        return "0" * 64, True
+    try:
+        prev = json.loads(lines[-1])["hash"]
+    except (ValueError, KeyError, TypeError):  # a torn or edited line: chain over its bytes, so it stays visible
+        prev = hashlib.sha256(lines[-1]).hexdigest()
+    return prev, tail.endswith(b"\n")
+
+
+def log(folder, entry):
+    """Append one decision, chained to the previous line. Call it with the lock held."""
+    path = os.path.join(folder, "decisions.jsonl")
+    prev, complete = last_hash(path)
+    if os.path.exists(path) and os.path.getsize(path) > LOG_MAX:
+        os.replace(path, os.path.join(folder, "decisions.previous.jsonl"))
+        complete = True
+    entry["prev"] = prev
+    entry["hash"] = hashlib.sha256((prev + json.dumps(entry, sort_keys=True)).encode()).hexdigest()
+    line = ("" if complete else "\n") + json.dumps(entry, sort_keys=True) + "\n"
+    with os.fdopen(open_private(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND), "ab") as fh:
+        fh.write(line.encode())
+
+
+def load_state(path):
+    """This session's record, or a clean one for a new session. A record is never dropped for being old: a session
+    can be resumed. Unreadable state raises, which refuses the call."""
+    try:
+        fd = open_private(path, os.O_RDONLY)
+    except FileNotFoundError:
+        return {"P": [], "U": []}
+    with os.fdopen(fd, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def session_key(session, cwd):
+    """A client that sends no session id gets one record per folder."""
+    return session or "no-session:" + os.path.realpath(cwd or ".")
+
+
+def reset(cwd):
+    """Remove the per-folder record of a client that sends no session id; return what was done."""
+    folder = state_dir()
+    path = os.path.join(folder, hashlib.sha256(session_key("", cwd).encode()).hexdigest()[:16] + ".json")
+    with Locked(folder):
+        if not os.path.exists(path):
+            return "raivana guard: no record for " + os.path.abspath(cwd)
+        os.unlink(path)
+        log(folder, {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                     "session": os.path.basename(path)[:16], "decision": "reset", "rule": "user-reset"})
+    return "raivana guard: started over for " + os.path.abspath(cwd)
+
+
+def save_state(folder, path, state):
+    fd, tmp = tempfile.mkstemp(prefix=".state-", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def decide(session, cwd, label, legs, finding):
+    """None to allow, or the reason to refuse. Records the call and what it brought into the session."""
+    sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
+    folder = state_dir()
+    path = os.path.join(folder, sid + ".json")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    entry = {"ts": now, "session": sid, "tool": label, "legs": sorted(legs), "finding": finding}
+    with Locked(folder):
+        state = load_state(path)
+        # what the session held before this call, plus this call's own private read; this call's untrusted input
+        # arrives in its response, after the egress decision, so it cannot have steered this call
+        held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
+        if "E" in legs and {"P", "U"} <= held:
+            log(folder, dict(entry, decision="deny", rule="no-egress-after-private-and-untrusted"))
+            return ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from "
+                    + (state.get("P") or [label])[0] + ") and untrusted input (from "
+                    + (state.get("U") or [label])[0] + "), and " + label + " can send data out. Policy: no egress "
+                    "once a session holds both (lethal trifecta). "
+                    + ("Start a new session for this step, or ask the user to change the policy." if session else
+                       "This client sends no session id, so the record covers this folder: the user can run "
+                       "`python3 raivana_guard.py --reset` in " + os.path.abspath(cwd or ".") + " to start over."))
+        for k in ("P", "U"):
+            if k in legs and label not in state.setdefault(k, []):
+                state[k].append(label)
+        save_state(folder, path, state)
+        log(folder, dict(entry, decision="allow", rule="no-trifecta-yet"))
+    return None
+# [/state]
+
+
+# [match]
+# ----------------------------------------------------------------------------------------- which server is it
+# Programs that launch a server named by an argument, with the subcommands that come before that argument.
+LAUNCHERS = {"npx": (), "bunx": (), "pnpx": (), "uvx": (), "node": (), "tsx": (), "python": (), "py": (),
+             "npm": ("exec", "x"), "pnpm": ("dlx", "exec"), "yarn": ("dlx",), "bun": ("x", "run"),
+             "deno": ("run",), "uv": ("run", "tool"), "pipx": ("run",), "docker": ("run", "container"),
+             "podman": ("run", "container")}
+# Launcher options whose value says what is launched, and options whose value does not.
+NAMING = ("--directory", "--project", "--from", "--package", "--spec")
+VALUED = {
+    "docker": ("-v", "--volume", "--mount", "-e", "--env", "--env-file", "--name", "-w", "--workdir", "--network",
+               "--net", "-l", "--label", "-p", "--publish", "-u", "--user", "--entrypoint", "--platform", "--pull",
+               "--add-host", "-m", "--memory", "--cpus", "--gpus", "--restart", "-h", "--hostname"),
+    "uv": ("--with", "--python", "-p", "--index", "--index-url", "--extra-index-url", "--env-file", "--extra",
+           "--group"),
+    "npx": ("--registry", "--cache", "--loglevel", "--userconfig", "--prefix"),
+    "node": ("-r", "--require", "--import", "--loader", "--env-file"),
+    "python": ("-W", "-X"),
+}
+VALUED["podman"], VALUED["uvx"], VALUED["py"] = VALUED["docker"], VALUED["uv"], VALUED["python"]
+VALUED["npm"] = VALUED["npx"]
+# Bridges that start or reach the server named in the rest of the command line.
+BRIDGES = ("mcp-remote", "supergateway", "mcp-proxy")
+
+
+def words(text):
+    import shlex
+    try:
+        return [w.strip("\"'") for w in shlex.split(text, posix=False)]
+    except ValueError:
+        return text.split()
+
+
+def program(path):
+    name = re.split(r"[\\/]", path)[-1].lower()
+    name = re.sub(r"\.(exe|cmd|bat|ps1)$", "", name)
+    return "python" if re.fullmatch(r"python[\d.]*w?", name) else name
+
+
+def launch_target(argv):
+    """The words of a command line that name the server, best first. Arguments meant for the server itself, such as
+    the folders a filesystem server may read, are left out: a folder can be called anything."""
+    if not argv:
+        return []
+    prog, rest = program(argv[0]), argv[1:]
+    if prog == "cmd":
+        return launch_target([a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")])
+    if prog in ("env", "sudo"):
+        while rest and (rest[0].startswith("-") or re.match(r"\w+=", rest[0])):
+            rest = rest[1:]
+        return launch_target(rest)
+    if prog in ("bash", "sh", "zsh") and len(rest) > 1 and re.fullmatch(r"-\w*c", rest[0]):
+        return launch_target(words(rest[1]))
+    if prog not in LAUNCHERS:
+        return [argv[0]]
+    named, i = [], 0
+    while i < len(rest):
+        arg = rest[i]
+        flag, eq, value = arg.partition("=")
+        if arg.startswith("-") and arg != "--":
+            takes_name = flag in NAMING or (flag == "-p" and prog in ("npx", "npm"))
+            if prog == "python" and flag == "-m":  # a module name: mcp_server_fetch is the package mcp-server-fetch
+                return [w for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
+            if eq:
+                if takes_name:
+                    named.append(value)
+            elif takes_name:
+                named += rest[i + 1:i + 2]
+                i += 1
+            elif flag in VALUED.get(prog, ()):
+                i += 1
+        elif arg != "--" and arg not in LAUNCHERS[prog]:
+            if program(arg) in LAUNCHERS:  # uv run python -m server
+                return launch_target(rest[i:]) + named
+            if any(b in arg for b in BRIDGES):
+                return [arg] + [w for a in rest[i + 1:] for w in words(a)]
+            return [arg] + named
+        i += 1
+    return named
+
+
+def pick_manifest(name, cfg, catalog):
+    """The catalog entry for a configured server, or None. In order: what its URL or command launches; the name it
+    is configured under; and, for a launcher this code does not know, any argument that is not a path."""
+    def hit(word):
+        ends = [(m.end(), -i) for i, c in enumerate(catalog) for p in c["match"] for m in re.finditer(p, word, re.I)]
+        return catalog[-max(ends)[1]] if ends else None  # the last match: in a path, that is the program
+
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command") or ""
+    if isinstance(command, list):
+        argv = [str(c) for c in command] + args
+    else:
+        argv = ([str(command)] if args else words(str(command))) + args
+    urls = [str(cfg[k]) for k in ("url", "serverUrl", "httpUrl", "package") if cfg.get(k)]
+    for word in urls + launch_target(argv):
+        found = hit(word)
+        if found:
+            return found
+    for c in catalog:
+        if name.lower() in [n.lower() for n in c["names"]]:
+            return c
+    rest = [a for a in argv if not re.match(r"[/~.\\]|[A-Za-z]:[\\/]", a)] if argv and \
+        program(argv[0]) not in LAUNCHERS else []
+    for word in [name] + rest:
+        found = hit(word)
+        if found:
+            return found
+    return None
+
+
+def switch_words(cfg):
+    """Where a read-only switch can be set, one setting per word: each argument, each argument with the one after it
+    (`--mode readonly`), each environment variable and header as NAME=value, the URL and each of its query
+    parameters. A switch pattern must match a whole word, so `--read-only=false`, or a value that merely contains a
+    switch, does not count."""
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command")
+    if isinstance(command, list):
+        args = [str(c) for c in command[1:]] + args
+    elif command and not args:
+        args = words(str(command))[1:]
+    out = args + [a + " " + b for a, b in zip(args, args[1:], strict=False)]
+    for key in ("env", "headers", "http_headers"):
+        values = cfg.get(key)
+        if isinstance(values, dict):
+            out += [str(k) + "=" + str(v).strip() for k, v in values.items()]
+    for key in ("url", "serverUrl", "httpUrl"):
+        if cfg.get(key):
+            url = str(cfg[key])
+            out += [url, url.split("?")[0]] + [q for q in re.split(r"[&;]", url.partition("?")[2]) if q]
+    return out
+
+
+def read_only_on(cfg, patterns):
+    """True when one of a manifest's read-only switches is set in this server's configuration."""
+    found = switch_words(cfg)
+    return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
+# [/match]

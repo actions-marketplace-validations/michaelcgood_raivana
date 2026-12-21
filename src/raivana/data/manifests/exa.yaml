@@ -1,0 +1,27 @@
+schema: raivana.capability-manifest/v1
+id: exa
+title: Exa (official server)
+source: https://github.com/exa-labs/exa-mcp-server
+reviewed_against: "exa-mcp-server 3.5.2, exa-labs/exa-mcp-server@bbe98d3bafe9"
+match: ['exa-mcp-server', 'mcp\.exa\.ai']
+names: [exa]
+read_only_switches: []
+notes:
+  - "Search results, fetched pages and research output are written by third parties, so they are untrusted input."
+  - "web_fetch_exa (and its deprecated alias crawling_exa) fetch caller-chosen URLs, so they are also egress. Searches and agent runs send a query to Exa's fixed API and are not counted as egress, the same rule as the Tavily and Brave manifests."
+  - "Defaults are web_search_exa and web_fetch_exa; the others are enabled with the tools parameter."
+tools:
+  web_search_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+  web_search_advanced_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+  web_search_help: {action: read, resource_type: documentation}
+  web_fetch_exa: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  crawling_exa: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  agent_run: {action: read, resource_type: search_result, ingests_untrusted: true}
+  deep_search_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+  deep_researcher_start: {action: read, resource_type: search_result}
+  deep_researcher_check: {action: read, resource_type: search_result, ingests_untrusted: true}
+  company_research_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+  people_search_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+  linkedin_search_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+  get_code_context_exa: {action: read, resource_type: search_result, ingests_untrusted: true}
+unknown_tool: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}

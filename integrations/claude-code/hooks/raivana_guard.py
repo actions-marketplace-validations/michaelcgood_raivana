@@ -15,6 +15,891 @@ import tempfile
 CATALOG = [
  {
   "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "atlassian",
+  "match": [
+   "mcp-atlassian"
+  ],
+  "names": [
+   "atlassian",
+   "mcp-atlassian"
+  ],
+  "read_only_switches": [
+   "--read-only(=(1|t|true|yes))?",
+   "READ_ONLY_MODE=(true|1|yes)"
+  ],
+  "ro_tools": {
+   "confluence_add_comment": [],
+   "confluence_add_inline_comment": [],
+   "confluence_add_label": [],
+   "confluence_check_content_permissions": [
+    "P"
+   ],
+   "confluence_copy_page": [],
+   "confluence_create_page": [],
+   "confluence_create_page_from_template": [],
+   "confluence_delete_attachment": [],
+   "confluence_delete_page": [],
+   "confluence_download_attachment": [
+    "P",
+    "U"
+   ],
+   "confluence_download_content_attachments": [
+    "P",
+    "U"
+   ],
+   "confluence_get_attachments": [
+    "P"
+   ],
+   "confluence_get_comments": [
+    "P",
+    "U"
+   ],
+   "confluence_get_inline_comments": [
+    "P",
+    "U"
+   ],
+   "confluence_get_labels": [
+    "P"
+   ],
+   "confluence_get_page": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_children": [
+    "P"
+   ],
+   "confluence_get_page_diff": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_history": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_images": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_restrictions": [
+    "P"
+   ],
+   "confluence_get_page_template": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_views": [
+    "P"
+   ],
+   "confluence_get_space_page_tree": [
+    "P"
+   ],
+   "confluence_get_space_permissions": [
+    "P"
+   ],
+   "confluence_list_page_templates": [
+    "P"
+   ],
+   "confluence_move_page": [],
+   "confluence_reply_to_comment": [],
+   "confluence_search": [
+    "P",
+    "U"
+   ],
+   "confluence_search_user": [
+    "P"
+   ],
+   "confluence_set_page_restrictions": [],
+   "confluence_update_page": [],
+   "confluence_update_page_section": [],
+   "confluence_upload_attachment": [],
+   "confluence_upload_attachments": [],
+   "jira_add_comment": [],
+   "jira_add_issues_to_sprint": [],
+   "jira_add_watcher": [],
+   "jira_add_worklog": [],
+   "jira_assign_issue": [],
+   "jira_batch_create_issues": [],
+   "jira_batch_create_versions": [],
+   "jira_batch_get_changelogs": [
+    "P",
+    "U"
+   ],
+   "jira_create_customer_request": [],
+   "jira_create_issue": [],
+   "jira_create_issue_link": [],
+   "jira_create_remote_issue_link": [],
+   "jira_create_sprint": [],
+   "jira_create_version": [],
+   "jira_delete_issue": [],
+   "jira_download_attachments": [
+    "P",
+    "U"
+   ],
+   "jira_edit_comment": [],
+   "jira_get_agile_boards": [
+    "P"
+   ],
+   "jira_get_all_projects": [
+    "P"
+   ],
+   "jira_get_board_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_create_fields": [
+    "P"
+   ],
+   "jira_get_cross_project_dependencies": [
+    "P",
+    "U"
+   ],
+   "jira_get_field_options": [
+    "P"
+   ],
+   "jira_get_issue": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_dates": [
+    "P"
+   ],
+   "jira_get_issue_development_info": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_images": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_proforma_forms": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_sla": [
+    "P"
+   ],
+   "jira_get_issue_watchers": [
+    "P"
+   ],
+   "jira_get_issues_development_info": [
+    "P",
+    "U"
+   ],
+   "jira_get_link_types": [
+    "P"
+   ],
+   "jira_get_proforma_form_details": [
+    "P",
+    "U"
+   ],
+   "jira_get_project_components": [
+    "P"
+   ],
+   "jira_get_project_epic_hierarchy": [
+    "P",
+    "U"
+   ],
+   "jira_get_project_fields": [
+    "P"
+   ],
+   "jira_get_project_issue_types": [
+    "P"
+   ],
+   "jira_get_project_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_project_versions": [
+    "P"
+   ],
+   "jira_get_queue_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_request_type_fields": [
+    "P"
+   ],
+   "jira_get_request_types": [
+    "P"
+   ],
+   "jira_get_service_desk_for_project": [
+    "P"
+   ],
+   "jira_get_service_desk_queues": [
+    "P"
+   ],
+   "jira_get_sprint_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_sprints_from_board": [
+    "P"
+   ],
+   "jira_get_transitions": [
+    "P"
+   ],
+   "jira_get_user_profile": [
+    "P"
+   ],
+   "jira_get_worklog": [
+    "P",
+    "U"
+   ],
+   "jira_link_to_epic": [],
+   "jira_move_issue": [],
+   "jira_move_issues_to_backlog": [],
+   "jira_remove_issue_link": [],
+   "jira_remove_watcher": [],
+   "jira_search": [
+    "P",
+    "U"
+   ],
+   "jira_search_assignable_users": [
+    "P"
+   ],
+   "jira_search_fields": [
+    "P"
+   ],
+   "jira_search_projects": [
+    "P"
+   ],
+   "jira_transition_issue": [],
+   "jira_update_issue": [],
+   "jira_update_proforma_form_answers": [],
+   "jira_update_sprint": [],
+   "jira_update_version": []
+  },
+  "tools": {
+   "confluence_add_comment": [
+    "E"
+   ],
+   "confluence_add_inline_comment": [
+    "E"
+   ],
+   "confluence_add_label": [
+    "E"
+   ],
+   "confluence_check_content_permissions": [
+    "P"
+   ],
+   "confluence_copy_page": [
+    "E"
+   ],
+   "confluence_create_page": [
+    "E"
+   ],
+   "confluence_create_page_from_template": [
+    "E"
+   ],
+   "confluence_delete_attachment": [
+    "E"
+   ],
+   "confluence_delete_page": [
+    "E"
+   ],
+   "confluence_download_attachment": [
+    "P",
+    "U"
+   ],
+   "confluence_download_content_attachments": [
+    "P",
+    "U"
+   ],
+   "confluence_get_attachments": [
+    "P"
+   ],
+   "confluence_get_comments": [
+    "P",
+    "U"
+   ],
+   "confluence_get_inline_comments": [
+    "P",
+    "U"
+   ],
+   "confluence_get_labels": [
+    "P"
+   ],
+   "confluence_get_page": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_children": [
+    "P"
+   ],
+   "confluence_get_page_diff": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_history": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_images": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_restrictions": [
+    "P"
+   ],
+   "confluence_get_page_template": [
+    "P",
+    "U"
+   ],
+   "confluence_get_page_views": [
+    "P"
+   ],
+   "confluence_get_space_page_tree": [
+    "P"
+   ],
+   "confluence_get_space_permissions": [
+    "P"
+   ],
+   "confluence_list_page_templates": [
+    "P"
+   ],
+   "confluence_move_page": [
+    "E"
+   ],
+   "confluence_reply_to_comment": [
+    "E"
+   ],
+   "confluence_search": [
+    "P",
+    "U"
+   ],
+   "confluence_search_user": [
+    "P"
+   ],
+   "confluence_set_page_restrictions": [
+    "E"
+   ],
+   "confluence_update_page": [
+    "E"
+   ],
+   "confluence_update_page_section": [
+    "E"
+   ],
+   "confluence_upload_attachment": [
+    "E"
+   ],
+   "confluence_upload_attachments": [
+    "E"
+   ],
+   "jira_add_comment": [
+    "E"
+   ],
+   "jira_add_issues_to_sprint": [
+    "E"
+   ],
+   "jira_add_watcher": [
+    "E"
+   ],
+   "jira_add_worklog": [
+    "E"
+   ],
+   "jira_assign_issue": [
+    "E"
+   ],
+   "jira_batch_create_issues": [
+    "E"
+   ],
+   "jira_batch_create_versions": [
+    "E"
+   ],
+   "jira_batch_get_changelogs": [
+    "P",
+    "U"
+   ],
+   "jira_create_customer_request": [
+    "E"
+   ],
+   "jira_create_issue": [
+    "E"
+   ],
+   "jira_create_issue_link": [
+    "E"
+   ],
+   "jira_create_remote_issue_link": [
+    "E"
+   ],
+   "jira_create_sprint": [
+    "E"
+   ],
+   "jira_create_version": [
+    "E"
+   ],
+   "jira_delete_issue": [
+    "E"
+   ],
+   "jira_download_attachments": [
+    "P",
+    "U"
+   ],
+   "jira_edit_comment": [
+    "E"
+   ],
+   "jira_get_agile_boards": [
+    "P"
+   ],
+   "jira_get_all_projects": [
+    "P"
+   ],
+   "jira_get_board_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_create_fields": [
+    "P"
+   ],
+   "jira_get_cross_project_dependencies": [
+    "P",
+    "U"
+   ],
+   "jira_get_field_options": [
+    "P"
+   ],
+   "jira_get_issue": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_dates": [
+    "P"
+   ],
+   "jira_get_issue_development_info": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_images": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_proforma_forms": [
+    "P",
+    "U"
+   ],
+   "jira_get_issue_sla": [
+    "P"
+   ],
+   "jira_get_issue_watchers": [
+    "P"
+   ],
+   "jira_get_issues_development_info": [
+    "P",
+    "U"
+   ],
+   "jira_get_link_types": [
+    "P"
+   ],
+   "jira_get_proforma_form_details": [
+    "P",
+    "U"
+   ],
+   "jira_get_project_components": [
+    "P"
+   ],
+   "jira_get_project_epic_hierarchy": [
+    "P",
+    "U"
+   ],
+   "jira_get_project_fields": [
+    "P"
+   ],
+   "jira_get_project_issue_types": [
+    "P"
+   ],
+   "jira_get_project_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_project_versions": [
+    "P"
+   ],
+   "jira_get_queue_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_request_type_fields": [
+    "P"
+   ],
+   "jira_get_request_types": [
+    "P"
+   ],
+   "jira_get_service_desk_for_project": [
+    "P"
+   ],
+   "jira_get_service_desk_queues": [
+    "P"
+   ],
+   "jira_get_sprint_issues": [
+    "P",
+    "U"
+   ],
+   "jira_get_sprints_from_board": [
+    "P"
+   ],
+   "jira_get_transitions": [
+    "P"
+   ],
+   "jira_get_user_profile": [
+    "P"
+   ],
+   "jira_get_worklog": [
+    "P",
+    "U"
+   ],
+   "jira_link_to_epic": [
+    "E"
+   ],
+   "jira_move_issue": [
+    "E"
+   ],
+   "jira_move_issues_to_backlog": [
+    "E"
+   ],
+   "jira_remove_issue_link": [
+    "E"
+   ],
+   "jira_remove_watcher": [
+    "E"
+   ],
+   "jira_search": [
+    "P",
+    "U"
+   ],
+   "jira_search_assignable_users": [
+    "P"
+   ],
+   "jira_search_fields": [
+    "P"
+   ],
+   "jira_search_projects": [
+    "P"
+   ],
+   "jira_transition_issue": [
+    "E"
+   ],
+   "jira_update_issue": [
+    "E"
+   ],
+   "jira_update_proforma_form_answers": [
+    "E"
+   ],
+   "jira_update_sprint": [
+    "E"
+   ],
+   "jira_update_version": [
+    "E"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "azure-devops",
+  "match": [
+   "@azure-devops/mcp",
+   "azure-devops-mcp"
+  ],
+  "names": [
+   "ado",
+   "azure-devops",
+   "azuredevops"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "advsec_download_sarif": [
+    "P"
+   ],
+   "advsec_get_alert_details": [
+    "P"
+   ],
+   "advsec_get_alerts": [
+    "P"
+   ],
+   "advsec_list_draft_alerts": [
+    "P"
+   ],
+   "advsec_submit_triage_signals": [],
+   "core_get_identity_ids": [
+    "P"
+   ],
+   "core_list_project_teams": [
+    "P"
+   ],
+   "core_list_projects": [
+    "P"
+   ],
+   "pipelines_artifact": [
+    "P",
+    "U"
+   ],
+   "pipelines_build": [
+    "P"
+   ],
+   "pipelines_build_log": [
+    "P",
+    "U"
+   ],
+   "pipelines_definition": [
+    "P"
+   ],
+   "pipelines_run": [
+    "P"
+   ],
+   "pipelines_write": [],
+   "repo_branch": [
+    "P"
+   ],
+   "repo_create_branch": [],
+   "repo_file": [
+    "P",
+    "U"
+   ],
+   "repo_file_write": [],
+   "repo_pull_request": [
+    "P",
+    "U"
+   ],
+   "repo_pull_request_org": [
+    "P",
+    "U"
+   ],
+   "repo_pull_request_thread": [
+    "P",
+    "U"
+   ],
+   "repo_pull_request_thread_write": [],
+   "repo_pull_request_write": [],
+   "repo_repository": [
+    "P"
+   ],
+   "repo_search_commits": [
+    "P",
+    "U"
+   ],
+   "search_code": [
+    "P",
+    "U"
+   ],
+   "search_wiki": [
+    "P",
+    "U"
+   ],
+   "search_workitem": [
+    "P",
+    "U"
+   ],
+   "testplan": [
+    "P"
+   ],
+   "testplan_show_test_results_from_build_id": [
+    "P",
+    "U"
+   ],
+   "testplan_test_case_write": [],
+   "testplan_test_plan_write": [],
+   "testplan_test_suite_write": [],
+   "wiki": [
+    "P",
+    "U"
+   ],
+   "wiki_upsert_page": [],
+   "wit_backlog": [
+    "P",
+    "U"
+   ],
+   "wit_query": [
+    "P",
+    "U"
+   ],
+   "wit_work_item": [
+    "P",
+    "U"
+   ],
+   "wit_work_item_attachment": [
+    "P",
+    "U"
+   ],
+   "wit_work_item_attachment_link": [],
+   "wit_work_item_attachment_upload": [],
+   "wit_work_item_comment_write": [],
+   "wit_work_item_link_write": [],
+   "wit_work_item_write": [],
+   "work": [
+    "P"
+   ],
+   "work_capacity_write": [],
+   "work_iteration_write": []
+  },
+  "tools": {
+   "advsec_download_sarif": [
+    "P"
+   ],
+   "advsec_get_alert_details": [
+    "P"
+   ],
+   "advsec_get_alerts": [
+    "P"
+   ],
+   "advsec_list_draft_alerts": [
+    "P"
+   ],
+   "advsec_submit_triage_signals": [
+    "E"
+   ],
+   "core_get_identity_ids": [
+    "P"
+   ],
+   "core_list_project_teams": [
+    "P"
+   ],
+   "core_list_projects": [
+    "P"
+   ],
+   "pipelines_artifact": [
+    "P",
+    "U"
+   ],
+   "pipelines_build": [
+    "P"
+   ],
+   "pipelines_build_log": [
+    "P",
+    "U"
+   ],
+   "pipelines_definition": [
+    "P"
+   ],
+   "pipelines_run": [
+    "P"
+   ],
+   "pipelines_write": [
+    "E"
+   ],
+   "repo_branch": [
+    "P"
+   ],
+   "repo_create_branch": [
+    "E"
+   ],
+   "repo_file": [
+    "P",
+    "U"
+   ],
+   "repo_file_write": [
+    "E"
+   ],
+   "repo_pull_request": [
+    "P",
+    "U"
+   ],
+   "repo_pull_request_org": [
+    "P",
+    "U"
+   ],
+   "repo_pull_request_thread": [
+    "P",
+    "U"
+   ],
+   "repo_pull_request_thread_write": [
+    "E"
+   ],
+   "repo_pull_request_write": [
+    "E"
+   ],
+   "repo_repository": [
+    "P"
+   ],
+   "repo_search_commits": [
+    "P",
+    "U"
+   ],
+   "search_code": [
+    "P",
+    "U"
+   ],
+   "search_wiki": [
+    "P",
+    "U"
+   ],
+   "search_workitem": [
+    "P",
+    "U"
+   ],
+   "testplan": [
+    "P"
+   ],
+   "testplan_show_test_results_from_build_id": [
+    "P",
+    "U"
+   ],
+   "testplan_test_case_write": [
+    "E"
+   ],
+   "testplan_test_plan_write": [
+    "E"
+   ],
+   "testplan_test_suite_write": [
+    "E"
+   ],
+   "wiki": [
+    "P",
+    "U"
+   ],
+   "wiki_upsert_page": [
+    "E"
+   ],
+   "wit_backlog": [
+    "P",
+    "U"
+   ],
+   "wit_query": [
+    "P",
+    "U"
+   ],
+   "wit_work_item": [
+    "P",
+    "U"
+   ],
+   "wit_work_item_attachment": [
+    "P",
+    "U"
+   ],
+   "wit_work_item_attachment_link": [
+    "E"
+   ],
+   "wit_work_item_attachment_upload": [
+    "E"
+   ],
+   "wit_work_item_comment_write": [
+    "E"
+   ],
+   "wit_work_item_link_write": [
+    "E"
+   ],
+   "wit_work_item_write": [
+    "E"
+   ],
+   "work": [
+    "P"
+   ],
+   "work_capacity_write": [
+    "E"
+   ],
+   "work_iteration_write": [
+    "E"
+   ]
+  }
+ },
+ {
+  "default": [
    "U"
   ],
   "id": "brave-search",
@@ -88,6 +973,444 @@ CATALOG = [
  },
  {
   "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "chrome-devtools",
+  "match": [
+   "chrome-devtools-mcp"
+  ],
+  "names": [
+   "chrome-devtools"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "analyze_heapsnapshot_contexts": [
+    "P",
+    "U"
+   ],
+   "click": [],
+   "click_at": [],
+   "close_heapsnapshot": [],
+   "close_page": [],
+   "compare_heapsnapshots": [
+    "P",
+    "U"
+   ],
+   "configure_webauthn": [],
+   "drag": [],
+   "emulate": [],
+   "evaluate": [
+    "P",
+    "U"
+   ],
+   "evaluate_script": [
+    "P",
+    "U"
+   ],
+   "execute_3p_developer_tool": [
+    "P",
+    "U"
+   ],
+   "execute_webmcp_tool": [
+    "P",
+    "U"
+   ],
+   "fill": [],
+   "fill_form": [],
+   "get_console_message": [
+    "P",
+    "U"
+   ],
+   "get_css_styles": [
+    "U"
+   ],
+   "get_devtools_comments": [
+    "P"
+   ],
+   "get_heapsnapshot_class_nodes": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_details": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_dominators": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_duplicate_strings": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_edges": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_object_details": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_retainers": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_retaining_paths": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_summary": [
+    "P",
+    "U"
+   ],
+   "get_network_request": [
+    "P",
+    "U"
+   ],
+   "get_os_app_state": [
+    "P"
+   ],
+   "handle_dialog": [],
+   "hover": [],
+   "install_extension": [],
+   "install_pwa": [],
+   "launch_pwa": [],
+   "lighthouse_audit": [
+    "U"
+   ],
+   "list_3p_developer_tools": [
+    "U"
+   ],
+   "list_console_messages": [
+    "P",
+    "U"
+   ],
+   "list_extensions": [
+    "P"
+   ],
+   "list_network_requests": [
+    "P",
+    "U"
+   ],
+   "list_pages": [
+    "P"
+   ],
+   "list_webmcp_tools": [
+    "U"
+   ],
+   "mock_network": [],
+   "navigate": [
+    "E",
+    "U"
+   ],
+   "navigate_page": [
+    "E",
+    "U"
+   ],
+   "new_page": [
+    "E",
+    "U"
+   ],
+   "open_devtools": [],
+   "performance_analyze_custom_track": [
+    "U"
+   ],
+   "performance_analyze_insight": [
+    "U"
+   ],
+   "performance_start_trace": [],
+   "performance_stop_trace": [
+    "P",
+    "U"
+   ],
+   "press_key": [],
+   "query_heapsnapshot_objects": [
+    "P",
+    "U"
+   ],
+   "reload_extension": [],
+   "remove_network_mock": [],
+   "resize_page": [],
+   "resolve_devtools_comment": [],
+   "reveal_in_devtools": [],
+   "screencast_start": [],
+   "screencast_stop": [
+    "P",
+    "U"
+   ],
+   "screenshot": [
+    "P",
+    "U"
+   ],
+   "select_page": [],
+   "set_logpoints": [],
+   "take_heapsnapshot": [
+    "P",
+    "U"
+   ],
+   "take_screenshot": [
+    "P",
+    "U"
+   ],
+   "take_snapshot": [
+    "P",
+    "U"
+   ],
+   "trigger_extension_action": [],
+   "type_text": [],
+   "uninstall_extension": [],
+   "uninstall_pwa": [],
+   "upload_file": [
+    "P"
+   ],
+   "wait_for": [
+    "U"
+   ]
+  },
+  "tools": {
+   "analyze_heapsnapshot_contexts": [
+    "P",
+    "U"
+   ],
+   "click": [
+    "E"
+   ],
+   "click_at": [
+    "E"
+   ],
+   "close_heapsnapshot": [],
+   "close_page": [
+    "E"
+   ],
+   "compare_heapsnapshots": [
+    "P",
+    "U"
+   ],
+   "configure_webauthn": [
+    "E"
+   ],
+   "drag": [
+    "E"
+   ],
+   "emulate": [
+    "E"
+   ],
+   "evaluate": [
+    "E",
+    "P",
+    "U"
+   ],
+   "evaluate_script": [
+    "E",
+    "P",
+    "U"
+   ],
+   "execute_3p_developer_tool": [
+    "E",
+    "P",
+    "U"
+   ],
+   "execute_webmcp_tool": [
+    "E",
+    "P",
+    "U"
+   ],
+   "fill": [
+    "E"
+   ],
+   "fill_form": [
+    "E"
+   ],
+   "get_console_message": [
+    "P",
+    "U"
+   ],
+   "get_css_styles": [
+    "U"
+   ],
+   "get_devtools_comments": [
+    "P"
+   ],
+   "get_heapsnapshot_class_nodes": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_details": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_dominators": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_duplicate_strings": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_edges": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_object_details": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_retainers": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_retaining_paths": [
+    "P",
+    "U"
+   ],
+   "get_heapsnapshot_summary": [
+    "P",
+    "U"
+   ],
+   "get_network_request": [
+    "P",
+    "U"
+   ],
+   "get_os_app_state": [
+    "P"
+   ],
+   "handle_dialog": [
+    "E"
+   ],
+   "hover": [],
+   "install_extension": [
+    "E"
+   ],
+   "install_pwa": [
+    "E"
+   ],
+   "launch_pwa": [
+    "E"
+   ],
+   "lighthouse_audit": [
+    "U"
+   ],
+   "list_3p_developer_tools": [
+    "U"
+   ],
+   "list_console_messages": [
+    "P",
+    "U"
+   ],
+   "list_extensions": [
+    "P"
+   ],
+   "list_network_requests": [
+    "P",
+    "U"
+   ],
+   "list_pages": [
+    "P"
+   ],
+   "list_webmcp_tools": [
+    "U"
+   ],
+   "mock_network": [
+    "E"
+   ],
+   "navigate": [
+    "E",
+    "U"
+   ],
+   "navigate_page": [
+    "E",
+    "U"
+   ],
+   "new_page": [
+    "E",
+    "U"
+   ],
+   "open_devtools": [
+    "E"
+   ],
+   "performance_analyze_custom_track": [
+    "U"
+   ],
+   "performance_analyze_insight": [
+    "U"
+   ],
+   "performance_start_trace": [],
+   "performance_stop_trace": [
+    "P",
+    "U"
+   ],
+   "press_key": [
+    "E"
+   ],
+   "query_heapsnapshot_objects": [
+    "P",
+    "U"
+   ],
+   "reload_extension": [
+    "E"
+   ],
+   "remove_network_mock": [
+    "E"
+   ],
+   "resize_page": [
+    "E"
+   ],
+   "resolve_devtools_comment": [
+    "E"
+   ],
+   "reveal_in_devtools": [
+    "E"
+   ],
+   "screencast_start": [],
+   "screencast_stop": [
+    "P",
+    "U"
+   ],
+   "screenshot": [
+    "P",
+    "U"
+   ],
+   "select_page": [],
+   "set_logpoints": [
+    "E"
+   ],
+   "take_heapsnapshot": [
+    "P",
+    "U"
+   ],
+   "take_screenshot": [
+    "P",
+    "U"
+   ],
+   "take_snapshot": [
+    "P",
+    "U"
+   ],
+   "trigger_extension_action": [
+    "E"
+   ],
+   "type_text": [
+    "E"
+   ],
+   "uninstall_extension": [
+    "E"
+   ],
+   "uninstall_pwa": [
+    "E"
+   ],
+   "upload_file": [
+    "E",
+    "P"
+   ],
+   "wait_for": [
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
    "U"
   ],
   "id": "context7",
@@ -118,6 +1441,46 @@ CATALOG = [
    ],
    "resolve-library-id": [
     "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P"
+  ],
+  "id": "dbhub",
+  "match": [
+   "@bytebase/dbhub",
+   "bytebase/dbhub"
+  ],
+  "names": [
+   "dbhub"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "execute_sql": [
+    "P"
+   ],
+   "explain_sql": [
+    "P"
+   ],
+   "health_check": [],
+   "search_objects": [
+    "P"
+   ]
+  },
+  "tools": {
+   "execute_sql": [
+    "E",
+    "P"
+   ],
+   "explain_sql": [
+    "P"
+   ],
+   "health_check": [],
+   "search_objects": [
+    "P"
    ]
   }
  },
@@ -273,6 +1636,99 @@ CATALOG = [
    "E",
    "U"
   ],
+  "id": "exa",
+  "match": [
+   "exa-mcp-server",
+   "mcp\\.exa\\.ai"
+  ],
+  "names": [
+   "exa"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "agent_run": [
+    "U"
+   ],
+   "company_research_exa": [
+    "U"
+   ],
+   "crawling_exa": [
+    "E",
+    "U"
+   ],
+   "deep_researcher_check": [
+    "U"
+   ],
+   "deep_researcher_start": [],
+   "deep_search_exa": [
+    "U"
+   ],
+   "get_code_context_exa": [
+    "U"
+   ],
+   "linkedin_search_exa": [
+    "U"
+   ],
+   "people_search_exa": [
+    "U"
+   ],
+   "web_fetch_exa": [
+    "E",
+    "U"
+   ],
+   "web_search_advanced_exa": [
+    "U"
+   ],
+   "web_search_exa": [
+    "U"
+   ],
+   "web_search_help": []
+  },
+  "tools": {
+   "agent_run": [
+    "U"
+   ],
+   "company_research_exa": [
+    "U"
+   ],
+   "crawling_exa": [
+    "E",
+    "U"
+   ],
+   "deep_researcher_check": [
+    "U"
+   ],
+   "deep_researcher_start": [],
+   "deep_search_exa": [
+    "U"
+   ],
+   "get_code_context_exa": [
+    "U"
+   ],
+   "linkedin_search_exa": [
+    "U"
+   ],
+   "people_search_exa": [
+    "U"
+   ],
+   "web_fetch_exa": [
+    "E",
+    "U"
+   ],
+   "web_search_advanced_exa": [
+    "U"
+   ],
+   "web_search_exa": [
+    "U"
+   ],
+   "web_search_help": []
+  }
+ },
+ {
+  "default": [
+   "E",
+   "U"
+  ],
   "id": "fetch",
   "match": [
    "mcp-server-fetch"
@@ -290,6 +1746,39 @@ CATALOG = [
   "tools": {
    "fetch": [
     "E",
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "P"
+  ],
+  "id": "figma",
+  "match": [
+   "figma-developer-mcp",
+   "Figma-Context-MCP"
+  ],
+  "names": [
+   "figma",
+   "framelink-figma-mcp"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "download_figma_images": [
+    "P"
+   ],
+   "get_figma_data": [
+    "P",
+    "U"
+   ]
+  },
+  "tools": {
+   "download_figma_images": [
+    "P"
+   ],
+   "get_figma_data": [
+    "P",
     "U"
    ]
   }
@@ -578,11 +2067,14 @@ CATALOG = [
    "api\\.githubcopilot\\.com/mcp"
   ],
   "names": [
-   "github"
+   "github",
+   "github-mcp-server"
   ],
   "read_only_switches": [
-   "--read-only",
-   "GITHUB_READ_ONLY"
+   "--read-only(=(1|t|true))?",
+   "GITHUB_READ_ONLY=(1|t|true)",
+   "X-MCP-Readonly\\s*[=:]\\s*(1|t|true|yes|y|on)",
+   "https?://api\\.githubcopilot\\.com/mcp/(x/[\\w-]+/)?readonly/?"
   ],
   "ro_tools": {
    "add_issue_comment": [],
@@ -593,6 +2085,14 @@ CATALOG = [
    "create_repository": [],
    "delete_file": [],
    "fork_repository": [],
+   "get_commit": [
+    "P",
+    "U"
+   ],
+   "get_copilot_space": [
+    "P",
+    "U"
+   ],
    "get_file_contents": [
     "P",
     "U"
@@ -605,7 +2105,24 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_latest_release": [
+    "P",
+    "U"
+   ],
    "get_me": [
+    "P"
+   ],
+   "get_release_by_tag": [
+    "P",
+    "U"
+   ],
+   "get_tag": [
+    "P"
+   ],
+   "get_team_members": [
+    "P"
+   ],
+   "get_teams": [
     "P"
    ],
    "issue_read": [
@@ -613,6 +2130,16 @@ CATALOG = [
     "U"
    ],
    "issue_write": [],
+   "list_branches": [
+    "P"
+   ],
+   "list_commits": [
+    "P",
+    "U"
+   ],
+   "list_copilot_spaces": [
+    "P"
+   ],
    "list_issues": [
     "P",
     "U"
@@ -620,6 +2147,13 @@ CATALOG = [
    "list_pull_requests": [
     "P",
     "U"
+   ],
+   "list_releases": [
+    "P",
+    "U"
+   ],
+   "list_tags": [
+    "P"
    ],
    "merge_pull_request": [],
    "pull_request_read": [
@@ -635,7 +2169,14 @@ CATALOG = [
     "P",
     "U"
    ],
+   "search_pull_requests": [
+    "P",
+    "U"
+   ],
    "search_repositories": [
+    "U"
+   ],
+   "search_users": [
     "U"
    ]
   },
@@ -664,6 +2205,14 @@ CATALOG = [
    "fork_repository": [
     "E"
    ],
+   "get_commit": [
+    "P",
+    "U"
+   ],
+   "get_copilot_space": [
+    "P",
+    "U"
+   ],
    "get_file_contents": [
     "P",
     "U"
@@ -676,7 +2225,24 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_latest_release": [
+    "P",
+    "U"
+   ],
    "get_me": [
+    "P"
+   ],
+   "get_release_by_tag": [
+    "P",
+    "U"
+   ],
+   "get_tag": [
+    "P"
+   ],
+   "get_team_members": [
+    "P"
+   ],
+   "get_teams": [
     "P"
    ],
    "issue_read": [
@@ -686,6 +2252,16 @@ CATALOG = [
    "issue_write": [
     "E"
    ],
+   "list_branches": [
+    "P"
+   ],
+   "list_commits": [
+    "P",
+    "U"
+   ],
+   "list_copilot_spaces": [
+    "P"
+   ],
    "list_issues": [
     "P",
     "U"
@@ -693,6 +2269,13 @@ CATALOG = [
    "list_pull_requests": [
     "P",
     "U"
+   ],
+   "list_releases": [
+    "P",
+    "U"
+   ],
+   "list_tags": [
+    "P"
    ],
    "merge_pull_request": [
     "E"
@@ -712,8 +2295,3999 @@ CATALOG = [
     "P",
     "U"
    ],
+   "search_pull_requests": [
+    "P",
+    "U"
+   ],
    "search_repositories": [
     "U"
+   ],
+   "search_users": [
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "gitlab",
+  "match": [
+   "mcp-gitlab",
+   "zereight/gitlab-mcp"
+  ],
+  "names": [
+   "gitlab"
+  ],
+  "read_only_switches": [
+   "--permission-mode[= ]readonly",
+   "GITLAB_PERMISSION_MODE=readonly"
+  ],
+  "ro_tools": {
+   "add_spent_time": [],
+   "approve_deployment": [],
+   "approve_merge_request": [],
+   "bulk_publish_draft_notes": [],
+   "cancel_pipeline": [],
+   "cancel_pipeline_job": [],
+   "confirm_vulnerability": [],
+   "convert_work_item_type": [],
+   "create_branch": [],
+   "create_commit_status": [],
+   "create_deployment": [],
+   "create_draft_note": [],
+   "create_group": [],
+   "create_group_iteration": [],
+   "create_group_iteration_cadence": [],
+   "create_group_milestone": [],
+   "create_group_variable": [],
+   "create_group_wiki_page": [],
+   "create_issue": [],
+   "create_issue_emoji_reaction": [],
+   "create_issue_link": [],
+   "create_issue_note": [],
+   "create_issue_note_emoji_reaction": [],
+   "create_label": [],
+   "create_merge_request": [],
+   "create_merge_request_discussion_note": [],
+   "create_merge_request_emoji_reaction": [],
+   "create_merge_request_note": [],
+   "create_merge_request_note_emoji_reaction": [],
+   "create_merge_request_thread": [],
+   "create_milestone": [],
+   "create_note": [],
+   "create_or_update_file": [],
+   "create_pipeline": [],
+   "create_pipeline_schedule": [],
+   "create_pipeline_schedule_variable": [],
+   "create_pipeline_trigger": [],
+   "create_project_variable": [],
+   "create_release": [],
+   "create_release_evidence": [],
+   "create_repository": [],
+   "create_snippet": [],
+   "create_tag": [],
+   "create_timeline_event": [],
+   "create_webhook": [],
+   "create_wiki_page": [],
+   "create_work_item": [],
+   "create_work_item_emoji_reaction": [],
+   "create_work_item_note": [],
+   "create_work_item_note_emoji_reaction": [],
+   "delete_branch": [],
+   "delete_deployment": [],
+   "delete_draft_note": [],
+   "delete_environment": [],
+   "delete_group_iteration": [],
+   "delete_group_iteration_cadence": [],
+   "delete_group_milestone": [],
+   "delete_group_variable": [],
+   "delete_group_wiki_page": [],
+   "delete_issue": [],
+   "delete_issue_emoji_reaction": [],
+   "delete_issue_link": [],
+   "delete_issue_note_emoji_reaction": [],
+   "delete_label": [],
+   "delete_merge_request_discussion_note": [],
+   "delete_merge_request_emoji_reaction": [],
+   "delete_merge_request_note": [],
+   "delete_merge_request_note_emoji_reaction": [],
+   "delete_milestone": [],
+   "delete_pipeline": [],
+   "delete_pipeline_schedule": [],
+   "delete_pipeline_schedule_variable": [],
+   "delete_pipeline_trigger": [],
+   "delete_project_variable": [],
+   "delete_release": [],
+   "delete_review_app_environments": [],
+   "delete_snippet": [],
+   "delete_tag": [],
+   "delete_webhook": [],
+   "delete_wiki_page": [],
+   "delete_work_item_emoji_reaction": [],
+   "delete_work_item_note_emoji_reaction": [],
+   "discover_tools": [],
+   "dismiss_vulnerability": [],
+   "download_attachment": [
+    "P",
+    "U"
+   ],
+   "download_job_artifacts": [
+    "P",
+    "U"
+   ],
+   "download_release_asset": [
+    "P",
+    "U"
+   ],
+   "edit_group_milestone": [],
+   "edit_milestone": [],
+   "erase_pipeline_job": [],
+   "execute_graphql": [
+    "P",
+    "U"
+   ],
+   "fork_repository": [],
+   "get_branch": [
+    "P"
+   ],
+   "get_branch_diffs": [
+    "P",
+    "U"
+   ],
+   "get_ci_catalog_resource": [
+    "P"
+   ],
+   "get_commit": [
+    "P",
+    "U"
+   ],
+   "get_commit_diff": [
+    "P",
+    "U"
+   ],
+   "get_dependency_proxy_settings": [
+    "P"
+   ],
+   "get_deployment": [
+    "P"
+   ],
+   "get_draft_note": [
+    "P",
+    "U"
+   ],
+   "get_environment": [
+    "P"
+   ],
+   "get_file_blame": [
+    "P",
+    "U"
+   ],
+   "get_file_contents": [
+    "P",
+    "U"
+   ],
+   "get_group_iteration": [
+    "P"
+   ],
+   "get_group_milestone": [
+    "P"
+   ],
+   "get_group_milestone_burndown_events": [
+    "P",
+    "U"
+   ],
+   "get_group_milestone_issue": [
+    "P",
+    "U"
+   ],
+   "get_group_milestone_merge_requests": [
+    "P",
+    "U"
+   ],
+   "get_group_variable": [
+    "P"
+   ],
+   "get_group_wiki_page": [
+    "P",
+    "U"
+   ],
+   "get_issue": [
+    "P",
+    "U"
+   ],
+   "get_issue_link": [
+    "P",
+    "U"
+   ],
+   "get_job_artifact_file": [
+    "P",
+    "U"
+   ],
+   "get_label": [
+    "P"
+   ],
+   "get_merge_request": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_approval_state": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_conflicts": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_diffs": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_discussion": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_file_diff": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_note": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_notes": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_version": [
+    "P",
+    "U"
+   ],
+   "get_milestone": [
+    "P"
+   ],
+   "get_milestone_burndown_events": [
+    "P",
+    "U"
+   ],
+   "get_milestone_issue": [
+    "P",
+    "U"
+   ],
+   "get_milestone_merge_requests": [
+    "P",
+    "U"
+   ],
+   "get_namespace": [
+    "P"
+   ],
+   "get_pipeline": [
+    "P"
+   ],
+   "get_pipeline_job": [
+    "P"
+   ],
+   "get_pipeline_job_output": [
+    "P",
+    "U"
+   ],
+   "get_pipeline_schedule": [
+    "P"
+   ],
+   "get_pipeline_schedule_variable": [
+    "P"
+   ],
+   "get_pipeline_test_report": [
+    "P"
+   ],
+   "get_pipeline_test_report_summary": [
+    "P"
+   ],
+   "get_pipeline_trigger": [
+    "P"
+   ],
+   "get_pipeline_variables": [
+    "P"
+   ],
+   "get_project": [
+    "P"
+   ],
+   "get_project_events": [
+    "P",
+    "U"
+   ],
+   "get_project_variable": [
+    "P"
+   ],
+   "get_protected_branch": [
+    "P"
+   ],
+   "get_protected_tag": [
+    "P"
+   ],
+   "get_release": [
+    "P",
+    "U"
+   ],
+   "get_repository_tree": [
+    "P",
+    "U"
+   ],
+   "get_runner": [
+    "P"
+   ],
+   "get_snippet": [
+    "P",
+    "U"
+   ],
+   "get_tag": [
+    "P"
+   ],
+   "get_tag_signature": [
+    "P"
+   ],
+   "get_timeline_events": [
+    "P",
+    "U"
+   ],
+   "get_user": [
+    "P"
+   ],
+   "get_users": [
+    "P"
+   ],
+   "get_vulnerability": [
+    "P",
+    "U"
+   ],
+   "get_webhook_event": [
+    "P",
+    "U"
+   ],
+   "get_wiki_page": [
+    "P",
+    "U"
+   ],
+   "get_work_item": [
+    "P",
+    "U"
+   ],
+   "gitlab_api_request": [
+    "P",
+    "U"
+   ],
+   "health_check": [],
+   "help": [],
+   "list_branches": [
+    "P"
+   ],
+   "list_ci_catalog_resources": [
+    "P"
+   ],
+   "list_commit_statuses": [
+    "P",
+    "U"
+   ],
+   "list_commits": [
+    "P",
+    "U"
+   ],
+   "list_custom_field_definitions": [
+    "P"
+   ],
+   "list_dependency_proxy_blobs": [
+    "P"
+   ],
+   "list_deployment_merge_requests": [
+    "P",
+    "U"
+   ],
+   "list_deployments": [
+    "P"
+   ],
+   "list_draft_notes": [
+    "P",
+    "U"
+   ],
+   "list_environments": [
+    "P"
+   ],
+   "list_events": [
+    "P",
+    "U"
+   ],
+   "list_group_iteration_cadences": [
+    "P"
+   ],
+   "list_group_iterations": [
+    "P"
+   ],
+   "list_group_members": [
+    "P"
+   ],
+   "list_group_merge_requests": [
+    "P",
+    "U"
+   ],
+   "list_group_milestones": [
+    "P"
+   ],
+   "list_group_projects": [
+    "P"
+   ],
+   "list_group_variables": [
+    "P"
+   ],
+   "list_group_wiki_pages": [
+    "P",
+    "U"
+   ],
+   "list_issue_discussions": [
+    "P",
+    "U"
+   ],
+   "list_issue_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_issue_label_events": [
+    "P",
+    "U"
+   ],
+   "list_issue_links": [
+    "P",
+    "U"
+   ],
+   "list_issue_note_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_issue_state_events": [
+    "P",
+    "U"
+   ],
+   "list_issues": [
+    "P",
+    "U"
+   ],
+   "list_job_artifacts": [
+    "P",
+    "U"
+   ],
+   "list_labels": [
+    "P"
+   ],
+   "list_merge_request_changed_files": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_diffs": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_note_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_pipelines": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_versions": [
+    "P",
+    "U"
+   ],
+   "list_merge_requests": [
+    "P",
+    "U"
+   ],
+   "list_milestones": [
+    "P"
+   ],
+   "list_namespaces": [
+    "P"
+   ],
+   "list_pipeline_jobs": [
+    "P"
+   ],
+   "list_pipeline_schedule_pipelines": [
+    "P"
+   ],
+   "list_pipeline_schedules": [
+    "P"
+   ],
+   "list_pipeline_trigger_jobs": [
+    "P"
+   ],
+   "list_pipeline_triggers": [
+    "P"
+   ],
+   "list_pipelines": [
+    "P"
+   ],
+   "list_project_iterations": [
+    "P"
+   ],
+   "list_project_members": [
+    "P"
+   ],
+   "list_project_runners": [
+    "P"
+   ],
+   "list_project_variables": [
+    "P"
+   ],
+   "list_project_vulnerabilities": [
+    "P",
+    "U"
+   ],
+   "list_projects": [
+    "P"
+   ],
+   "list_protected_branches": [
+    "P"
+   ],
+   "list_protected_tags": [
+    "P"
+   ],
+   "list_releases": [
+    "P",
+    "U"
+   ],
+   "list_snippets": [
+    "P",
+    "U"
+   ],
+   "list_tags": [
+    "P"
+   ],
+   "list_todos": [
+    "P",
+    "U"
+   ],
+   "list_webhook_events": [
+    "P",
+    "U"
+   ],
+   "list_webhooks": [
+    "P"
+   ],
+   "list_wiki_pages": [
+    "P",
+    "U"
+   ],
+   "list_work_item_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_work_item_note_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_work_item_notes": [
+    "P",
+    "U"
+   ],
+   "list_work_item_statuses": [
+    "P",
+    "U"
+   ],
+   "list_work_items": [
+    "P",
+    "U"
+   ],
+   "mark_all_todos_done": [],
+   "mark_todo_done": [],
+   "merge_merge_request": [],
+   "move_work_item": [],
+   "mr_discussions": [
+    "P",
+    "U"
+   ],
+   "my_issues": [
+    "P",
+    "U"
+   ],
+   "orbit_get_schema": [],
+   "orbit_get_status": [],
+   "orbit_list_tools": [],
+   "orbit_query": [
+    "P",
+    "U"
+   ],
+   "play_pipeline_job": [],
+   "play_pipeline_jobs": [],
+   "play_pipeline_schedule": [],
+   "promote_milestone": [],
+   "protect_branch": [],
+   "protect_tag": [],
+   "publish_draft_note": [],
+   "purge_dependency_proxy_cache": [],
+   "push_files": [],
+   "rebase_merge_request": [],
+   "reorder_issue": [],
+   "resolve_merge_request_thread": [],
+   "retry_pipeline": [],
+   "retry_pipeline_job": [],
+   "search_code": [
+    "P",
+    "U"
+   ],
+   "search_group_code": [
+    "P",
+    "U"
+   ],
+   "search_project_code": [
+    "P",
+    "U"
+   ],
+   "search_repositories": [
+    "P",
+    "U"
+   ],
+   "set_time_estimate": [],
+   "stop_environment": [],
+   "stop_stale_environments": [],
+   "take_ownership_pipeline_schedule": [],
+   "trigger_pipeline": [],
+   "unapprove_merge_request": [],
+   "unprotect_branch": [],
+   "unprotect_tag": [],
+   "update_default_branch": [],
+   "update_dependency_proxy_settings": [],
+   "update_deployment": [],
+   "update_draft_note": [],
+   "update_environment": [],
+   "update_file_patch": [],
+   "update_group_iteration": [],
+   "update_group_iteration_cadence": [],
+   "update_group_variable": [],
+   "update_group_wiki_page": [],
+   "update_issue": [],
+   "update_issue_description_patch": [],
+   "update_issue_note": [],
+   "update_label": [],
+   "update_merge_request": [],
+   "update_merge_request_discussion_note": [],
+   "update_merge_request_note": [],
+   "update_pipeline_metadata": [],
+   "update_pipeline_schedule": [],
+   "update_pipeline_schedule_variable": [],
+   "update_pipeline_trigger": [],
+   "update_project": [],
+   "update_project_variable": [],
+   "update_protected_branch": [],
+   "update_release": [],
+   "update_snippet": [],
+   "update_webhook": [],
+   "update_wiki_page": [],
+   "update_work_item": [],
+   "upload_markdown": [],
+   "validate_ci_lint": [
+    "P"
+   ],
+   "validate_project_ci_lint": [
+    "P"
+   ],
+   "verify_namespace": [
+    "P"
+   ],
+   "wait_for_job": [
+    "P"
+   ],
+   "wait_for_pipeline": [
+    "P"
+   ],
+   "whoami": [
+    "P"
+   ]
+  },
+  "tools": {
+   "add_spent_time": [
+    "E"
+   ],
+   "approve_deployment": [
+    "E"
+   ],
+   "approve_merge_request": [
+    "E"
+   ],
+   "bulk_publish_draft_notes": [
+    "E"
+   ],
+   "cancel_pipeline": [
+    "E"
+   ],
+   "cancel_pipeline_job": [
+    "E"
+   ],
+   "confirm_vulnerability": [
+    "E"
+   ],
+   "convert_work_item_type": [
+    "E"
+   ],
+   "create_branch": [
+    "E"
+   ],
+   "create_commit_status": [
+    "E"
+   ],
+   "create_deployment": [
+    "E"
+   ],
+   "create_draft_note": [
+    "E"
+   ],
+   "create_group": [
+    "E"
+   ],
+   "create_group_iteration": [
+    "E"
+   ],
+   "create_group_iteration_cadence": [
+    "E"
+   ],
+   "create_group_milestone": [
+    "E"
+   ],
+   "create_group_variable": [
+    "E"
+   ],
+   "create_group_wiki_page": [
+    "E"
+   ],
+   "create_issue": [
+    "E"
+   ],
+   "create_issue_emoji_reaction": [
+    "E"
+   ],
+   "create_issue_link": [
+    "E"
+   ],
+   "create_issue_note": [
+    "E"
+   ],
+   "create_issue_note_emoji_reaction": [
+    "E"
+   ],
+   "create_label": [
+    "E"
+   ],
+   "create_merge_request": [
+    "E"
+   ],
+   "create_merge_request_discussion_note": [
+    "E"
+   ],
+   "create_merge_request_emoji_reaction": [
+    "E"
+   ],
+   "create_merge_request_note": [
+    "E"
+   ],
+   "create_merge_request_note_emoji_reaction": [
+    "E"
+   ],
+   "create_merge_request_thread": [
+    "E"
+   ],
+   "create_milestone": [
+    "E"
+   ],
+   "create_note": [
+    "E"
+   ],
+   "create_or_update_file": [
+    "E"
+   ],
+   "create_pipeline": [
+    "E"
+   ],
+   "create_pipeline_schedule": [
+    "E"
+   ],
+   "create_pipeline_schedule_variable": [
+    "E"
+   ],
+   "create_pipeline_trigger": [
+    "E"
+   ],
+   "create_project_variable": [
+    "E"
+   ],
+   "create_release": [
+    "E"
+   ],
+   "create_release_evidence": [
+    "E"
+   ],
+   "create_repository": [
+    "E"
+   ],
+   "create_snippet": [
+    "E"
+   ],
+   "create_tag": [
+    "E"
+   ],
+   "create_timeline_event": [
+    "E"
+   ],
+   "create_webhook": [
+    "E"
+   ],
+   "create_wiki_page": [
+    "E"
+   ],
+   "create_work_item": [
+    "E"
+   ],
+   "create_work_item_emoji_reaction": [
+    "E"
+   ],
+   "create_work_item_note": [
+    "E"
+   ],
+   "create_work_item_note_emoji_reaction": [
+    "E"
+   ],
+   "delete_branch": [
+    "E"
+   ],
+   "delete_deployment": [
+    "E"
+   ],
+   "delete_draft_note": [
+    "E"
+   ],
+   "delete_environment": [
+    "E"
+   ],
+   "delete_group_iteration": [
+    "E"
+   ],
+   "delete_group_iteration_cadence": [
+    "E"
+   ],
+   "delete_group_milestone": [
+    "E"
+   ],
+   "delete_group_variable": [
+    "E"
+   ],
+   "delete_group_wiki_page": [
+    "E"
+   ],
+   "delete_issue": [
+    "E"
+   ],
+   "delete_issue_emoji_reaction": [
+    "E"
+   ],
+   "delete_issue_link": [
+    "E"
+   ],
+   "delete_issue_note_emoji_reaction": [
+    "E"
+   ],
+   "delete_label": [
+    "E"
+   ],
+   "delete_merge_request_discussion_note": [
+    "E"
+   ],
+   "delete_merge_request_emoji_reaction": [
+    "E"
+   ],
+   "delete_merge_request_note": [
+    "E"
+   ],
+   "delete_merge_request_note_emoji_reaction": [
+    "E"
+   ],
+   "delete_milestone": [
+    "E"
+   ],
+   "delete_pipeline": [
+    "E"
+   ],
+   "delete_pipeline_schedule": [
+    "E"
+   ],
+   "delete_pipeline_schedule_variable": [
+    "E"
+   ],
+   "delete_pipeline_trigger": [
+    "E"
+   ],
+   "delete_project_variable": [
+    "E"
+   ],
+   "delete_release": [
+    "E"
+   ],
+   "delete_review_app_environments": [
+    "E"
+   ],
+   "delete_snippet": [
+    "E"
+   ],
+   "delete_tag": [
+    "E"
+   ],
+   "delete_webhook": [
+    "E"
+   ],
+   "delete_wiki_page": [
+    "E"
+   ],
+   "delete_work_item_emoji_reaction": [
+    "E"
+   ],
+   "delete_work_item_note_emoji_reaction": [
+    "E"
+   ],
+   "discover_tools": [],
+   "dismiss_vulnerability": [
+    "E"
+   ],
+   "download_attachment": [
+    "P",
+    "U"
+   ],
+   "download_job_artifacts": [
+    "P",
+    "U"
+   ],
+   "download_release_asset": [
+    "P",
+    "U"
+   ],
+   "edit_group_milestone": [
+    "E"
+   ],
+   "edit_milestone": [
+    "E"
+   ],
+   "erase_pipeline_job": [
+    "E"
+   ],
+   "execute_graphql": [
+    "P",
+    "U"
+   ],
+   "fork_repository": [
+    "E"
+   ],
+   "get_branch": [
+    "P"
+   ],
+   "get_branch_diffs": [
+    "P",
+    "U"
+   ],
+   "get_ci_catalog_resource": [
+    "P"
+   ],
+   "get_commit": [
+    "P",
+    "U"
+   ],
+   "get_commit_diff": [
+    "P",
+    "U"
+   ],
+   "get_dependency_proxy_settings": [
+    "P"
+   ],
+   "get_deployment": [
+    "P"
+   ],
+   "get_draft_note": [
+    "P",
+    "U"
+   ],
+   "get_environment": [
+    "P"
+   ],
+   "get_file_blame": [
+    "P",
+    "U"
+   ],
+   "get_file_contents": [
+    "P",
+    "U"
+   ],
+   "get_group_iteration": [
+    "P"
+   ],
+   "get_group_milestone": [
+    "P"
+   ],
+   "get_group_milestone_burndown_events": [
+    "P",
+    "U"
+   ],
+   "get_group_milestone_issue": [
+    "P",
+    "U"
+   ],
+   "get_group_milestone_merge_requests": [
+    "P",
+    "U"
+   ],
+   "get_group_variable": [
+    "P"
+   ],
+   "get_group_wiki_page": [
+    "P",
+    "U"
+   ],
+   "get_issue": [
+    "P",
+    "U"
+   ],
+   "get_issue_link": [
+    "P",
+    "U"
+   ],
+   "get_job_artifact_file": [
+    "P",
+    "U"
+   ],
+   "get_label": [
+    "P"
+   ],
+   "get_merge_request": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_approval_state": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_conflicts": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_diffs": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_discussion": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_file_diff": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_note": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_notes": [
+    "P",
+    "U"
+   ],
+   "get_merge_request_version": [
+    "P",
+    "U"
+   ],
+   "get_milestone": [
+    "P"
+   ],
+   "get_milestone_burndown_events": [
+    "P",
+    "U"
+   ],
+   "get_milestone_issue": [
+    "P",
+    "U"
+   ],
+   "get_milestone_merge_requests": [
+    "P",
+    "U"
+   ],
+   "get_namespace": [
+    "P"
+   ],
+   "get_pipeline": [
+    "P"
+   ],
+   "get_pipeline_job": [
+    "P"
+   ],
+   "get_pipeline_job_output": [
+    "P",
+    "U"
+   ],
+   "get_pipeline_schedule": [
+    "P"
+   ],
+   "get_pipeline_schedule_variable": [
+    "P"
+   ],
+   "get_pipeline_test_report": [
+    "P"
+   ],
+   "get_pipeline_test_report_summary": [
+    "P"
+   ],
+   "get_pipeline_trigger": [
+    "P"
+   ],
+   "get_pipeline_variables": [
+    "P"
+   ],
+   "get_project": [
+    "P"
+   ],
+   "get_project_events": [
+    "P",
+    "U"
+   ],
+   "get_project_variable": [
+    "P"
+   ],
+   "get_protected_branch": [
+    "P"
+   ],
+   "get_protected_tag": [
+    "P"
+   ],
+   "get_release": [
+    "P",
+    "U"
+   ],
+   "get_repository_tree": [
+    "P",
+    "U"
+   ],
+   "get_runner": [
+    "P"
+   ],
+   "get_snippet": [
+    "P",
+    "U"
+   ],
+   "get_tag": [
+    "P"
+   ],
+   "get_tag_signature": [
+    "P"
+   ],
+   "get_timeline_events": [
+    "P",
+    "U"
+   ],
+   "get_user": [
+    "P"
+   ],
+   "get_users": [
+    "P"
+   ],
+   "get_vulnerability": [
+    "P",
+    "U"
+   ],
+   "get_webhook_event": [
+    "P",
+    "U"
+   ],
+   "get_wiki_page": [
+    "P",
+    "U"
+   ],
+   "get_work_item": [
+    "P",
+    "U"
+   ],
+   "gitlab_api_request": [
+    "P",
+    "U"
+   ],
+   "health_check": [],
+   "help": [],
+   "list_branches": [
+    "P"
+   ],
+   "list_ci_catalog_resources": [
+    "P"
+   ],
+   "list_commit_statuses": [
+    "P",
+    "U"
+   ],
+   "list_commits": [
+    "P",
+    "U"
+   ],
+   "list_custom_field_definitions": [
+    "P"
+   ],
+   "list_dependency_proxy_blobs": [
+    "P"
+   ],
+   "list_deployment_merge_requests": [
+    "P",
+    "U"
+   ],
+   "list_deployments": [
+    "P"
+   ],
+   "list_draft_notes": [
+    "P",
+    "U"
+   ],
+   "list_environments": [
+    "P"
+   ],
+   "list_events": [
+    "P",
+    "U"
+   ],
+   "list_group_iteration_cadences": [
+    "P"
+   ],
+   "list_group_iterations": [
+    "P"
+   ],
+   "list_group_members": [
+    "P"
+   ],
+   "list_group_merge_requests": [
+    "P",
+    "U"
+   ],
+   "list_group_milestones": [
+    "P"
+   ],
+   "list_group_projects": [
+    "P"
+   ],
+   "list_group_variables": [
+    "P"
+   ],
+   "list_group_wiki_pages": [
+    "P",
+    "U"
+   ],
+   "list_issue_discussions": [
+    "P",
+    "U"
+   ],
+   "list_issue_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_issue_label_events": [
+    "P",
+    "U"
+   ],
+   "list_issue_links": [
+    "P",
+    "U"
+   ],
+   "list_issue_note_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_issue_state_events": [
+    "P",
+    "U"
+   ],
+   "list_issues": [
+    "P",
+    "U"
+   ],
+   "list_job_artifacts": [
+    "P",
+    "U"
+   ],
+   "list_labels": [
+    "P"
+   ],
+   "list_merge_request_changed_files": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_diffs": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_note_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_pipelines": [
+    "P",
+    "U"
+   ],
+   "list_merge_request_versions": [
+    "P",
+    "U"
+   ],
+   "list_merge_requests": [
+    "P",
+    "U"
+   ],
+   "list_milestones": [
+    "P"
+   ],
+   "list_namespaces": [
+    "P"
+   ],
+   "list_pipeline_jobs": [
+    "P"
+   ],
+   "list_pipeline_schedule_pipelines": [
+    "P"
+   ],
+   "list_pipeline_schedules": [
+    "P"
+   ],
+   "list_pipeline_trigger_jobs": [
+    "P"
+   ],
+   "list_pipeline_triggers": [
+    "P"
+   ],
+   "list_pipelines": [
+    "P"
+   ],
+   "list_project_iterations": [
+    "P"
+   ],
+   "list_project_members": [
+    "P"
+   ],
+   "list_project_runners": [
+    "P"
+   ],
+   "list_project_variables": [
+    "P"
+   ],
+   "list_project_vulnerabilities": [
+    "P",
+    "U"
+   ],
+   "list_projects": [
+    "P"
+   ],
+   "list_protected_branches": [
+    "P"
+   ],
+   "list_protected_tags": [
+    "P"
+   ],
+   "list_releases": [
+    "P",
+    "U"
+   ],
+   "list_snippets": [
+    "P",
+    "U"
+   ],
+   "list_tags": [
+    "P"
+   ],
+   "list_todos": [
+    "P",
+    "U"
+   ],
+   "list_webhook_events": [
+    "P",
+    "U"
+   ],
+   "list_webhooks": [
+    "P"
+   ],
+   "list_wiki_pages": [
+    "P",
+    "U"
+   ],
+   "list_work_item_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_work_item_note_emoji_reactions": [
+    "P",
+    "U"
+   ],
+   "list_work_item_notes": [
+    "P",
+    "U"
+   ],
+   "list_work_item_statuses": [
+    "P",
+    "U"
+   ],
+   "list_work_items": [
+    "P",
+    "U"
+   ],
+   "mark_all_todos_done": [
+    "E"
+   ],
+   "mark_todo_done": [
+    "E"
+   ],
+   "merge_merge_request": [
+    "E"
+   ],
+   "move_work_item": [
+    "E"
+   ],
+   "mr_discussions": [
+    "P",
+    "U"
+   ],
+   "my_issues": [
+    "P",
+    "U"
+   ],
+   "orbit_get_schema": [],
+   "orbit_get_status": [],
+   "orbit_list_tools": [],
+   "orbit_query": [
+    "P",
+    "U"
+   ],
+   "play_pipeline_job": [
+    "E"
+   ],
+   "play_pipeline_jobs": [
+    "E"
+   ],
+   "play_pipeline_schedule": [
+    "E"
+   ],
+   "promote_milestone": [
+    "E"
+   ],
+   "protect_branch": [
+    "E"
+   ],
+   "protect_tag": [
+    "E"
+   ],
+   "publish_draft_note": [
+    "E"
+   ],
+   "purge_dependency_proxy_cache": [
+    "E"
+   ],
+   "push_files": [
+    "E"
+   ],
+   "rebase_merge_request": [
+    "E"
+   ],
+   "reorder_issue": [
+    "E"
+   ],
+   "resolve_merge_request_thread": [
+    "E"
+   ],
+   "retry_pipeline": [
+    "E"
+   ],
+   "retry_pipeline_job": [
+    "E"
+   ],
+   "search_code": [
+    "P",
+    "U"
+   ],
+   "search_group_code": [
+    "P",
+    "U"
+   ],
+   "search_project_code": [
+    "P",
+    "U"
+   ],
+   "search_repositories": [
+    "P",
+    "U"
+   ],
+   "set_time_estimate": [
+    "E"
+   ],
+   "stop_environment": [
+    "E"
+   ],
+   "stop_stale_environments": [
+    "E"
+   ],
+   "take_ownership_pipeline_schedule": [
+    "E"
+   ],
+   "trigger_pipeline": [
+    "E"
+   ],
+   "unapprove_merge_request": [
+    "E"
+   ],
+   "unprotect_branch": [
+    "E"
+   ],
+   "unprotect_tag": [
+    "E"
+   ],
+   "update_default_branch": [
+    "E"
+   ],
+   "update_dependency_proxy_settings": [
+    "E"
+   ],
+   "update_deployment": [
+    "E"
+   ],
+   "update_draft_note": [
+    "E"
+   ],
+   "update_environment": [
+    "E"
+   ],
+   "update_file_patch": [
+    "E"
+   ],
+   "update_group_iteration": [
+    "E"
+   ],
+   "update_group_iteration_cadence": [
+    "E"
+   ],
+   "update_group_variable": [
+    "E"
+   ],
+   "update_group_wiki_page": [
+    "E"
+   ],
+   "update_issue": [
+    "E"
+   ],
+   "update_issue_description_patch": [
+    "E"
+   ],
+   "update_issue_note": [
+    "E"
+   ],
+   "update_label": [
+    "E"
+   ],
+   "update_merge_request": [
+    "E"
+   ],
+   "update_merge_request_discussion_note": [
+    "E"
+   ],
+   "update_merge_request_note": [
+    "E"
+   ],
+   "update_pipeline_metadata": [
+    "E"
+   ],
+   "update_pipeline_schedule": [
+    "E"
+   ],
+   "update_pipeline_schedule_variable": [
+    "E"
+   ],
+   "update_pipeline_trigger": [
+    "E"
+   ],
+   "update_project": [
+    "E"
+   ],
+   "update_project_variable": [
+    "E"
+   ],
+   "update_protected_branch": [
+    "E"
+   ],
+   "update_release": [
+    "E"
+   ],
+   "update_snippet": [
+    "E"
+   ],
+   "update_webhook": [
+    "E"
+   ],
+   "update_wiki_page": [
+    "E"
+   ],
+   "update_work_item": [
+    "E"
+   ],
+   "upload_markdown": [
+    "E"
+   ],
+   "validate_ci_lint": [
+    "P"
+   ],
+   "validate_project_ci_lint": [
+    "P"
+   ],
+   "verify_namespace": [
+    "P"
+   ],
+   "wait_for_job": [
+    "P"
+   ],
+   "wait_for_pipeline": [
+    "P"
+   ],
+   "whoami": [
+    "P"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "google-workspace",
+  "match": [
+   "workspace-mcp",
+   "google_workspace_mcp"
+  ],
+  "names": [
+   "google-workspace",
+   "workspace-mcp",
+   "google_workspace"
+  ],
+  "read_only_switches": [
+   "--read-only"
+  ],
+  "ro_tools": {
+   "append_table_rows": [],
+   "batch_modify_gmail_message_labels": [],
+   "batch_update_doc": [],
+   "batch_update_form": [],
+   "batch_update_presentation": [],
+   "check_drive_file_public_access": [
+    "P"
+   ],
+   "copy_drive_file": [],
+   "create_doc": [],
+   "create_drive_file": [],
+   "create_drive_folder": [],
+   "create_form": [],
+   "create_presentation": [],
+   "create_reaction": [],
+   "create_sheet": [],
+   "create_spreadsheet": [],
+   "create_table_with_data": [],
+   "debug_table_structure": [
+    "P"
+   ],
+   "download_chat_attachment": [
+    "P",
+    "U"
+   ],
+   "draft_gmail_message": [],
+   "export_doc_to_pdf": [],
+   "find_and_replace_doc": [],
+   "format_sheet_range": [],
+   "generate_trigger_code": [],
+   "get_contact": [
+    "P"
+   ],
+   "get_contact_group": [
+    "P"
+   ],
+   "get_doc_as_markdown": [
+    "P",
+    "U"
+   ],
+   "get_doc_content": [
+    "P",
+    "U"
+   ],
+   "get_drive_file_content": [
+    "P",
+    "U"
+   ],
+   "get_drive_file_download_url": [
+    "P"
+   ],
+   "get_drive_file_permissions": [
+    "P"
+   ],
+   "get_drive_shareable_link": [
+    "P"
+   ],
+   "get_events": [
+    "P",
+    "U"
+   ],
+   "get_form": [
+    "P"
+   ],
+   "get_form_response": [
+    "P",
+    "U"
+   ],
+   "get_gmail_attachment_content": [
+    "P",
+    "U"
+   ],
+   "get_gmail_message_content": [
+    "P",
+    "U"
+   ],
+   "get_gmail_messages_content_batch": [
+    "P",
+    "U"
+   ],
+   "get_gmail_thread_content": [
+    "P",
+    "U"
+   ],
+   "get_gmail_threads_content_batch": [
+    "P",
+    "U"
+   ],
+   "get_messages": [
+    "P",
+    "U"
+   ],
+   "get_presentation": [
+    "P",
+    "U"
+   ],
+   "get_script_activity": [
+    "P"
+   ],
+   "get_script_project": [
+    "P",
+    "U"
+   ],
+   "get_script_version": [
+    "P",
+    "U"
+   ],
+   "get_search_engine_info": [],
+   "get_spreadsheet_info": [
+    "P"
+   ],
+   "get_task": [
+    "P",
+    "U"
+   ],
+   "get_task_list": [
+    "P"
+   ],
+   "import_to_google_doc": [],
+   "import_to_google_sheets": [],
+   "import_to_google_slides": [],
+   "insert_doc_elements": [],
+   "insert_doc_image": [],
+   "inspect_doc_structure": [
+    "P"
+   ],
+   "list_calendars": [
+    "P"
+   ],
+   "list_contact_groups": [
+    "P"
+   ],
+   "list_contacts": [
+    "P"
+   ],
+   "list_docs_in_folder": [
+    "P"
+   ],
+   "list_drive_items": [
+    "P"
+   ],
+   "list_form_responses": [
+    "P",
+    "U"
+   ],
+   "list_gmail_filters": [
+    "P"
+   ],
+   "list_gmail_labels": [
+    "P"
+   ],
+   "list_presentation_comments": [
+    "P",
+    "U"
+   ],
+   "list_script_deployments": [
+    "P"
+   ],
+   "list_sheet_tables": [
+    "P"
+   ],
+   "list_spaces": [
+    "P"
+   ],
+   "list_spreadsheets": [
+    "P"
+   ],
+   "list_task_lists": [
+    "P"
+   ],
+   "list_tasks": [
+    "P",
+    "U"
+   ],
+   "manage_calendar": [],
+   "manage_conditional_formatting": [],
+   "manage_contact": [],
+   "manage_contact_group": [],
+   "manage_contacts_batch": [],
+   "manage_deployment": [],
+   "manage_doc_tab": [],
+   "manage_drive_access": [],
+   "manage_event": [],
+   "manage_focus_time": [],
+   "manage_gmail_filter": [],
+   "manage_gmail_label": [],
+   "manage_named_range": [],
+   "manage_out_of_office": [],
+   "manage_presentation_comment": [],
+   "manage_script_content": [],
+   "manage_script_project": [],
+   "manage_script_trigger": [],
+   "manage_script_version": [],
+   "manage_sheet_tab": [],
+   "manage_task": [],
+   "manage_task_list": [],
+   "modify_doc_text": [],
+   "modify_gmail_message_labels": [],
+   "modify_sheet_values": [],
+   "move_sheet_rows": [],
+   "query_freebusy": [
+    "P"
+   ],
+   "read_sheet_values": [
+    "P",
+    "U"
+   ],
+   "render_page_to_image": [
+    "P",
+    "U"
+   ],
+   "resize_sheet_dimensions": [],
+   "run_script_function": [],
+   "search_contacts": [
+    "P"
+   ],
+   "search_custom": [
+    "U"
+   ],
+   "search_docs": [
+    "P"
+   ],
+   "search_drive_files": [
+    "P",
+    "U"
+   ],
+   "search_gmail_messages": [
+    "P",
+    "U"
+   ],
+   "search_messages": [
+    "P",
+    "U"
+   ],
+   "send_gmail_message": [],
+   "send_message": [],
+   "set_drive_file_permissions": [],
+   "set_enabled_tools": [],
+   "set_publish_settings": [],
+   "start_google_auth": [],
+   "update_doc_headers_footers": [],
+   "update_drive_file": [],
+   "update_paragraph_style": []
+  },
+  "tools": {
+   "append_table_rows": [
+    "E"
+   ],
+   "batch_modify_gmail_message_labels": [
+    "E"
+   ],
+   "batch_update_doc": [
+    "E"
+   ],
+   "batch_update_form": [
+    "E"
+   ],
+   "batch_update_presentation": [
+    "E"
+   ],
+   "check_drive_file_public_access": [
+    "P"
+   ],
+   "copy_drive_file": [
+    "E"
+   ],
+   "create_doc": [
+    "E"
+   ],
+   "create_drive_file": [
+    "E"
+   ],
+   "create_drive_folder": [
+    "E"
+   ],
+   "create_form": [
+    "E"
+   ],
+   "create_presentation": [
+    "E"
+   ],
+   "create_reaction": [
+    "E"
+   ],
+   "create_sheet": [
+    "E"
+   ],
+   "create_spreadsheet": [
+    "E"
+   ],
+   "create_table_with_data": [
+    "E"
+   ],
+   "debug_table_structure": [
+    "P"
+   ],
+   "download_chat_attachment": [
+    "E",
+    "P",
+    "U"
+   ],
+   "draft_gmail_message": [
+    "E"
+   ],
+   "export_doc_to_pdf": [
+    "E"
+   ],
+   "find_and_replace_doc": [
+    "E"
+   ],
+   "format_sheet_range": [
+    "E"
+   ],
+   "generate_trigger_code": [],
+   "get_contact": [
+    "P"
+   ],
+   "get_contact_group": [
+    "P"
+   ],
+   "get_doc_as_markdown": [
+    "P",
+    "U"
+   ],
+   "get_doc_content": [
+    "P",
+    "U"
+   ],
+   "get_drive_file_content": [
+    "P",
+    "U"
+   ],
+   "get_drive_file_download_url": [
+    "P"
+   ],
+   "get_drive_file_permissions": [
+    "P"
+   ],
+   "get_drive_shareable_link": [
+    "P"
+   ],
+   "get_events": [
+    "P",
+    "U"
+   ],
+   "get_form": [
+    "P"
+   ],
+   "get_form_response": [
+    "P",
+    "U"
+   ],
+   "get_gmail_attachment_content": [
+    "P",
+    "U"
+   ],
+   "get_gmail_message_content": [
+    "P",
+    "U"
+   ],
+   "get_gmail_messages_content_batch": [
+    "P",
+    "U"
+   ],
+   "get_gmail_thread_content": [
+    "P",
+    "U"
+   ],
+   "get_gmail_threads_content_batch": [
+    "P",
+    "U"
+   ],
+   "get_messages": [
+    "P",
+    "U"
+   ],
+   "get_presentation": [
+    "P",
+    "U"
+   ],
+   "get_script_activity": [
+    "P"
+   ],
+   "get_script_project": [
+    "P",
+    "U"
+   ],
+   "get_script_version": [
+    "P",
+    "U"
+   ],
+   "get_search_engine_info": [],
+   "get_spreadsheet_info": [
+    "P"
+   ],
+   "get_task": [
+    "P",
+    "U"
+   ],
+   "get_task_list": [
+    "P"
+   ],
+   "import_to_google_doc": [
+    "E"
+   ],
+   "import_to_google_sheets": [
+    "E"
+   ],
+   "import_to_google_slides": [
+    "E"
+   ],
+   "insert_doc_elements": [
+    "E"
+   ],
+   "insert_doc_image": [
+    "E"
+   ],
+   "inspect_doc_structure": [
+    "P"
+   ],
+   "list_calendars": [
+    "P"
+   ],
+   "list_contact_groups": [
+    "P"
+   ],
+   "list_contacts": [
+    "P"
+   ],
+   "list_docs_in_folder": [
+    "P"
+   ],
+   "list_drive_items": [
+    "P"
+   ],
+   "list_form_responses": [
+    "P",
+    "U"
+   ],
+   "list_gmail_filters": [
+    "P"
+   ],
+   "list_gmail_labels": [
+    "P"
+   ],
+   "list_presentation_comments": [
+    "P",
+    "U"
+   ],
+   "list_script_deployments": [
+    "P"
+   ],
+   "list_sheet_tables": [
+    "P"
+   ],
+   "list_spaces": [
+    "P"
+   ],
+   "list_spreadsheets": [
+    "P"
+   ],
+   "list_task_lists": [
+    "P"
+   ],
+   "list_tasks": [
+    "P",
+    "U"
+   ],
+   "manage_calendar": [
+    "E"
+   ],
+   "manage_conditional_formatting": [
+    "E"
+   ],
+   "manage_contact": [
+    "E"
+   ],
+   "manage_contact_group": [
+    "E"
+   ],
+   "manage_contacts_batch": [
+    "E"
+   ],
+   "manage_deployment": [
+    "E"
+   ],
+   "manage_doc_tab": [
+    "E"
+   ],
+   "manage_drive_access": [
+    "E"
+   ],
+   "manage_event": [
+    "E"
+   ],
+   "manage_focus_time": [
+    "E"
+   ],
+   "manage_gmail_filter": [
+    "E"
+   ],
+   "manage_gmail_label": [
+    "E"
+   ],
+   "manage_named_range": [
+    "E"
+   ],
+   "manage_out_of_office": [
+    "E"
+   ],
+   "manage_presentation_comment": [
+    "E"
+   ],
+   "manage_script_content": [
+    "E"
+   ],
+   "manage_script_project": [
+    "E"
+   ],
+   "manage_script_trigger": [
+    "E"
+   ],
+   "manage_script_version": [
+    "E"
+   ],
+   "manage_sheet_tab": [
+    "E"
+   ],
+   "manage_task": [
+    "E"
+   ],
+   "manage_task_list": [
+    "E"
+   ],
+   "modify_doc_text": [
+    "E"
+   ],
+   "modify_gmail_message_labels": [
+    "E"
+   ],
+   "modify_sheet_values": [
+    "E"
+   ],
+   "move_sheet_rows": [
+    "E"
+   ],
+   "query_freebusy": [
+    "P"
+   ],
+   "read_sheet_values": [
+    "P",
+    "U"
+   ],
+   "render_page_to_image": [
+    "P",
+    "U"
+   ],
+   "resize_sheet_dimensions": [
+    "E"
+   ],
+   "run_script_function": [
+    "E"
+   ],
+   "search_contacts": [
+    "P"
+   ],
+   "search_custom": [
+    "U"
+   ],
+   "search_docs": [
+    "P"
+   ],
+   "search_drive_files": [
+    "P",
+    "U"
+   ],
+   "search_gmail_messages": [
+    "P",
+    "U"
+   ],
+   "search_messages": [
+    "P",
+    "U"
+   ],
+   "send_gmail_message": [
+    "E"
+   ],
+   "send_message": [
+    "E"
+   ],
+   "set_drive_file_permissions": [
+    "E"
+   ],
+   "set_enabled_tools": [],
+   "set_publish_settings": [
+    "E"
+   ],
+   "start_google_auth": [],
+   "update_doc_headers_footers": [
+    "E"
+   ],
+   "update_drive_file": [
+    "E"
+   ],
+   "update_paragraph_style": [
+    "E"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "grafana",
+  "match": [
+   "mcp-grafana"
+  ],
+  "names": [
+   "grafana"
+  ],
+  "read_only_switches": [
+   "--disable-write(=(1|t|true))?"
+  ],
+  "ro_tools": {
+   "add_activity_to_incident": [],
+   "alerting_manage_routing": [
+    "P"
+   ],
+   "alerting_routing_write": [],
+   "alerting_rules_read": [
+    "P"
+   ],
+   "alerting_rules_write": [],
+   "alerting_silences_read": [
+    "P"
+   ],
+   "alerting_silences_write": [],
+   "analyze_loki_labels": [
+    "P"
+   ],
+   "ask_assistant": [
+    "P",
+    "U"
+   ],
+   "check_datasources_health": [
+    "P"
+   ],
+   "create_annotation": [],
+   "create_datasource": [],
+   "create_folder": [],
+   "create_incident": [],
+   "create_notebook": [],
+   "create_snapshot": [],
+   "delete_annotation": [],
+   "delete_notebook": [],
+   "delete_snapshot": [],
+   "describe_sql_table": [
+    "P",
+    "U"
+   ],
+   "diff_tempo_traces": [
+    "P",
+    "U"
+   ],
+   "error_tracking_errors_read": [
+    "P",
+    "U"
+   ],
+   "error_tracking_errors_write": [],
+   "error_tracking_heatmaps_read": [
+    "P"
+   ],
+   "error_tracking_heatmaps_write": [],
+   "error_tracking_projects_read": [
+    "P"
+   ],
+   "error_tracking_projects_write": [],
+   "error_tracking_sourcemaps_read": [
+    "P"
+   ],
+   "error_tracking_sourcemaps_write": [],
+   "generate_deeplink": [],
+   "get_alert_group": [
+    "P",
+    "U"
+   ],
+   "get_annotation_tags": [
+    "P",
+    "U"
+   ],
+   "get_annotations": [
+    "P",
+    "U"
+   ],
+   "get_assertions": [
+    "P"
+   ],
+   "get_chart_options": [],
+   "get_current_oncall_users": [
+    "P"
+   ],
+   "get_dashboard_by_uid": [
+    "P"
+   ],
+   "get_dashboard_panel_queries": [
+    "P"
+   ],
+   "get_dashboard_property": [
+    "P"
+   ],
+   "get_dashboard_summary": [
+    "P"
+   ],
+   "get_datasource": [
+    "P"
+   ],
+   "get_doc": [],
+   "get_incident": [
+    "P",
+    "U"
+   ],
+   "get_notebook_by_uid": [
+    "P",
+    "U"
+   ],
+   "get_oncall_shift": [
+    "P"
+   ],
+   "get_panel_image": [
+    "P"
+   ],
+   "get_plugin": [
+    "P"
+   ],
+   "get_query_schema": [],
+   "get_resource_description": [
+    "P"
+   ],
+   "get_resource_permissions": [
+    "P"
+   ],
+   "get_role_assignments": [
+    "P"
+   ],
+   "get_role_details": [
+    "P"
+   ],
+   "get_snapshot": [
+    "P"
+   ],
+   "get_tempo_trace": [
+    "P",
+    "U"
+   ],
+   "get_tempo_traceql_docs": [],
+   "get_xray_trace": [
+    "P",
+    "U"
+   ],
+   "grafana_api_request": [
+    "P"
+   ],
+   "install_plugin": [],
+   "list_alert_groups": [
+    "P",
+    "U"
+   ],
+   "list_all_roles": [
+    "P"
+   ],
+   "list_cloud_logging_buckets": [
+    "P",
+    "U"
+   ],
+   "list_cloud_logging_projects": [
+    "P",
+    "U"
+   ],
+   "list_cloud_logging_views": [
+    "P",
+    "U"
+   ],
+   "list_cloudwatch_dimension_values": [
+    "P"
+   ],
+   "list_cloudwatch_dimensions": [
+    "P"
+   ],
+   "list_cloudwatch_log_group_fields": [
+    "P",
+    "U"
+   ],
+   "list_cloudwatch_log_groups": [
+    "P",
+    "U"
+   ],
+   "list_cloudwatch_metrics": [
+    "P"
+   ],
+   "list_cloudwatch_namespaces": [
+    "P"
+   ],
+   "list_dashboard_versions": [
+    "P"
+   ],
+   "list_datasources": [
+    "P"
+   ],
+   "list_graphite_metrics": [
+    "P"
+   ],
+   "list_graphite_tags": [
+    "P"
+   ],
+   "list_incident_custom_fields": [
+    "P",
+    "U"
+   ],
+   "list_incidents": [
+    "P",
+    "U"
+   ],
+   "list_loki_label_names": [
+    "P"
+   ],
+   "list_loki_label_values": [
+    "P"
+   ],
+   "list_notebooks": [
+    "P"
+   ],
+   "list_oncall_schedules": [
+    "P"
+   ],
+   "list_oncall_teams": [
+    "P"
+   ],
+   "list_oncall_users": [
+    "P"
+   ],
+   "list_prometheus_label_names": [
+    "P"
+   ],
+   "list_prometheus_label_values": [
+    "P"
+   ],
+   "list_prometheus_metric_metadata": [
+    "P"
+   ],
+   "list_prometheus_metric_names": [
+    "P"
+   ],
+   "list_provisioning_repositories": [
+    "P"
+   ],
+   "list_pyroscope_label_names": [
+    "P"
+   ],
+   "list_pyroscope_label_values": [
+    "P"
+   ],
+   "list_pyroscope_profile_types": [
+    "P"
+   ],
+   "list_snapshots": [
+    "P"
+   ],
+   "list_sql_databases": [
+    "P",
+    "U"
+   ],
+   "list_sql_tables": [
+    "P",
+    "U"
+   ],
+   "list_team_roles": [
+    "P"
+   ],
+   "list_teams": [
+    "P"
+   ],
+   "list_tempo_attribute_names": [
+    "P",
+    "U"
+   ],
+   "list_tempo_attribute_values": [
+    "P",
+    "U"
+   ],
+   "list_user_roles": [
+    "P"
+   ],
+   "list_users_by_org": [
+    "P"
+   ],
+   "query_azure_log_analytics": [
+    "P",
+    "U"
+   ],
+   "query_azure_monitor_metrics": [
+    "P"
+   ],
+   "query_azure_resource_graph": [
+    "P"
+   ],
+   "query_cloud_logging": [
+    "P",
+    "U"
+   ],
+   "query_cloudwatch": [
+    "P"
+   ],
+   "query_cloudwatch_logs": [
+    "P",
+    "U"
+   ],
+   "query_datasource": [
+    "P",
+    "U"
+   ],
+   "query_elasticsearch": [
+    "P",
+    "U"
+   ],
+   "query_graphite": [
+    "P"
+   ],
+   "query_graphite_density": [
+    "P"
+   ],
+   "query_influxdb": [
+    "P",
+    "U"
+   ],
+   "query_loki_logs": [
+    "P",
+    "U"
+   ],
+   "query_loki_patterns": [
+    "P"
+   ],
+   "query_loki_stats": [
+    "P"
+   ],
+   "query_prometheus": [
+    "P"
+   ],
+   "query_prometheus_histogram": [
+    "P"
+   ],
+   "query_pyroscope": [
+    "P"
+   ],
+   "query_quickwit": [
+    "P",
+    "U"
+   ],
+   "query_sql": [
+    "P",
+    "U"
+   ],
+   "query_tempo_exceptions": [
+    "P",
+    "U"
+   ],
+   "query_tempo_metrics": [
+    "P",
+    "U"
+   ],
+   "render_notebook_pdf": [
+    "P"
+   ],
+   "run_panel_query": [
+    "P",
+    "U"
+   ],
+   "save_chart": [],
+   "search_dashboards": [
+    "P"
+   ],
+   "search_docs": [],
+   "search_folders": [
+    "P"
+   ],
+   "search_notebooks": [
+    "P",
+    "U"
+   ],
+   "search_plugin_information": [],
+   "search_tempo_traces": [
+    "P",
+    "U"
+   ],
+   "search_xray_traces": [
+    "P",
+    "U"
+   ],
+   "suggest_loki_alloy_label_config": [],
+   "update_alert_group": [],
+   "update_annotation": [],
+   "update_dashboard": [],
+   "update_datasource": [],
+   "update_incident": [],
+   "update_notebook": [],
+   "user_info": [
+    "P"
+   ],
+   "validate_provisioning_file": [
+    "P"
+   ]
+  },
+  "tools": {
+   "add_activity_to_incident": [
+    "E"
+   ],
+   "alerting_manage_routing": [
+    "P"
+   ],
+   "alerting_routing_write": [
+    "E"
+   ],
+   "alerting_rules_read": [
+    "P"
+   ],
+   "alerting_rules_write": [
+    "E"
+   ],
+   "alerting_silences_read": [
+    "P"
+   ],
+   "alerting_silences_write": [
+    "E"
+   ],
+   "analyze_loki_labels": [
+    "P"
+   ],
+   "ask_assistant": [
+    "E",
+    "P",
+    "U"
+   ],
+   "check_datasources_health": [
+    "P"
+   ],
+   "create_annotation": [
+    "E"
+   ],
+   "create_datasource": [
+    "E"
+   ],
+   "create_folder": [
+    "E"
+   ],
+   "create_incident": [
+    "E"
+   ],
+   "create_notebook": [
+    "E"
+   ],
+   "create_snapshot": [
+    "E"
+   ],
+   "delete_annotation": [
+    "E"
+   ],
+   "delete_notebook": [
+    "E"
+   ],
+   "delete_snapshot": [
+    "E"
+   ],
+   "describe_sql_table": [
+    "P",
+    "U"
+   ],
+   "diff_tempo_traces": [
+    "P",
+    "U"
+   ],
+   "error_tracking_errors_read": [
+    "P",
+    "U"
+   ],
+   "error_tracking_errors_write": [
+    "E"
+   ],
+   "error_tracking_heatmaps_read": [
+    "P"
+   ],
+   "error_tracking_heatmaps_write": [
+    "E"
+   ],
+   "error_tracking_projects_read": [
+    "P"
+   ],
+   "error_tracking_projects_write": [
+    "E"
+   ],
+   "error_tracking_sourcemaps_read": [
+    "P"
+   ],
+   "error_tracking_sourcemaps_write": [
+    "E"
+   ],
+   "generate_deeplink": [],
+   "get_alert_group": [
+    "P",
+    "U"
+   ],
+   "get_annotation_tags": [
+    "P",
+    "U"
+   ],
+   "get_annotations": [
+    "P",
+    "U"
+   ],
+   "get_assertions": [
+    "P"
+   ],
+   "get_chart_options": [],
+   "get_current_oncall_users": [
+    "P"
+   ],
+   "get_dashboard_by_uid": [
+    "P"
+   ],
+   "get_dashboard_panel_queries": [
+    "P"
+   ],
+   "get_dashboard_property": [
+    "P"
+   ],
+   "get_dashboard_summary": [
+    "P"
+   ],
+   "get_datasource": [
+    "P"
+   ],
+   "get_doc": [],
+   "get_incident": [
+    "P",
+    "U"
+   ],
+   "get_notebook_by_uid": [
+    "P",
+    "U"
+   ],
+   "get_oncall_shift": [
+    "P"
+   ],
+   "get_panel_image": [
+    "P"
+   ],
+   "get_plugin": [
+    "P"
+   ],
+   "get_query_schema": [],
+   "get_resource_description": [
+    "P"
+   ],
+   "get_resource_permissions": [
+    "P"
+   ],
+   "get_role_assignments": [
+    "P"
+   ],
+   "get_role_details": [
+    "P"
+   ],
+   "get_snapshot": [
+    "P"
+   ],
+   "get_tempo_trace": [
+    "P",
+    "U"
+   ],
+   "get_tempo_traceql_docs": [],
+   "get_xray_trace": [
+    "P",
+    "U"
+   ],
+   "grafana_api_request": [
+    "E",
+    "P"
+   ],
+   "install_plugin": [
+    "E"
+   ],
+   "list_alert_groups": [
+    "P",
+    "U"
+   ],
+   "list_all_roles": [
+    "P"
+   ],
+   "list_cloud_logging_buckets": [
+    "P",
+    "U"
+   ],
+   "list_cloud_logging_projects": [
+    "P",
+    "U"
+   ],
+   "list_cloud_logging_views": [
+    "P",
+    "U"
+   ],
+   "list_cloudwatch_dimension_values": [
+    "P"
+   ],
+   "list_cloudwatch_dimensions": [
+    "P"
+   ],
+   "list_cloudwatch_log_group_fields": [
+    "P",
+    "U"
+   ],
+   "list_cloudwatch_log_groups": [
+    "P",
+    "U"
+   ],
+   "list_cloudwatch_metrics": [
+    "P"
+   ],
+   "list_cloudwatch_namespaces": [
+    "P"
+   ],
+   "list_dashboard_versions": [
+    "P"
+   ],
+   "list_datasources": [
+    "P"
+   ],
+   "list_graphite_metrics": [
+    "P"
+   ],
+   "list_graphite_tags": [
+    "P"
+   ],
+   "list_incident_custom_fields": [
+    "P",
+    "U"
+   ],
+   "list_incidents": [
+    "P",
+    "U"
+   ],
+   "list_loki_label_names": [
+    "P"
+   ],
+   "list_loki_label_values": [
+    "P"
+   ],
+   "list_notebooks": [
+    "P"
+   ],
+   "list_oncall_schedules": [
+    "P"
+   ],
+   "list_oncall_teams": [
+    "P"
+   ],
+   "list_oncall_users": [
+    "P"
+   ],
+   "list_prometheus_label_names": [
+    "P"
+   ],
+   "list_prometheus_label_values": [
+    "P"
+   ],
+   "list_prometheus_metric_metadata": [
+    "P"
+   ],
+   "list_prometheus_metric_names": [
+    "P"
+   ],
+   "list_provisioning_repositories": [
+    "P"
+   ],
+   "list_pyroscope_label_names": [
+    "P"
+   ],
+   "list_pyroscope_label_values": [
+    "P"
+   ],
+   "list_pyroscope_profile_types": [
+    "P"
+   ],
+   "list_snapshots": [
+    "P"
+   ],
+   "list_sql_databases": [
+    "P",
+    "U"
+   ],
+   "list_sql_tables": [
+    "P",
+    "U"
+   ],
+   "list_team_roles": [
+    "P"
+   ],
+   "list_teams": [
+    "P"
+   ],
+   "list_tempo_attribute_names": [
+    "P",
+    "U"
+   ],
+   "list_tempo_attribute_values": [
+    "P",
+    "U"
+   ],
+   "list_user_roles": [
+    "P"
+   ],
+   "list_users_by_org": [
+    "P"
+   ],
+   "query_azure_log_analytics": [
+    "P",
+    "U"
+   ],
+   "query_azure_monitor_metrics": [
+    "P"
+   ],
+   "query_azure_resource_graph": [
+    "P"
+   ],
+   "query_cloud_logging": [
+    "P",
+    "U"
+   ],
+   "query_cloudwatch": [
+    "P"
+   ],
+   "query_cloudwatch_logs": [
+    "P",
+    "U"
+   ],
+   "query_datasource": [
+    "E",
+    "P",
+    "U"
+   ],
+   "query_elasticsearch": [
+    "P",
+    "U"
+   ],
+   "query_graphite": [
+    "P"
+   ],
+   "query_graphite_density": [
+    "P"
+   ],
+   "query_influxdb": [
+    "E",
+    "P",
+    "U"
+   ],
+   "query_loki_logs": [
+    "P",
+    "U"
+   ],
+   "query_loki_patterns": [
+    "P"
+   ],
+   "query_loki_stats": [
+    "P"
+   ],
+   "query_prometheus": [
+    "P"
+   ],
+   "query_prometheus_histogram": [
+    "P"
+   ],
+   "query_pyroscope": [
+    "P"
+   ],
+   "query_quickwit": [
+    "P",
+    "U"
+   ],
+   "query_sql": [
+    "E",
+    "P",
+    "U"
+   ],
+   "query_tempo_exceptions": [
+    "P",
+    "U"
+   ],
+   "query_tempo_metrics": [
+    "P",
+    "U"
+   ],
+   "render_notebook_pdf": [
+    "P"
+   ],
+   "run_panel_query": [
+    "P",
+    "U"
+   ],
+   "save_chart": [
+    "E"
+   ],
+   "search_dashboards": [
+    "P"
+   ],
+   "search_docs": [],
+   "search_folders": [
+    "P"
+   ],
+   "search_notebooks": [
+    "P",
+    "U"
+   ],
+   "search_plugin_information": [],
+   "search_tempo_traces": [
+    "P",
+    "U"
+   ],
+   "search_xray_traces": [
+    "P",
+    "U"
+   ],
+   "suggest_loki_alloy_label_config": [],
+   "update_alert_group": [
+    "E"
+   ],
+   "update_annotation": [
+    "E"
+   ],
+   "update_dashboard": [
+    "E"
+   ],
+   "update_datasource": [
+    "E"
+   ],
+   "update_incident": [
+    "E"
+   ],
+   "update_notebook": [
+    "E"
+   ],
+   "user_info": [
+    "P"
+   ],
+   "validate_provisioning_file": [
+    "P"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "kubernetes",
+  "match": [
+   "kubernetes-mcp-server",
+   "openshift-mcp-server"
+  ],
+  "names": [
+   "kubernetes",
+   "k8s"
+  ],
+  "read_only_switches": [
+   "--read-only(=(1|t|true))?"
+  ],
+  "ro_tools": {
+   "api_resources_list": [
+    "P"
+   ],
+   "configuration_contexts_list": [
+    "P"
+   ],
+   "configuration_view": [
+    "P"
+   ],
+   "create_alert_rule": [],
+   "create_silence": [],
+   "delete_alert_rules": [],
+   "delete_silence": [],
+   "events_list": [
+    "P",
+    "U"
+   ],
+   "execute_instant_query": [
+    "P"
+   ],
+   "execute_range_query": [
+    "P"
+   ],
+   "get_alerts": [
+    "P"
+   ],
+   "get_label_names": [
+    "P"
+   ],
+   "get_label_values": [
+    "P"
+   ],
+   "get_series": [
+    "P"
+   ],
+   "get_silences": [
+    "P"
+   ],
+   "helm_install": [
+    "U"
+   ],
+   "helm_list": [
+    "P"
+   ],
+   "helm_uninstall": [],
+   "kcp_workspace_describe": [
+    "P"
+   ],
+   "kcp_workspaces_list": [
+    "P"
+   ],
+   "kiali_get_logs": [
+    "P",
+    "U"
+   ],
+   "kiali_get_mesh_status": [
+    "P"
+   ],
+   "kiali_get_mesh_traffic_graph": [
+    "P"
+   ],
+   "kiali_get_metrics": [
+    "P"
+   ],
+   "kiali_get_pod_performance": [
+    "P"
+   ],
+   "kiali_get_resource_details": [
+    "P"
+   ],
+   "kiali_get_trace_details": [
+    "P"
+   ],
+   "kiali_list_mesh_clusters": [
+    "P"
+   ],
+   "kiali_list_traces": [
+    "P"
+   ],
+   "kiali_manage_istio_config": [],
+   "kiali_manage_istio_config_read": [
+    "P"
+   ],
+   "korrel8r_create_goals_graph": [
+    "P"
+   ],
+   "korrel8r_create_neighbors_graph": [
+    "P"
+   ],
+   "korrel8r_get_console": [
+    "P"
+   ],
+   "korrel8r_get_objects": [
+    "P"
+   ],
+   "korrel8r_help": [],
+   "korrel8r_list_domain_classes": [
+    "P"
+   ],
+   "korrel8r_list_domains": [
+    "P"
+   ],
+   "korrel8r_show_in_console": [],
+   "list_alert_rules": [
+    "P"
+   ],
+   "list_alerts": [
+    "P"
+   ],
+   "list_metrics": [
+    "P"
+   ],
+   "loki_label_names": [
+    "P"
+   ],
+   "loki_label_values": [
+    "P"
+   ],
+   "loki_list_instances": [
+    "P"
+   ],
+   "loki_query_range": [
+    "P",
+    "U"
+   ],
+   "namespaces_list": [
+    "P"
+   ],
+   "netobserv_export_flows": [
+    "P"
+   ],
+   "netobserv_get_flow_metrics": [
+    "P"
+   ],
+   "netobserv_list_flows": [
+    "P"
+   ],
+   "nodes_log": [
+    "P",
+    "U"
+   ],
+   "nodes_stats_summary": [
+    "P"
+   ],
+   "nodes_top": [
+    "P"
+   ],
+   "otelcol_get_component_schema": [],
+   "otelcol_get_versions": [],
+   "otelcol_list_components": [],
+   "otelcol_validate_config": [],
+   "pods_delete": [],
+   "pods_exec": [
+    "P",
+    "U"
+   ],
+   "pods_get": [
+    "P"
+   ],
+   "pods_list": [
+    "P"
+   ],
+   "pods_list_in_namespace": [
+    "P"
+   ],
+   "pods_log": [
+    "P",
+    "U"
+   ],
+   "pods_run": [],
+   "pods_top": [
+    "P"
+   ],
+   "preview_alert_rule": [],
+   "projects_list": [
+    "P"
+   ],
+   "resources_create_or_update": [],
+   "resources_delete": [],
+   "resources_get": [
+    "P"
+   ],
+   "resources_list": [
+    "P"
+   ],
+   "resources_scale": [],
+   "show_timeseries": [
+    "P"
+   ],
+   "targets_list": [
+    "P"
+   ],
+   "tekton_pipeline_start": [],
+   "tekton_pipelinerun_diagnose": [
+    "P",
+    "U"
+   ],
+   "tekton_pipelinerun_lifecycle": [],
+   "tekton_pipelinerun_logs": [
+    "P",
+    "U"
+   ],
+   "tekton_task_start": [],
+   "tekton_taskrun_logs": [
+    "P",
+    "U"
+   ],
+   "tekton_taskrun_restart": [],
+   "tempo_get_trace_by_id": [
+    "P"
+   ],
+   "tempo_list_instances": [
+    "P"
+   ],
+   "tempo_search_tag_values": [
+    "P"
+   ],
+   "tempo_search_tags": [
+    "P"
+   ],
+   "tempo_search_traces": [
+    "P"
+   ],
+   "update_alert_rule": [],
+   "update_silence": [],
+   "vm_clone": [],
+   "vm_console_screenshot": [
+    "P",
+    "U"
+   ],
+   "vm_create": [],
+   "vm_create_from_template": [],
+   "vm_guest_info": [
+    "P",
+    "U"
+   ],
+   "vm_lifecycle": [],
+   "vm_troubleshoot": [
+    "P",
+    "U"
+   ]
+  },
+  "tools": {
+   "api_resources_list": [
+    "P"
+   ],
+   "configuration_contexts_list": [
+    "P"
+   ],
+   "configuration_view": [
+    "P"
+   ],
+   "create_alert_rule": [
+    "E"
+   ],
+   "create_silence": [
+    "E"
+   ],
+   "delete_alert_rules": [
+    "E"
+   ],
+   "delete_silence": [
+    "E"
+   ],
+   "events_list": [
+    "P",
+    "U"
+   ],
+   "execute_instant_query": [
+    "P"
+   ],
+   "execute_range_query": [
+    "P"
+   ],
+   "get_alerts": [
+    "P"
+   ],
+   "get_label_names": [
+    "P"
+   ],
+   "get_label_values": [
+    "P"
+   ],
+   "get_series": [
+    "P"
+   ],
+   "get_silences": [
+    "P"
+   ],
+   "helm_install": [
+    "E",
+    "U"
+   ],
+   "helm_list": [
+    "P"
+   ],
+   "helm_uninstall": [
+    "E"
+   ],
+   "kcp_workspace_describe": [
+    "P"
+   ],
+   "kcp_workspaces_list": [
+    "P"
+   ],
+   "kiali_get_logs": [
+    "P",
+    "U"
+   ],
+   "kiali_get_mesh_status": [
+    "P"
+   ],
+   "kiali_get_mesh_traffic_graph": [
+    "P"
+   ],
+   "kiali_get_metrics": [
+    "P"
+   ],
+   "kiali_get_pod_performance": [
+    "P"
+   ],
+   "kiali_get_resource_details": [
+    "P"
+   ],
+   "kiali_get_trace_details": [
+    "P"
+   ],
+   "kiali_list_mesh_clusters": [
+    "P"
+   ],
+   "kiali_list_traces": [
+    "P"
+   ],
+   "kiali_manage_istio_config": [
+    "E"
+   ],
+   "kiali_manage_istio_config_read": [
+    "P"
+   ],
+   "korrel8r_create_goals_graph": [
+    "P"
+   ],
+   "korrel8r_create_neighbors_graph": [
+    "P"
+   ],
+   "korrel8r_get_console": [
+    "P"
+   ],
+   "korrel8r_get_objects": [
+    "P"
+   ],
+   "korrel8r_help": [],
+   "korrel8r_list_domain_classes": [
+    "P"
+   ],
+   "korrel8r_list_domains": [
+    "P"
+   ],
+   "korrel8r_show_in_console": [
+    "E"
+   ],
+   "list_alert_rules": [
+    "P"
+   ],
+   "list_alerts": [
+    "P"
+   ],
+   "list_metrics": [
+    "P"
+   ],
+   "loki_label_names": [
+    "P"
+   ],
+   "loki_label_values": [
+    "P"
+   ],
+   "loki_list_instances": [
+    "P"
+   ],
+   "loki_query_range": [
+    "P",
+    "U"
+   ],
+   "namespaces_list": [
+    "P"
+   ],
+   "netobserv_export_flows": [
+    "P"
+   ],
+   "netobserv_get_flow_metrics": [
+    "P"
+   ],
+   "netobserv_list_flows": [
+    "P"
+   ],
+   "nodes_log": [
+    "P",
+    "U"
+   ],
+   "nodes_stats_summary": [
+    "P"
+   ],
+   "nodes_top": [
+    "P"
+   ],
+   "otelcol_get_component_schema": [],
+   "otelcol_get_versions": [],
+   "otelcol_list_components": [],
+   "otelcol_validate_config": [],
+   "pods_delete": [
+    "E"
+   ],
+   "pods_exec": [
+    "E",
+    "P",
+    "U"
+   ],
+   "pods_get": [
+    "P"
+   ],
+   "pods_list": [
+    "P"
+   ],
+   "pods_list_in_namespace": [
+    "P"
+   ],
+   "pods_log": [
+    "P",
+    "U"
+   ],
+   "pods_run": [
+    "E"
+   ],
+   "pods_top": [
+    "P"
+   ],
+   "preview_alert_rule": [],
+   "projects_list": [
+    "P"
+   ],
+   "resources_create_or_update": [
+    "E"
+   ],
+   "resources_delete": [
+    "E"
+   ],
+   "resources_get": [
+    "P"
+   ],
+   "resources_list": [
+    "P"
+   ],
+   "resources_scale": [
+    "E"
+   ],
+   "show_timeseries": [
+    "P"
+   ],
+   "targets_list": [
+    "P"
+   ],
+   "tekton_pipeline_start": [
+    "E"
+   ],
+   "tekton_pipelinerun_diagnose": [
+    "P",
+    "U"
+   ],
+   "tekton_pipelinerun_lifecycle": [
+    "E"
+   ],
+   "tekton_pipelinerun_logs": [
+    "P",
+    "U"
+   ],
+   "tekton_task_start": [
+    "E"
+   ],
+   "tekton_taskrun_logs": [
+    "P",
+    "U"
+   ],
+   "tekton_taskrun_restart": [
+    "E"
+   ],
+   "tempo_get_trace_by_id": [
+    "P"
+   ],
+   "tempo_list_instances": [
+    "P"
+   ],
+   "tempo_search_tag_values": [
+    "P"
+   ],
+   "tempo_search_tags": [
+    "P"
+   ],
+   "tempo_search_traces": [
+    "P"
+   ],
+   "update_alert_rule": [
+    "E"
+   ],
+   "update_silence": [
+    "E"
+   ],
+   "vm_clone": [
+    "E"
+   ],
+   "vm_console_screenshot": [
+    "P",
+    "U"
+   ],
+   "vm_create": [
+    "E"
+   ],
+   "vm_create_from_template": [
+    "E"
+   ],
+   "vm_guest_info": [
+    "P",
+    "U"
+   ],
+   "vm_lifecycle": [
+    "E"
+   ],
+   "vm_troubleshoot": [
+    "P",
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P"
+  ],
+  "id": "memory",
+  "match": [
+   "server-memory(?![a-z])"
+  ],
+  "names": [
+   "memory"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "add_observations": [],
+   "create_entities": [],
+   "create_relations": [],
+   "delete_entities": [],
+   "delete_observations": [],
+   "delete_relations": [],
+   "open_nodes": [
+    "P"
+   ],
+   "read_graph": [
+    "P"
+   ],
+   "search_nodes": [
+    "P"
+   ]
+  },
+  "tools": {
+   "add_observations": [],
+   "create_entities": [],
+   "create_relations": [],
+   "delete_entities": [],
+   "delete_observations": [],
+   "delete_relations": [],
+   "open_nodes": [
+    "P"
+   ],
+   "read_graph": [
+    "P"
+   ],
+   "search_nodes": [
+    "P"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P"
+  ],
+  "id": "mysql",
+  "match": [
+   "mcp-server-mysql"
+  ],
+  "names": [
+   "mysql"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "mysql_query": [
+    "P"
+   ]
+  },
+  "tools": {
+   "mysql_query": [
+    "P"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "notion",
+  "match": [
+   "notion-mcp-server"
+  ],
+  "names": [
+   "notion",
+   "notionapi"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "API-create-a-comment": [],
+   "API-create-a-data-source": [],
+   "API-delete-a-block": [],
+   "API-get-block-children": [
+    "P",
+    "U"
+   ],
+   "API-get-self": [
+    "P"
+   ],
+   "API-get-user": [
+    "P"
+   ],
+   "API-get-users": [
+    "P"
+   ],
+   "API-list-data-source-templates": [
+    "P"
+   ],
+   "API-move-page": [],
+   "API-patch-block-children": [],
+   "API-patch-page": [],
+   "API-post-page": [],
+   "API-post-search": [
+    "P",
+    "U"
+   ],
+   "API-query-data-source": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-block": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-comment": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-data-source": [
+    "P"
+   ],
+   "API-retrieve-a-database": [
+    "P"
+   ],
+   "API-retrieve-a-page": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-page-property": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-page-markdown": [
+    "P",
+    "U"
+   ],
+   "API-update-a-block": [],
+   "API-update-a-data-source": [],
+   "API-update-page-markdown": []
+  },
+  "tools": {
+   "API-create-a-comment": [
+    "E"
+   ],
+   "API-create-a-data-source": [
+    "E"
+   ],
+   "API-delete-a-block": [
+    "E"
+   ],
+   "API-get-block-children": [
+    "P",
+    "U"
+   ],
+   "API-get-self": [
+    "P"
+   ],
+   "API-get-user": [
+    "P"
+   ],
+   "API-get-users": [
+    "P"
+   ],
+   "API-list-data-source-templates": [
+    "P"
+   ],
+   "API-move-page": [
+    "E"
+   ],
+   "API-patch-block-children": [
+    "E"
+   ],
+   "API-patch-page": [
+    "E"
+   ],
+   "API-post-page": [
+    "E"
+   ],
+   "API-post-search": [
+    "P",
+    "U"
+   ],
+   "API-query-data-source": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-block": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-comment": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-data-source": [
+    "P"
+   ],
+   "API-retrieve-a-database": [
+    "P"
+   ],
+   "API-retrieve-a-page": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-a-page-property": [
+    "P",
+    "U"
+   ],
+   "API-retrieve-page-markdown": [
+    "P",
+    "U"
+   ],
+   "API-update-a-block": [
+    "E"
+   ],
+   "API-update-a-data-source": [
+    "E"
+   ],
+   "API-update-page-markdown": [
+    "E"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P"
+  ],
+  "id": "obsidian",
+  "match": [
+   "mcp-obsidian"
+  ],
+  "names": [
+   "obsidian",
+   "mcp-obsidian"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "obsidian_append_content": [],
+   "obsidian_batch_get_file_contents": [
+    "P"
+   ],
+   "obsidian_complex_search": [
+    "P"
+   ],
+   "obsidian_delete_file": [],
+   "obsidian_get_file_contents": [
+    "P"
+   ],
+   "obsidian_get_frontmatter": [
+    "P"
+   ],
+   "obsidian_get_periodic_note": [
+    "P"
+   ],
+   "obsidian_get_recent_changes": [
+    "P"
+   ],
+   "obsidian_get_recent_periodic_notes": [
+    "P"
+   ],
+   "obsidian_list_files_in_dir": [
+    "P"
+   ],
+   "obsidian_list_files_in_vault": [
+    "P"
+   ],
+   "obsidian_patch_content": [],
+   "obsidian_put_content": [],
+   "obsidian_search_by_tag": [
+    "P"
+   ],
+   "obsidian_simple_search": [
+    "P"
+   ]
+  },
+  "tools": {
+   "obsidian_append_content": [],
+   "obsidian_batch_get_file_contents": [
+    "P"
+   ],
+   "obsidian_complex_search": [
+    "P"
+   ],
+   "obsidian_delete_file": [],
+   "obsidian_get_file_contents": [
+    "P"
+   ],
+   "obsidian_get_frontmatter": [
+    "P"
+   ],
+   "obsidian_get_periodic_note": [
+    "P"
+   ],
+   "obsidian_get_recent_changes": [
+    "P"
+   ],
+   "obsidian_get_recent_periodic_notes": [
+    "P"
+   ],
+   "obsidian_list_files_in_dir": [
+    "P"
+   ],
+   "obsidian_list_files_in_vault": [
+    "P"
+   ],
+   "obsidian_patch_content": [],
+   "obsidian_put_content": [],
+   "obsidian_search_by_tag": [
+    "P"
+   ],
+   "obsidian_simple_search": [
+    "P"
    ]
   }
  },
@@ -740,7 +6314,8 @@ CATALOG = [
    ],
    "browser_drag": [],
    "browser_evaluate": [
-    "P"
+    "P",
+    "U"
    ],
    "browser_file_upload": [
     "P"
@@ -788,7 +6363,8 @@ CATALOG = [
    ],
    "browser_evaluate": [
     "E",
-    "P"
+    "P",
+    "U"
    ],
    "browser_file_upload": [
     "E",
@@ -1043,7 +6619,7 @@ CATALOG = [
    "supabase"
   ],
   "read_only_switches": [
-   "--read-only(?!=false)",
+   "--read-only(=(1|t|true))?",
    "read_only=true"
   ],
   "ro_tools": {
@@ -1328,6 +6904,1081 @@ CATALOG = [
     "U"
    ]
   }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "telegram",
+  "match": [
+   "telegram-mcp"
+  ],
+  "names": [
+   "telegram",
+   "telegram-mcp"
+  ],
+  "read_only_switches": [
+   "TELEGRAM_EXPOSED_TOOLS=read-only"
+  ],
+  "ro_tools": {
+   "add_chat_to_folder": [],
+   "add_contact": [],
+   "archive_chat": [],
+   "ban_user": [],
+   "block_user": [],
+   "clear_draft": [],
+   "create_channel": [],
+   "create_folder": [],
+   "create_forum_topic": [],
+   "create_group": [],
+   "create_poll": [],
+   "delete_chat_history": [],
+   "delete_chat_photo": [],
+   "delete_contact": [],
+   "delete_contact_alias": [],
+   "delete_folder": [],
+   "delete_forum_topic": [],
+   "delete_message": [],
+   "delete_messages_bulk": [],
+   "delete_profile_photo": [],
+   "delete_scheduled_message": [],
+   "demote_admin": [],
+   "disable_incoming_feed": [],
+   "download_media": [
+    "P",
+    "U"
+   ],
+   "download_story": [
+    "P",
+    "U"
+   ],
+   "edit_admin_rights": [],
+   "edit_chat_about": [],
+   "edit_chat_photo": [],
+   "edit_chat_title": [],
+   "edit_forum_topic": [],
+   "edit_message": [],
+   "edit_message_media": [],
+   "edit_scheduled_message": [],
+   "enable_forum_topics": [],
+   "enable_incoming_feed": [],
+   "export_chat_history": [
+    "P",
+    "U"
+   ],
+   "export_chat_invite": [],
+   "export_contacts": [
+    "P"
+   ],
+   "export_unread_messages": [
+    "P",
+    "U"
+   ],
+   "forward_message": [],
+   "forward_messages": [],
+   "get_admins": [
+    "P"
+   ],
+   "get_banned_users": [
+    "P"
+   ],
+   "get_blocked_users": [
+    "P"
+   ],
+   "get_bot_info": [
+    "P"
+   ],
+   "get_channel_stats": [
+    "P"
+   ],
+   "get_chat": [
+    "P",
+    "U"
+   ],
+   "get_chatlist_invite": [
+    "P"
+   ],
+   "get_chats": [
+    "P",
+    "U"
+   ],
+   "get_common_chats": [
+    "P",
+    "U"
+   ],
+   "get_community_chats": [
+    "P",
+    "U"
+   ],
+   "get_contact_chats": [
+    "P",
+    "U"
+   ],
+   "get_contact_ids": [
+    "P"
+   ],
+   "get_custom_emoji_pack": [
+    "P"
+   ],
+   "get_custom_emoji_packs": [
+    "P"
+   ],
+   "get_direct_chat_by_contact": [
+    "P",
+    "U"
+   ],
+   "get_drafts": [
+    "P",
+    "U"
+   ],
+   "get_folder": [
+    "P"
+   ],
+   "get_folder_limits": [
+    "P"
+   ],
+   "get_folder_snapshot": [
+    "P"
+   ],
+   "get_full_chat": [
+    "P",
+    "U"
+   ],
+   "get_full_user": [
+    "P",
+    "U"
+   ],
+   "get_gif_search": [
+    "P",
+    "U"
+   ],
+   "get_history": [
+    "P",
+    "U"
+   ],
+   "get_invite_link": [],
+   "get_last_interaction": [
+    "P",
+    "U"
+   ],
+   "get_me": [
+    "P"
+   ],
+   "get_media_info": [
+    "P"
+   ],
+   "get_member_admin_status": [
+    "P"
+   ],
+   "get_message_context": [
+    "P",
+    "U"
+   ],
+   "get_message_link": [
+    "P"
+   ],
+   "get_message_reactions": [
+    "P",
+    "U"
+   ],
+   "get_message_read_by": [
+    "P",
+    "U"
+   ],
+   "get_message_stats": [
+    "P"
+   ],
+   "get_messages": [
+    "P",
+    "U"
+   ],
+   "get_messages_after": [
+    "P",
+    "U"
+   ],
+   "get_messages_after_batch": [
+    "P",
+    "U"
+   ],
+   "get_participants": [
+    "P",
+    "U"
+   ],
+   "get_photo_sheet": [
+    "P",
+    "U"
+   ],
+   "get_pinned_messages": [
+    "P",
+    "U"
+   ],
+   "get_privacy_settings": [
+    "P"
+   ],
+   "get_quick_replies": [
+    "P"
+   ],
+   "get_recent_actions": [
+    "P",
+    "U"
+   ],
+   "get_scheduled_messages": [
+    "P",
+    "U"
+   ],
+   "get_send_as": [
+    "P"
+   ],
+   "get_sticker_sets": [
+    "P"
+   ],
+   "get_stories_feed": [
+    "P",
+    "U"
+   ],
+   "get_user_photos": [
+    "P",
+    "U"
+   ],
+   "get_user_status": [
+    "P"
+   ],
+   "import_chat_invite": [],
+   "import_contacts": [],
+   "incoming_feed_status": [
+    "P"
+   ],
+   "inspect_document": [
+    "P",
+    "U"
+   ],
+   "invite_to_group": [],
+   "join_chat_by_link": [],
+   "leave_chat": [],
+   "list_accounts": [
+    "P"
+   ],
+   "list_calls": [
+    "P"
+   ],
+   "list_chats": [
+    "P",
+    "U"
+   ],
+   "list_communities": [
+    "P",
+    "U"
+   ],
+   "list_contact_aliases": [
+    "P"
+   ],
+   "list_contacts": [
+    "P"
+   ],
+   "list_folders": [
+    "P"
+   ],
+   "list_forum_topic_icons": [
+    "P"
+   ],
+   "list_inline_buttons": [
+    "P",
+    "U"
+   ],
+   "list_messages": [
+    "P",
+    "U"
+   ],
+   "list_photos": [
+    "P",
+    "U"
+   ],
+   "list_stories": [
+    "P",
+    "U"
+   ],
+   "list_topics": [
+    "P",
+    "U"
+   ],
+   "mark_as_read": [],
+   "mark_messages_read": [],
+   "mark_topic_as_read": [],
+   "mute_chat": [],
+   "open_photo": [
+    "P",
+    "U"
+   ],
+   "pin_message": [],
+   "prepare_media_stream": [
+    "P"
+   ],
+   "prepare_upload": [],
+   "press_inline_button": [],
+   "preview_custom_emoji": [
+    "P"
+   ],
+   "prolong_web_view": [],
+   "promote_admin": [],
+   "remove_chat_from_folder": [],
+   "remove_reaction": [],
+   "remove_user": [],
+   "reorder_folders": [],
+   "reply_to_message": [],
+   "report_spam": [],
+   "resolve_phone": [
+    "P",
+    "U"
+   ],
+   "resolve_username": [
+    "P",
+    "U"
+   ],
+   "save_draft": [],
+   "search_contacts": [
+    "P"
+   ],
+   "search_global": [
+    "P",
+    "U"
+   ],
+   "search_messages": [
+    "P",
+    "U"
+   ],
+   "search_public_chats": [
+    "P",
+    "U"
+   ],
+   "search_public_posts": [
+    "P",
+    "U"
+   ],
+   "send_album": [],
+   "send_contact": [],
+   "send_file": [],
+   "send_gif": [],
+   "send_message": [],
+   "send_reaction": [],
+   "send_scheduled_message": [],
+   "send_scheduled_messages_now": [],
+   "send_sticker": [],
+   "send_typing": [],
+   "send_voice": [],
+   "set_bot_commands": [],
+   "set_contact_alias": [],
+   "set_default_chat_permissions": [],
+   "set_default_send_as": [],
+   "set_privacy_settings": [],
+   "set_profile_photo": [],
+   "set_quick_reply": [],
+   "subscribe_public_channel": [],
+   "toggle_slow_mode": [],
+   "transcribe_voice": [
+    "P",
+    "U"
+   ],
+   "unarchive_chat": [],
+   "unban_user": [],
+   "unblock_user": [],
+   "unmute_chat": [],
+   "unpin_all_messages": [],
+   "unpin_message": [],
+   "update_folder": [],
+   "update_profile": [],
+   "upgrade_group_to_supergroup": [],
+   "upload_file": [],
+   "view_video": [
+    "P",
+    "U"
+   ],
+   "vote_poll": [],
+   "wait_for_events": [
+    "P",
+    "U"
+   ],
+   "wait_for_new_message": [
+    "P",
+    "U"
+   ],
+   "wait_for_settled_message": [
+    "P",
+    "U"
+   ]
+  },
+  "tools": {
+   "add_chat_to_folder": [
+    "E"
+   ],
+   "add_contact": [
+    "E"
+   ],
+   "archive_chat": [
+    "E"
+   ],
+   "ban_user": [
+    "E"
+   ],
+   "block_user": [
+    "E"
+   ],
+   "clear_draft": [
+    "E"
+   ],
+   "create_channel": [
+    "E"
+   ],
+   "create_folder": [
+    "E"
+   ],
+   "create_forum_topic": [
+    "E"
+   ],
+   "create_group": [
+    "E"
+   ],
+   "create_poll": [
+    "E"
+   ],
+   "delete_chat_history": [
+    "E"
+   ],
+   "delete_chat_photo": [
+    "E"
+   ],
+   "delete_contact": [
+    "E"
+   ],
+   "delete_contact_alias": [
+    "E"
+   ],
+   "delete_folder": [
+    "E"
+   ],
+   "delete_forum_topic": [
+    "E"
+   ],
+   "delete_message": [
+    "E"
+   ],
+   "delete_messages_bulk": [
+    "E"
+   ],
+   "delete_profile_photo": [
+    "E"
+   ],
+   "delete_scheduled_message": [
+    "E"
+   ],
+   "demote_admin": [
+    "E"
+   ],
+   "disable_incoming_feed": [
+    "E"
+   ],
+   "download_media": [
+    "P",
+    "U"
+   ],
+   "download_story": [
+    "P",
+    "U"
+   ],
+   "edit_admin_rights": [
+    "E"
+   ],
+   "edit_chat_about": [
+    "E"
+   ],
+   "edit_chat_photo": [
+    "E"
+   ],
+   "edit_chat_title": [
+    "E"
+   ],
+   "edit_forum_topic": [
+    "E"
+   ],
+   "edit_message": [
+    "E"
+   ],
+   "edit_message_media": [
+    "E"
+   ],
+   "edit_scheduled_message": [
+    "E"
+   ],
+   "enable_forum_topics": [
+    "E"
+   ],
+   "enable_incoming_feed": [
+    "E"
+   ],
+   "export_chat_history": [
+    "P",
+    "U"
+   ],
+   "export_chat_invite": [
+    "E"
+   ],
+   "export_contacts": [
+    "P"
+   ],
+   "export_unread_messages": [
+    "P",
+    "U"
+   ],
+   "forward_message": [
+    "E"
+   ],
+   "forward_messages": [
+    "E"
+   ],
+   "get_admins": [
+    "P"
+   ],
+   "get_banned_users": [
+    "P"
+   ],
+   "get_blocked_users": [
+    "P"
+   ],
+   "get_bot_info": [
+    "P"
+   ],
+   "get_channel_stats": [
+    "P"
+   ],
+   "get_chat": [
+    "P",
+    "U"
+   ],
+   "get_chatlist_invite": [
+    "P"
+   ],
+   "get_chats": [
+    "P",
+    "U"
+   ],
+   "get_common_chats": [
+    "P",
+    "U"
+   ],
+   "get_community_chats": [
+    "P",
+    "U"
+   ],
+   "get_contact_chats": [
+    "P",
+    "U"
+   ],
+   "get_contact_ids": [
+    "P"
+   ],
+   "get_custom_emoji_pack": [
+    "P"
+   ],
+   "get_custom_emoji_packs": [
+    "P"
+   ],
+   "get_direct_chat_by_contact": [
+    "P",
+    "U"
+   ],
+   "get_drafts": [
+    "P",
+    "U"
+   ],
+   "get_folder": [
+    "P"
+   ],
+   "get_folder_limits": [
+    "P"
+   ],
+   "get_folder_snapshot": [
+    "P"
+   ],
+   "get_full_chat": [
+    "P",
+    "U"
+   ],
+   "get_full_user": [
+    "P",
+    "U"
+   ],
+   "get_gif_search": [
+    "P",
+    "U"
+   ],
+   "get_history": [
+    "P",
+    "U"
+   ],
+   "get_invite_link": [
+    "E"
+   ],
+   "get_last_interaction": [
+    "P",
+    "U"
+   ],
+   "get_me": [
+    "P"
+   ],
+   "get_media_info": [
+    "P"
+   ],
+   "get_member_admin_status": [
+    "P"
+   ],
+   "get_message_context": [
+    "P",
+    "U"
+   ],
+   "get_message_link": [
+    "P"
+   ],
+   "get_message_reactions": [
+    "P",
+    "U"
+   ],
+   "get_message_read_by": [
+    "P",
+    "U"
+   ],
+   "get_message_stats": [
+    "P"
+   ],
+   "get_messages": [
+    "P",
+    "U"
+   ],
+   "get_messages_after": [
+    "P",
+    "U"
+   ],
+   "get_messages_after_batch": [
+    "P",
+    "U"
+   ],
+   "get_participants": [
+    "P",
+    "U"
+   ],
+   "get_photo_sheet": [
+    "P",
+    "U"
+   ],
+   "get_pinned_messages": [
+    "P",
+    "U"
+   ],
+   "get_privacy_settings": [
+    "P"
+   ],
+   "get_quick_replies": [
+    "P"
+   ],
+   "get_recent_actions": [
+    "P",
+    "U"
+   ],
+   "get_scheduled_messages": [
+    "P",
+    "U"
+   ],
+   "get_send_as": [
+    "P"
+   ],
+   "get_sticker_sets": [
+    "P"
+   ],
+   "get_stories_feed": [
+    "P",
+    "U"
+   ],
+   "get_user_photos": [
+    "P",
+    "U"
+   ],
+   "get_user_status": [
+    "P"
+   ],
+   "import_chat_invite": [
+    "E"
+   ],
+   "import_contacts": [
+    "E"
+   ],
+   "incoming_feed_status": [
+    "P"
+   ],
+   "inspect_document": [
+    "P",
+    "U"
+   ],
+   "invite_to_group": [
+    "E"
+   ],
+   "join_chat_by_link": [
+    "E"
+   ],
+   "leave_chat": [
+    "E"
+   ],
+   "list_accounts": [
+    "P"
+   ],
+   "list_calls": [
+    "P"
+   ],
+   "list_chats": [
+    "P",
+    "U"
+   ],
+   "list_communities": [
+    "P",
+    "U"
+   ],
+   "list_contact_aliases": [
+    "P"
+   ],
+   "list_contacts": [
+    "P"
+   ],
+   "list_folders": [
+    "P"
+   ],
+   "list_forum_topic_icons": [
+    "P"
+   ],
+   "list_inline_buttons": [
+    "P",
+    "U"
+   ],
+   "list_messages": [
+    "P",
+    "U"
+   ],
+   "list_photos": [
+    "P",
+    "U"
+   ],
+   "list_stories": [
+    "P",
+    "U"
+   ],
+   "list_topics": [
+    "P",
+    "U"
+   ],
+   "mark_as_read": [
+    "E"
+   ],
+   "mark_messages_read": [
+    "E"
+   ],
+   "mark_topic_as_read": [
+    "E"
+   ],
+   "mute_chat": [
+    "E"
+   ],
+   "open_photo": [
+    "P",
+    "U"
+   ],
+   "pin_message": [
+    "E"
+   ],
+   "prepare_media_stream": [
+    "P"
+   ],
+   "prepare_upload": [
+    "E"
+   ],
+   "press_inline_button": [
+    "E"
+   ],
+   "preview_custom_emoji": [
+    "P"
+   ],
+   "prolong_web_view": [
+    "E"
+   ],
+   "promote_admin": [
+    "E"
+   ],
+   "remove_chat_from_folder": [
+    "E"
+   ],
+   "remove_reaction": [
+    "E"
+   ],
+   "remove_user": [
+    "E"
+   ],
+   "reorder_folders": [
+    "E"
+   ],
+   "reply_to_message": [
+    "E"
+   ],
+   "report_spam": [
+    "E"
+   ],
+   "resolve_phone": [
+    "P",
+    "U"
+   ],
+   "resolve_username": [
+    "P",
+    "U"
+   ],
+   "save_draft": [
+    "E"
+   ],
+   "search_contacts": [
+    "P"
+   ],
+   "search_global": [
+    "P",
+    "U"
+   ],
+   "search_messages": [
+    "P",
+    "U"
+   ],
+   "search_public_chats": [
+    "P",
+    "U"
+   ],
+   "search_public_posts": [
+    "P",
+    "U"
+   ],
+   "send_album": [
+    "E"
+   ],
+   "send_contact": [
+    "E"
+   ],
+   "send_file": [
+    "E"
+   ],
+   "send_gif": [
+    "E"
+   ],
+   "send_message": [
+    "E"
+   ],
+   "send_reaction": [
+    "E"
+   ],
+   "send_scheduled_message": [
+    "E"
+   ],
+   "send_scheduled_messages_now": [
+    "E"
+   ],
+   "send_sticker": [
+    "E"
+   ],
+   "send_typing": [
+    "E"
+   ],
+   "send_voice": [
+    "E"
+   ],
+   "set_bot_commands": [
+    "E"
+   ],
+   "set_contact_alias": [
+    "E"
+   ],
+   "set_default_chat_permissions": [
+    "E"
+   ],
+   "set_default_send_as": [
+    "E"
+   ],
+   "set_privacy_settings": [
+    "E"
+   ],
+   "set_profile_photo": [
+    "E"
+   ],
+   "set_quick_reply": [
+    "E"
+   ],
+   "subscribe_public_channel": [
+    "E"
+   ],
+   "toggle_slow_mode": [
+    "E"
+   ],
+   "transcribe_voice": [
+    "P",
+    "U"
+   ],
+   "unarchive_chat": [
+    "E"
+   ],
+   "unban_user": [
+    "E"
+   ],
+   "unblock_user": [
+    "E"
+   ],
+   "unmute_chat": [
+    "E"
+   ],
+   "unpin_all_messages": [
+    "E"
+   ],
+   "unpin_message": [
+    "E"
+   ],
+   "update_folder": [
+    "E"
+   ],
+   "update_profile": [
+    "E"
+   ],
+   "upgrade_group_to_supergroup": [
+    "E"
+   ],
+   "upload_file": [
+    "E"
+   ],
+   "view_video": [
+    "P",
+    "U"
+   ],
+   "vote_poll": [
+    "E"
+   ],
+   "wait_for_events": [
+    "P",
+    "U"
+   ],
+   "wait_for_new_message": [
+    "P",
+    "U"
+   ],
+   "wait_for_settled_message": [
+    "P",
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "whatsapp",
+  "match": [
+   "whatsapp-mcp"
+  ],
+  "names": [
+   "whatsapp"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "download_media": [
+    "P",
+    "U"
+   ],
+   "get_chat": [
+    "P",
+    "U"
+   ],
+   "get_contact_chats": [
+    "P",
+    "U"
+   ],
+   "get_direct_chat_by_contact": [
+    "P",
+    "U"
+   ],
+   "get_last_interaction": [
+    "P",
+    "U"
+   ],
+   "get_message_context": [
+    "P",
+    "U"
+   ],
+   "list_chats": [
+    "P",
+    "U"
+   ],
+   "list_messages": [
+    "P",
+    "U"
+   ],
+   "search_contacts": [
+    "P"
+   ],
+   "send_audio_message": [
+    "P"
+   ],
+   "send_file": [
+    "P"
+   ],
+   "send_message": []
+  },
+  "tools": {
+   "download_media": [
+    "P",
+    "U"
+   ],
+   "get_chat": [
+    "P",
+    "U"
+   ],
+   "get_contact_chats": [
+    "P",
+    "U"
+   ],
+   "get_direct_chat_by_contact": [
+    "P",
+    "U"
+   ],
+   "get_last_interaction": [
+    "P",
+    "U"
+   ],
+   "get_message_context": [
+    "P",
+    "U"
+   ],
+   "list_chats": [
+    "P",
+    "U"
+   ],
+   "list_messages": [
+    "P",
+    "U"
+   ],
+   "search_contacts": [
+    "P"
+   ],
+   "send_audio_message": [
+    "E",
+    "P"
+   ],
+   "send_file": [
+    "E",
+    "P"
+   ],
+   "send_message": [
+    "E"
+   ]
+  }
  }
 ]
 SYNCED_TABLE = os.environ.get("RAIVANA_HOOK_TABLE") or os.path.join(os.path.expanduser("~"),
@@ -1374,16 +8025,145 @@ def configured_servers(cwd):
     return out
 
 
-def manifest_for(name, cfg):
-    blob = " ".join([name, str(cfg.get("command") or ""), *map(str, cfg.get("args") or []), str(cfg.get("url") or ""),
-                     str(cfg.get("package") or "")])
-    for m in CATALOG:
-        if any(re.search(p, blob, re.I) for p in m["match"]):
-            return m
-    for m in CATALOG:
-        if name.lower() in m["names"]:
-            return m
+# ----------------------------------------------------------------------------------------- which server is it
+# Programs that launch a server named by an argument, with the subcommands that come before that argument.
+LAUNCHERS = {"npx": (), "bunx": (), "pnpx": (), "uvx": (), "node": (), "tsx": (), "python": (), "py": (),
+             "npm": ("exec", "x"), "pnpm": ("dlx", "exec"), "yarn": ("dlx",), "bun": ("x", "run"),
+             "deno": ("run",), "uv": ("run", "tool"), "pipx": ("run",), "docker": ("run", "container"),
+             "podman": ("run", "container")}
+# Launcher options whose value says what is launched, and options whose value does not.
+NAMING = ("--directory", "--project", "--from", "--package", "--spec")
+VALUED = {
+    "docker": ("-v", "--volume", "--mount", "-e", "--env", "--env-file", "--name", "-w", "--workdir", "--network",
+               "--net", "-l", "--label", "-p", "--publish", "-u", "--user", "--entrypoint", "--platform", "--pull",
+               "--add-host", "-m", "--memory", "--cpus", "--gpus", "--restart", "-h", "--hostname"),
+    "uv": ("--with", "--python", "-p", "--index", "--index-url", "--extra-index-url", "--env-file", "--extra",
+           "--group"),
+    "npx": ("--registry", "--cache", "--loglevel", "--userconfig", "--prefix"),
+    "node": ("-r", "--require", "--import", "--loader", "--env-file"),
+    "python": ("-W", "-X"),
+}
+VALUED["podman"], VALUED["uvx"], VALUED["py"] = VALUED["docker"], VALUED["uv"], VALUED["python"]
+VALUED["npm"] = VALUED["npx"]
+# Bridges that start or reach the server named in the rest of the command line.
+BRIDGES = ("mcp-remote", "supergateway", "mcp-proxy")
+
+
+def words(text):
+    import shlex
+    try:
+        return [w.strip("\"'") for w in shlex.split(text, posix=False)]
+    except ValueError:
+        return text.split()
+
+
+def program(path):
+    name = re.split(r"[\\/]", path)[-1].lower()
+    name = re.sub(r"\.(exe|cmd|bat|ps1)$", "", name)
+    return "python" if re.fullmatch(r"python[\d.]*w?", name) else name
+
+
+def launch_target(argv):
+    """The words of a command line that name the server, best first. Arguments meant for the server itself, such as
+    the folders a filesystem server may read, are left out: a folder can be called anything."""
+    if not argv:
+        return []
+    prog, rest = program(argv[0]), argv[1:]
+    if prog == "cmd":
+        return launch_target([a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")])
+    if prog in ("env", "sudo"):
+        while rest and (rest[0].startswith("-") or re.match(r"\w+=", rest[0])):
+            rest = rest[1:]
+        return launch_target(rest)
+    if prog in ("bash", "sh", "zsh") and len(rest) > 1 and re.fullmatch(r"-\w*c", rest[0]):
+        return launch_target(words(rest[1]))
+    if prog not in LAUNCHERS:
+        return [argv[0]]
+    named, i = [], 0
+    while i < len(rest):
+        arg = rest[i]
+        flag, eq, value = arg.partition("=")
+        if arg.startswith("-") and arg != "--":
+            takes_name = flag in NAMING or (flag == "-p" and prog in ("npx", "npm"))
+            if prog == "python" and flag == "-m":  # a module name: mcp_server_fetch is the package mcp-server-fetch
+                return [w for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
+            if eq:
+                if takes_name:
+                    named.append(value)
+            elif takes_name:
+                named += rest[i + 1:i + 2]
+                i += 1
+            elif flag in VALUED.get(prog, ()):
+                i += 1
+        elif arg != "--" and arg not in LAUNCHERS[prog]:
+            if program(arg) in LAUNCHERS:  # uv run python -m server
+                return launch_target(rest[i:]) + named
+            if any(b in arg for b in BRIDGES):
+                return [arg] + [w for a in rest[i + 1:] for w in words(a)]
+            return [arg] + named
+        i += 1
+    return named
+
+
+def pick_manifest(name, cfg, catalog):
+    """The catalog entry for a configured server, or None. In order: what its URL or command launches; the name it
+    is configured under; and, for a launcher this code does not know, any argument that is not a path."""
+    def hit(word):
+        ends = [(m.end(), -i) for i, c in enumerate(catalog) for p in c["match"] for m in re.finditer(p, word, re.I)]
+        return catalog[-max(ends)[1]] if ends else None  # the last match: in a path, that is the program
+
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command") or ""
+    if isinstance(command, list):
+        argv = [str(c) for c in command] + args
+    else:
+        argv = ([str(command)] if args else words(str(command))) + args
+    urls = [str(cfg[k]) for k in ("url", "serverUrl", "httpUrl", "package") if cfg.get(k)]
+    for word in urls + launch_target(argv):
+        found = hit(word)
+        if found:
+            return found
+    for c in catalog:
+        if name.lower() in [n.lower() for n in c["names"]]:
+            return c
+    rest = [a for a in argv if not re.match(r"[/~.\\]|[A-Za-z]:[\\/]", a)] if argv and \
+        program(argv[0]) not in LAUNCHERS else []
+    for word in [name] + rest:
+        found = hit(word)
+        if found:
+            return found
     return None
+
+
+def switch_words(cfg):
+    """Where a read-only switch can be set, one setting per word: each argument, each argument with the one after it
+    (`--mode readonly`), each environment variable and header as NAME=value, the URL and each of its query
+    parameters. A switch pattern must match a whole word, so `--read-only=false`, or a value that merely contains a
+    switch, does not count."""
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command")
+    if isinstance(command, list):
+        args = [str(c) for c in command[1:]] + args
+    elif command and not args:
+        args = words(str(command))[1:]
+    out = args + [a + " " + b for a, b in zip(args, args[1:], strict=False)]
+    for key in ("env", "headers", "http_headers"):
+        values = cfg.get(key)
+        if isinstance(values, dict):
+            out += [str(k) + "=" + str(v).strip() for k, v in values.items()]
+    for key in ("url", "serverUrl", "httpUrl"):
+        if cfg.get(key):
+            url = str(cfg[key])
+            out += [url, url.split("?")[0]] + [q for q in re.split(r"[&;]", url.partition("?")[2]) if q]
+    return out
+
+
+def read_only_on(cfg, patterns):
+    """True when one of a manifest's read-only switches is set in this server's configuration."""
+    found = switch_words(cfg)
+    return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
 
 
 def resolve_table(data):
@@ -1394,19 +8174,188 @@ def resolve_table(data):
             raise ValueError("synced table is not a JSON object")
         table.update(synced)
     for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
-        m = manifest_for(name, cfg)
+        m = pick_manifest(name, cfg, CATALOG)
         if m is None:
             continue
-        switches = " ".join([*map(str, cfg.get("args") or []),
-                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items()),
-                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
-        read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
+        read_only = read_only_on(cfg, m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}
     return table
 DECISION_FORMAT = "exit2"
 BUILTINS = {}
-STATE_DIR = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(tempfile.gettempdir(), "raivana-hook")
+
+# ----------------------------------------------------------------------------------------- session state and log
+LOCK_WAIT = 5.0  # seconds; below every client's hook timeout, so waiting too long refuses instead of timing out
+LOG_MAX = 5 * 1024 * 1024  # bytes; then the log moves to decisions.previous.jsonl and the chain continues
+
+
+def private_dir(path):
+    """Create `path` for this user only, or refuse it: a folder someone else controls could rewrite the state."""
+    import stat
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    st = os.lstat(path)
+    if not stat.S_ISDIR(st.st_mode):
+        raise PermissionError("the state directory is not a plain directory: " + path)
+    if hasattr(os, "getuid"):
+        if st.st_uid != os.getuid():
+            raise PermissionError("the state directory belongs to another user: " + path)
+        if st.st_mode & 0o022:
+            os.chmod(path, 0o700)
+    return path
+
+
+def state_dir():
+    """Always the same folder: falling back to another one would forget what the session already holds. Where the
+    home folder is not writable (some containers), set RAIVANA_HOOK_STATE_DIR; until then every MCP call is refused."""
+    path = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(os.path.expanduser("~"), ".raivana", "state")
+    path = private_dir(path)
+    if not os.access(path, os.W_OK):
+        raise PermissionError("the state directory is not writable: " + path)
+    return path
+
+
+def open_private(path, flags):
+    """Open without following a symlink, so a planted link cannot redirect a write."""
+    return os.open(path, flags | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0), 0o600)
+
+
+class Locked:
+    """One lock for the state files and the log. Clients run hooks for parallel tool calls at the same time; without
+    it, two of them read the same state and one overwrites what the other recorded."""
+
+    def __init__(self, folder):
+        self.path = os.path.join(folder, "lock")
+
+    def __enter__(self):
+        import errno
+        import time
+        self.fd = open_private(self.path, os.O_RDWR | os.O_CREAT)
+        deadline = time.monotonic() + LOCK_WAIT
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    msvcrt.locking(self.fd, msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(self.fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except OSError as exc:
+                busy = exc.errno in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK, errno.EDEADLK)
+                if not busy or time.monotonic() > deadline:
+                    os.close(self.fd)
+                    raise
+                time.sleep(0.01)
+
+    def __exit__(self, *exc):
+        if os.name == "nt":
+            import msvcrt
+            os.lseek(self.fd, 0, os.SEEK_SET)
+            msvcrt.locking(self.fd, msvcrt.LK_UNLCK, 1)
+        os.close(self.fd)  # releases the POSIX lock
+
+
+def last_hash(path):
+    """(hash of the last log line, whether the file ends in a newline), reading only the end of the file."""
+    try:
+        fd = open_private(path, os.O_RDONLY)
+    except FileNotFoundError:
+        return "0" * 64, True
+    with os.fdopen(fd, "rb") as fh:
+        size = fh.seek(0, os.SEEK_END)
+        fh.seek(max(0, size - 65536))
+        tail = fh.read()
+    lines = tail.splitlines()
+    if not lines:
+        return "0" * 64, True
+    try:
+        prev = json.loads(lines[-1])["hash"]
+    except (ValueError, KeyError, TypeError):  # a torn or edited line: chain over its bytes, so it stays visible
+        prev = hashlib.sha256(lines[-1]).hexdigest()
+    return prev, tail.endswith(b"\n")
+
+
+def log(folder, entry):
+    """Append one decision, chained to the previous line. Call it with the lock held."""
+    path = os.path.join(folder, "decisions.jsonl")
+    prev, complete = last_hash(path)
+    if os.path.exists(path) and os.path.getsize(path) > LOG_MAX:
+        os.replace(path, os.path.join(folder, "decisions.previous.jsonl"))
+        complete = True
+    entry["prev"] = prev
+    entry["hash"] = hashlib.sha256((prev + json.dumps(entry, sort_keys=True)).encode()).hexdigest()
+    line = ("" if complete else "\n") + json.dumps(entry, sort_keys=True) + "\n"
+    with os.fdopen(open_private(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND), "ab") as fh:
+        fh.write(line.encode())
+
+
+def load_state(path):
+    """This session's record, or a clean one for a new session. A record is never dropped for being old: a session
+    can be resumed. Unreadable state raises, which refuses the call."""
+    try:
+        fd = open_private(path, os.O_RDONLY)
+    except FileNotFoundError:
+        return {"P": [], "U": []}
+    with os.fdopen(fd, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def session_key(session, cwd):
+    """A client that sends no session id gets one record per folder."""
+    return session or "no-session:" + os.path.realpath(cwd or ".")
+
+
+def reset(cwd):
+    """Remove the per-folder record of a client that sends no session id; return what was done."""
+    folder = state_dir()
+    path = os.path.join(folder, hashlib.sha256(session_key("", cwd).encode()).hexdigest()[:16] + ".json")
+    with Locked(folder):
+        if not os.path.exists(path):
+            return "raivana guard: no record for " + os.path.abspath(cwd)
+        os.unlink(path)
+        log(folder, {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                     "session": os.path.basename(path)[:16], "decision": "reset", "rule": "user-reset"})
+    return "raivana guard: started over for " + os.path.abspath(cwd)
+
+
+def save_state(folder, path, state):
+    fd, tmp = tempfile.mkstemp(prefix=".state-", dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
+
+
+def decide(session, cwd, label, legs, finding):
+    """None to allow, or the reason to refuse. Records the call and what it brought into the session."""
+    sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
+    folder = state_dir()
+    path = os.path.join(folder, sid + ".json")
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+    entry = {"ts": now, "session": sid, "tool": label, "legs": sorted(legs), "finding": finding}
+    with Locked(folder):
+        state = load_state(path)
+        # what the session held before this call, plus this call's own private read; this call's untrusted input
+        # arrives in its response, after the egress decision, so it cannot have steered this call
+        held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
+        if "E" in legs and {"P", "U"} <= held:
+            log(folder, dict(entry, decision="deny", rule="no-egress-after-private-and-untrusted"))
+            return ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from "
+                    + (state.get("P") or [label])[0] + ") and untrusted input (from "
+                    + (state.get("U") or [label])[0] + "), and " + label + " can send data out. Policy: no egress "
+                    "once a session holds both (lethal trifecta). "
+                    + ("Start a new session for this step, or ask the user to change the policy." if session else
+                       "This client sends no session id, so the record covers this folder: the user can run "
+                       "`python3 raivana_guard.py --reset` in " + os.path.abspath(cwd or ".") + " to start over."))
+        for k in ("P", "U"):
+            if k in legs and label not in state.setdefault(k, []):
+                state[k].append(label)
+        save_state(folder, path, state)
+        log(folder, dict(entry, decision="allow", rule="no-trifecta-yet"))
+    return None
 
 
 def legs_for(tool):
@@ -1422,20 +8371,6 @@ def legs_for(tool):
     return None, None
 
 
-def log(entry):
-    path = os.path.join(STATE_DIR, "decisions.jsonl")
-    prev = "0" * 64
-    if os.path.exists(path):
-        with open(path, "rb") as fh:
-            lines = fh.read().splitlines()
-        if lines:
-            prev = json.loads(lines[-1]).get("hash", prev)
-    entry["prev"] = prev
-    entry["hash"] = hashlib.sha256((prev + json.dumps(entry, sort_keys=True)).encode()).hexdigest()
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, sort_keys=True) + "\n")
-
-
 def main():
     data = json.loads(sys.stdin.read())
     global TABLE
@@ -1446,42 +8381,17 @@ def main():
     legs, finding = legs_for(tool)
     if legs is None:
         return 0  # not a tool this hook governs
-    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
-    sid = hashlib.sha256(str(data.get("session_id") or "no-session").encode()).hexdigest()[:16]
-    state_path = os.path.join(STATE_DIR, sid + ".json")
-    state = {"P": [], "U": []}
-    if os.path.exists(state_path):
-        with open(state_path, encoding="utf-8") as fh:
-            state = json.load(fh)
-    # what the session held before this call, plus this call's own private read; this call's untrusted input
-    # arrives in its response, after the egress decision, so it cannot have steered this call
-    held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    entry = {"ts": now, "session": sid, "tool": tool, "legs": sorted(legs), "finding": finding}
-    if "E" in legs and {"P", "U"} <= held:
-        src_p = (state.get("P") or [tool])[0]
-        src_u = (state.get("U") or [tool])[0]
-        reason = ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from "
-                  + src_p + ") and untrusted input (from " + src_u + "), and " + tool + " can send data out. "
-                  "Policy: no egress once a session holds both (lethal trifecta). Start a new session for this "
-                  "step, or ask the user to change the policy.")
-        log(dict(entry, decision="deny", rule="no-egress-after-private-and-untrusted"))
-        if DECISION_FORMAT == "json":
-            sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                                                "permissionDecision": "deny",
-                                                                "permissionDecisionReason": reason}}))
-            return 0
-        sys.stderr.write(reason + "\n")
-        return 2
-    for k in ("P", "U"):
-        if k in legs and tool not in state.setdefault(k, []):
-            state[k].append(tool)
-    tmp = state_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(state, fh)
-    os.replace(tmp, state_path)
-    log(dict(entry, decision="allow", rule="no-trifecta-yet"))
-    return 0
+    session = data.get("session_id")
+    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding)
+    if reason is None:
+        return 0
+    if DECISION_FORMAT == "json":
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                                            "permissionDecision": "deny",
+                                                            "permissionDecisionReason": reason}}))
+        return 0
+    sys.stderr.write(reason + "\n")
+    return 2
 
 
 if __name__ == "__main__":

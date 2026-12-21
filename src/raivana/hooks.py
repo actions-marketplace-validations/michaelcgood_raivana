@@ -33,6 +33,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from . import _hook_runtime
 from .manifests import builtin_manifests
 
 HOOK_FILE = "raivana_pretooluse_hook.py"
@@ -48,7 +49,7 @@ Trust domain and limits (read before relying on this hook)
   For an organization, deploy it through managed settings and set allowManagedHooksOnly.
 - It governs only the tools its matcher names: the MCP servers in the findings it was exported for. A server added
   later, or renamed, is not covered until you export again.
-- Session taint lives in a state file in your temp directory. An agent that can write files there can reset it.
+- Session taint lives in a state file under ~/.raivana/state. An agent that can write files there can reset it.
 - It sees tool calls, not what a server does inside a call. A single tool that reads, ingests and sends in one call
   is denied only once the session is already tainted.
 - Fail-closed needs Claude Code 2.1.295 or later for "onFailure": "block". Older versions let a hook that times out
@@ -68,13 +69,15 @@ import datetime
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 
 TABLE = __TABLE__
 DECISION_FORMAT = __FORMAT__
 BUILTINS = __BUILTINS__
-STATE_DIR = os.environ.get("RAIVANA_HOOK_STATE_DIR") or os.path.join(tempfile.gettempdir(), "raivana-hook")
+
+__STATE__
 
 
 def legs_for(tool):
@@ -90,20 +93,6 @@ def legs_for(tool):
     return None, None
 
 
-def log(entry):
-    path = os.path.join(STATE_DIR, "decisions.jsonl")
-    prev = "0" * 64
-    if os.path.exists(path):
-        with open(path, "rb") as fh:
-            lines = fh.read().splitlines()
-        if lines:
-            prev = json.loads(lines[-1]).get("hash", prev)
-    entry["prev"] = prev
-    entry["hash"] = hashlib.sha256((prev + json.dumps(entry, sort_keys=True)).encode()).hexdigest()
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, sort_keys=True) + "\n")
-
-
 def main():
     data = json.loads(sys.stdin.read())
 __RESOLVE__    tool = data["tool_name"]
@@ -112,42 +101,17 @@ __RESOLVE__    tool = data["tool_name"]
     legs, finding = legs_for(tool)
     if legs is None:
         return 0  # not a tool this hook governs
-    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
-    sid = hashlib.sha256(str(data.get("session_id") or "no-session").encode()).hexdigest()[:16]
-    state_path = os.path.join(STATE_DIR, sid + ".json")
-    state = {"P": [], "U": []}
-    if os.path.exists(state_path):
-        with open(state_path, encoding="utf-8") as fh:
-            state = json.load(fh)
-    # what the session held before this call, plus this call's own private read; this call's untrusted input
-    # arrives in its response, after the egress decision, so it cannot have steered this call
-    held = {k for k in ("P", "U") if state.get(k)} | (set(legs) & {"P"})
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-    entry = {"ts": now, "session": sid, "tool": tool, "legs": sorted(legs), "finding": finding}
-    if "E" in legs and {"P", "U"} <= held:
-        src_p = (state.get("P") or [tool])[0]
-        src_u = (state.get("U") or [tool])[0]
-        reason = ("Blocked by raivana (" + str(finding) + "): this session already holds private data (from "
-                  + src_p + ") and untrusted input (from " + src_u + "), and " + tool + " can send data out. "
-                  "Policy: no egress once a session holds both (lethal trifecta). Start a new session for this "
-                  "step, or ask the user to change the policy.")
-        log(dict(entry, decision="deny", rule="no-egress-after-private-and-untrusted"))
-        if DECISION_FORMAT == "json":
-            sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
-                                                                "permissionDecision": "deny",
-                                                                "permissionDecisionReason": reason}}))
-            return 0
-        sys.stderr.write(reason + "\n")
-        return 2
-    for k in ("P", "U"):
-        if k in legs and tool not in state.setdefault(k, []):
-            state[k].append(tool)
-    tmp = state_path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(state, fh)
-    os.replace(tmp, state_path)
-    log(dict(entry, decision="allow", rule="no-trifecta-yet"))
-    return 0
+    session = data.get("session_id")
+    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding)
+    if reason is None:
+        return 0
+    if DECISION_FORMAT == "json":
+        sys.stdout.write(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+                                                            "permissionDecision": "deny",
+                                                            "permissionDecisionReason": reason}}))
+        return 0
+    sys.stderr.write(reason + "\n")
+    return 2
 
 
 if __name__ == "__main__":
@@ -187,7 +151,7 @@ def render_hook(table: dict[str, Any], decision_format: str = "exit2", include_b
     if decision_format not in ("exit2", "json"):
         raise ValueError("decision_format: exit2 or json")
     findings = sorted({f for v in table.values() for f in v["finding"].split(",")})
-    return (HOOK_TEMPLATE.replace("__RESOLVE__", "")
+    return (HOOK_TEMPLATE.replace("__RESOLVE__", "").replace("__STATE__", _hook_runtime.section("state"))
             .replace("__TABLE__", json.dumps(table, indent=1, sort_keys=True))
             .replace("__FORMAT__", json.dumps(decision_format))
             .replace("__BUILTINS__", json.dumps(BUILTIN_TOOLS if include_builtins else {}, sort_keys=True))
@@ -359,16 +323,7 @@ def configured_servers(cwd):
     return out
 
 
-def manifest_for(name, cfg):
-    blob = " ".join([name, str(cfg.get("command") or ""), *map(str, cfg.get("args") or []), str(cfg.get("url") or ""),
-                     str(cfg.get("package") or "")])
-    for m in CATALOG:
-        if any(re.search(p, blob, re.I) for p in m["match"]):
-            return m
-    for m in CATALOG:
-        if name.lower() in m["names"]:
-            return m
-    return None
+__MATCH__
 
 
 def resolve_table(data):
@@ -379,13 +334,10 @@ def resolve_table(data):
             raise ValueError("synced table is not a JSON object")
         table.update(synced)
     for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
-        m = manifest_for(name, cfg)
+        m = pick_manifest(name, cfg, CATALOG)
         if m is None:
             continue
-        switches = " ".join([*map(str, cfg.get("args") or []),
-                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items()),
-                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
-        read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
+        read_only = read_only_on(cfg, m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}
     return table
@@ -402,13 +354,14 @@ def plugin_catalog() -> list[dict[str, Any]]:
 
 def render_plugin_hook() -> str:
     """The plugin's fixed hook script: the exported hook's decision logic, with the table resolved per call."""
-    discovery = PLUGIN_DISCOVERY.replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True))
+    discovery = (PLUGIN_DISCOVERY.replace("__MATCH__", _hook_runtime.section("match"))
+                 .replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True)))
     out = (HOOK_TEMPLATE.replace("TABLE = __TABLE__\n", discovery)
+           .replace("__STATE__", _hook_runtime.section("state"))
            .replace("__RESOLVE__", "    global TABLE\n    TABLE = resolve_table(data)\n")
            .replace("__FORMAT__", json.dumps("exit2"))
            .replace("__BUILTINS__", "{}")
-           .replace("__FINDINGS__", "any MCP server the bundled manifests or `raivana hook sync` classify")
-           .replace("import os\nimport sys", "import os\nimport re\nimport sys"))
+           .replace("__FINDINGS__", "any MCP server the bundled manifests or `raivana hook sync` classify"))
     return out.replace("(generated; do not edit, re-export instead)",
                        "(Claude Code plugin; generated by scripts/build_claude_plugin.py, do not edit)")
 

@@ -5,7 +5,7 @@ source: https://github.com/supabase-community/supabase-mcp
 reviewed_against: "supabase-community/supabase-mcp@33e00c9091d9 (packages/mcp-server-supabase/src/tools)"
 match: ['mcp-server-supabase', 'mcp\.supabase\.com']
 names: [supabase]
-read_only_switches: ['--read-only(?!=false)', 'read_only=true']
+read_only_switches: ['--read-only(=(1|t|true))?', 'read_only=true']
 notes:
   - "execute_sql and run_notebook return table rows. In most Supabase apps, end users write some of those rows (support tickets, profiles, comments), and the server's own tool descriptions say results 'may contain untrusted user data'. So they count as leg U as well as leg P."
   - "execute_sql can also INSERT or UPDATE. A row written to a table an outsider can read (a ticket thread, a public profile) leaves the project, so it counts as leg E. One tool with all three legs: this is the published Supabase MCP support-ticket exfiltration."

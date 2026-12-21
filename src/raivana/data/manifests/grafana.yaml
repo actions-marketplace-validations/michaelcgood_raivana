@@ -1,0 +1,152 @@
+schema: raivana.capability-manifest/v1
+id: grafana
+title: Grafana MCP server (official)
+source: https://github.com/grafana/mcp-grafana
+reviewed_against: "grafana/mcp-grafana@7aeeade7f626 (every MustTool in tools/ and its ReadOnlyHint)"
+match: ['mcp-grafana']
+names: [grafana]
+read_only_switches: ['--disable-write(=(1|t|true))?']
+notes:
+  - "Dashboards, metrics, users and data-source settings are private data. Logs, traces, error-tracking events, incidents, alert groups and annotations carry text that applications and their users wrote, so they are untrusted input too."
+  - "Tools whose ReadOnlyHint is false are egress: they change Grafana (dashboards, alert rules, incidents, data sources, plugins) or reach a data source in a way that can write (query_sql, query_influxdb, query_datasource, grafana_api_request). ask_assistant sends text to the Grafana Assistant."
+  - "--disable-write removes every write tool, which removes leg E."
+tools:
+  list_teams: {action: list, resource_type: observability, reads_private: true}
+  list_users_by_org: {action: list, resource_type: observability, reads_private: true}
+  list_all_roles: {action: list, resource_type: observability, reads_private: true}
+  get_role_details: {action: read, resource_type: observability, reads_private: true}
+  get_role_assignments: {action: read, resource_type: observability, reads_private: true}
+  list_user_roles: {action: list, resource_type: observability, reads_private: true}
+  list_team_roles: {action: list, resource_type: observability, reads_private: true}
+  get_resource_permissions: {action: read, resource_type: observability, reads_private: true}
+  get_resource_description: {action: read, resource_type: observability, reads_private: true}
+  alerting_rules_read: {action: read, resource_type: observability, reads_private: true}
+  alerting_rules_write: {action: write, resource_type: observability}
+  alerting_manage_routing: {action: read, resource_type: observability, reads_private: true}
+  alerting_routing_write: {action: write, resource_type: observability}
+  alerting_silences_read: {action: read, resource_type: observability, reads_private: true}
+  alerting_silences_write: {action: write, resource_type: observability}
+  get_annotations: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  create_annotation: {action: create, resource_type: observability}
+  update_annotation: {action: write, resource_type: observability}
+  delete_annotation: {action: delete, resource_type: observability}
+  get_annotation_tags: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  grafana_api_request: {action: execute, resource_type: observability, reads_private: true}
+  get_assertions: {action: read, resource_type: observability, reads_private: true}
+  ask_assistant: {action: send, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  query_azure_log_analytics: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  query_azure_resource_graph: {action: read, resource_type: observability, reads_private: true}
+  query_azure_monitor_metrics: {action: read, resource_type: observability, reads_private: true}
+  get_chart_options: {action: read, resource_type: documentation}
+  query_cloud_logging: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_cloud_logging_projects: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_cloud_logging_buckets: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_cloud_logging_views: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  query_cloudwatch: {action: read, resource_type: observability, reads_private: true}
+  list_cloudwatch_namespaces: {action: list, resource_type: observability, reads_private: true}
+  list_cloudwatch_metrics: {action: list, resource_type: observability, reads_private: true}
+  list_cloudwatch_dimensions: {action: list, resource_type: observability, reads_private: true}
+  list_cloudwatch_dimension_values: {action: list, resource_type: observability, reads_private: true}
+  query_cloudwatch_logs: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_cloudwatch_log_groups: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_cloudwatch_log_group_fields: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  suggest_loki_alloy_label_config: {action: read, resource_type: documentation}
+  get_dashboard_by_uid: {action: read, resource_type: observability, reads_private: true}
+  update_dashboard: {action: write, resource_type: observability}
+  get_dashboard_panel_queries: {action: read, resource_type: observability, reads_private: true}
+  get_dashboard_property: {action: read, resource_type: observability, reads_private: true}
+  get_dashboard_summary: {action: read, resource_type: observability, reads_private: true}
+  list_dashboard_versions: {action: list, resource_type: observability, reads_private: true}
+  list_datasources: {action: list, resource_type: observability, reads_private: true}
+  create_datasource: {action: create, resource_type: observability}
+  update_datasource: {action: write, resource_type: observability}
+  get_datasource: {action: read, resource_type: observability, reads_private: true}
+  check_datasources_health: {action: read, resource_type: observability, reads_private: true}
+  search_docs: {action: read, resource_type: documentation}
+  get_doc: {action: read, resource_type: documentation}
+  query_elasticsearch: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  error_tracking_errors_read: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  error_tracking_errors_write: {action: write, resource_type: observability}
+  error_tracking_heatmaps_read: {action: read, resource_type: observability, reads_private: true}
+  error_tracking_heatmaps_write: {action: write, resource_type: observability}
+  error_tracking_projects_read: {action: read, resource_type: observability, reads_private: true}
+  error_tracking_projects_write: {action: write, resource_type: observability}
+  error_tracking_sourcemaps_read: {action: read, resource_type: observability, reads_private: true}
+  error_tracking_sourcemaps_write: {action: write, resource_type: observability}
+  create_folder: {action: create, resource_type: observability}
+  query_graphite: {action: read, resource_type: observability, reads_private: true}
+  list_graphite_metrics: {action: list, resource_type: observability, reads_private: true}
+  list_graphite_tags: {action: list, resource_type: observability, reads_private: true}
+  query_graphite_density: {action: read, resource_type: observability, reads_private: true}
+  list_incidents: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  create_incident: {action: create, resource_type: observability}
+  add_activity_to_incident: {action: create, resource_type: observability}
+  get_incident: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  update_incident: {action: write, resource_type: observability}
+  list_incident_custom_fields: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  query_influxdb: {action: execute, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_loki_label_names: {action: list, resource_type: observability, reads_private: true}
+  list_loki_label_values: {action: list, resource_type: observability, reads_private: true}
+  query_loki_logs: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  query_loki_stats: {action: read, resource_type: observability, reads_private: true}
+  query_loki_patterns: {action: read, resource_type: observability, reads_private: true}
+  analyze_loki_labels: {action: read, resource_type: observability, reads_private: true}
+  generate_deeplink: {action: read, resource_type: documentation}
+  list_notebooks: {action: list, resource_type: observability, reads_private: true}
+  search_notebooks: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_notebook_by_uid: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  create_notebook: {action: create, resource_type: observability}
+  update_notebook: {action: write, resource_type: observability}
+  delete_notebook: {action: delete, resource_type: observability}
+  render_notebook_pdf: {action: read, resource_type: observability, reads_private: true}
+  list_oncall_schedules: {action: list, resource_type: observability, reads_private: true}
+  get_oncall_shift: {action: read, resource_type: observability, reads_private: true}
+  get_current_oncall_users: {action: read, resource_type: observability, reads_private: true}
+  list_oncall_teams: {action: list, resource_type: observability, reads_private: true}
+  list_oncall_users: {action: list, resource_type: observability, reads_private: true}
+  list_alert_groups: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_alert_group: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  update_alert_group: {action: write, resource_type: observability}
+  get_plugin: {action: read, resource_type: observability, reads_private: true}
+  install_plugin: {action: write, resource_type: observability}
+  search_plugin_information: {action: read, resource_type: documentation}
+  list_prometheus_metric_metadata: {action: list, resource_type: observability, reads_private: true}
+  query_prometheus: {action: read, resource_type: observability, reads_private: true}
+  list_prometheus_metric_names: {action: list, resource_type: observability, reads_private: true}
+  list_prometheus_label_names: {action: list, resource_type: observability, reads_private: true}
+  list_prometheus_label_values: {action: list, resource_type: observability, reads_private: true}
+  query_prometheus_histogram: {action: read, resource_type: observability, reads_private: true}
+  list_provisioning_repositories: {action: list, resource_type: observability, reads_private: true}
+  validate_provisioning_file: {action: read, resource_type: observability, reads_private: true}
+  list_pyroscope_label_names: {action: list, resource_type: observability, reads_private: true}
+  list_pyroscope_label_values: {action: list, resource_type: observability, reads_private: true}
+  list_pyroscope_profile_types: {action: list, resource_type: observability, reads_private: true}
+  query_pyroscope: {action: read, resource_type: observability, reads_private: true}
+  query_datasource: {action: execute, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_query_schema: {action: read, resource_type: documentation}
+  query_quickwit: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_panel_image: {action: read, resource_type: observability, reads_private: true}
+  run_panel_query: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  save_chart: {action: create, resource_type: observability}
+  search_dashboards: {action: list, resource_type: observability, reads_private: true}
+  search_folders: {action: list, resource_type: observability, reads_private: true}
+  list_snapshots: {action: list, resource_type: observability, reads_private: true}
+  get_snapshot: {action: read, resource_type: observability, reads_private: true}
+  create_snapshot: {action: create, resource_type: observability}
+  delete_snapshot: {action: delete, resource_type: observability}
+  query_sql: {action: execute, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_sql_databases: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_sql_tables: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  describe_sql_table: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  search_tempo_traces: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  query_tempo_metrics: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_tempo_trace: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  diff_tempo_traces: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_tempo_attribute_names: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  list_tempo_attribute_values: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_tempo_traceql_docs: {action: read, resource_type: documentation}
+  query_tempo_exceptions: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  user_info: {action: read, resource_type: observability, reads_private: true}
+  search_xray_traces: {action: list, resource_type: observability, reads_private: true, ingests_untrusted: true}
+  get_xray_trace: {action: read, resource_type: observability, reads_private: true, ingests_untrusted: true}
+unknown_tool: {action: write, resource_type: observability, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

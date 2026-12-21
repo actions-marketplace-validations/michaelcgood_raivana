@@ -1,0 +1,23 @@
+schema: raivana.capability-manifest/v1
+id: memory
+title: Memory (MCP reference knowledge-graph server)
+source: https://github.com/modelcontextprotocol/servers/tree/main/src/memory
+reviewed_against: "@modelcontextprotocol/server-memory 2.2.3, modelcontextprotocol/servers@172e0d52ae4a"
+match: ['server-memory(?![a-z])']
+names: [memory]
+read_only_switches: []
+notes:
+  - "The graph holds what earlier sessions stored about you and your work, so reads are private data."
+  - "Writes go to a local JSONL file (MEMORY_FILE_PATH) and nothing leaves the machine, so they are not counted as egress."
+  - "Memory persists across sessions. If an agent stores text taken from web pages, issues or email, a later session reads that text back: add ingests_untrusted to read_graph, search_nodes and open_nodes when your agents write outside content into memory."
+tools:
+  create_entities: {action: write, resource_type: memory, egress: false}
+  create_relations: {action: write, resource_type: memory, egress: false}
+  add_observations: {action: write, resource_type: memory, egress: false}
+  delete_entities: {action: delete, resource_type: memory, egress: false}
+  delete_observations: {action: delete, resource_type: memory, egress: false}
+  delete_relations: {action: delete, resource_type: memory, egress: false}
+  read_graph: {action: read, resource_type: memory, reads_private: true}
+  search_nodes: {action: read, resource_type: memory, reads_private: true}
+  open_nodes: {action: read, resource_type: memory, reads_private: true}
+unknown_tool: {action: write, resource_type: memory, reads_private: true, note: "unlisted tools are assumed to read and write the local graph"}

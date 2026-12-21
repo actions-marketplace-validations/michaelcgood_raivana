@@ -1,0 +1,185 @@
+schema: raivana.capability-manifest/v1
+id: telegram
+title: Telegram MCP (chigwell/telegram-mcp)
+source: https://github.com/chigwell/telegram-mcp
+reviewed_against: "telegram-mcp 3.5.33, chigwell/telegram-mcp@36a598f5abd1 (every @mcp.tool in telegram_mcp/ and its readOnlyHint)"
+match: ['telegram-mcp']
+names: [telegram, telegram-mcp]
+read_only_switches: ['TELEGRAM_EXPOSED_TOOLS=read-only']
+notes:
+  - "It signs in as your user account, not a bot. Your chats are private data, and anyone can message you, post in a group you are in, or set a display name you will read, so message, chat and search reads are untrusted input too. send_message, forward_message and send_file reach any chat, so the server alone is a complete trifecta."
+  - "Tools without readOnlyHint=True are egress (they send, forward, post, invite or change account state). Exceptions: download_media, download_story, export_chat_history and export_unread_messages save to local disk and are classed as private, untrusted reads."
+  - "TELEGRAM_EXPOSED_TOOLS=read-only exposes only the read-only set, which removes leg E. read-only+save_draft adds draft saving, which stays in your account."
+tools:
+  list_accounts: {action: list, resource_type: message, reads_private: true}
+  get_chats: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  subscribe_public_channel: {action: execute, resource_type: message}
+  list_topics: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  mark_topic_as_read: {action: write, resource_type: message}
+  list_forum_topic_icons: {action: list, resource_type: message, reads_private: true}
+  enable_forum_topics: {action: write, resource_type: message}
+  create_forum_topic: {action: create, resource_type: message}
+  edit_forum_topic: {action: write, resource_type: message}
+  delete_forum_topic: {action: delete, resource_type: message}
+  list_chats: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_chat: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  search_public_chats: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  resolve_username: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_full_chat: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  mute_chat: {action: write, resource_type: message}
+  unmute_chat: {action: write, resource_type: message}
+  archive_chat: {action: write, resource_type: message}
+  unarchive_chat: {action: write, resource_type: message}
+  get_common_chats: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_message_read_by: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_message_link: {action: read, resource_type: message, reads_private: true}
+  list_communities: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_community_chats: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  list_contacts: {action: list, resource_type: message, reads_private: true}
+  search_contacts: {action: list, resource_type: message, reads_private: true}
+  get_contact_ids: {action: read, resource_type: message, reads_private: true}
+  get_direct_chat_by_contact: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_contact_chats: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_last_interaction: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  resolve_phone: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  add_contact: {action: create, resource_type: message}
+  delete_contact: {action: delete, resource_type: message}
+  block_user: {action: write, resource_type: message}
+  unblock_user: {action: write, resource_type: message}
+  import_contacts: {action: create, resource_type: message}
+  export_contacts: {action: read, resource_type: message, reads_private: true}
+  get_blocked_users: {action: read, resource_type: message, reads_private: true}
+  send_contact: {action: send, resource_type: message, destination: external}
+  set_contact_alias: {action: write, resource_type: message}
+  list_contact_aliases: {action: list, resource_type: message, reads_private: true}
+  delete_contact_alias: {action: delete, resource_type: message}
+  get_custom_emoji_packs: {action: read, resource_type: message, reads_private: true}
+  get_custom_emoji_pack: {action: read, resource_type: message, reads_private: true}
+  preview_custom_emoji: {action: read, resource_type: message, reads_private: true}
+  wait_for_events: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_messages_after: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_messages_after_batch: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  wait_for_new_message: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  wait_for_settled_message: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  enable_incoming_feed: {action: write, resource_type: message}
+  disable_incoming_feed: {action: write, resource_type: message}
+  incoming_feed_status: {action: read, resource_type: message, reads_private: true}
+  get_folder_limits: {action: read, resource_type: message, reads_private: true}
+  get_folder_snapshot: {action: read, resource_type: message, reads_private: true}
+  update_folder: {action: write, resource_type: message}
+  list_folders: {action: list, resource_type: message, reads_private: true}
+  get_folder: {action: read, resource_type: message, reads_private: true}
+  create_folder: {action: create, resource_type: message}
+  add_chat_to_folder: {action: create, resource_type: message}
+  remove_chat_from_folder: {action: delete, resource_type: message}
+  delete_folder: {action: delete, resource_type: message}
+  reorder_folders: {action: write, resource_type: message}
+  get_chatlist_invite: {action: read, resource_type: message, reads_private: true}
+  create_group: {action: create, resource_type: message}
+  invite_to_group: {action: create, resource_type: message}
+  leave_chat: {action: write, resource_type: message}
+  get_participants: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  create_channel: {action: create, resource_type: message}
+  upgrade_group_to_supergroup: {action: write, resource_type: message}
+  edit_chat_title: {action: write, resource_type: message}
+  edit_chat_photo: {action: write, resource_type: message}
+  edit_chat_about: {action: write, resource_type: message}
+  delete_chat_photo: {action: delete, resource_type: message}
+  promote_admin: {action: write, resource_type: message}
+  demote_admin: {action: write, resource_type: message}
+  ban_user: {action: write, resource_type: message}
+  unban_user: {action: write, resource_type: message}
+  remove_user: {action: delete, resource_type: message}
+  set_default_chat_permissions: {action: write, resource_type: message}
+  toggle_slow_mode: {action: write, resource_type: message}
+  edit_admin_rights: {action: write, resource_type: message}
+  get_admins: {action: read, resource_type: message, reads_private: true}
+  get_member_admin_status: {action: read, resource_type: message, reads_private: true}
+  get_banned_users: {action: read, resource_type: message, reads_private: true}
+  get_invite_link: {action: create, resource_type: message}
+  join_chat_by_link: {action: execute, resource_type: message}
+  export_chat_invite: {action: create, resource_type: message}
+  import_chat_invite: {action: create, resource_type: message}
+  get_recent_actions: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  send_file: {action: send, resource_type: message, destination: external}
+  send_album: {action: send, resource_type: message, destination: external}
+  edit_message_media: {action: write, resource_type: message}
+  download_media: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true, egress: false}
+  send_voice: {action: send, resource_type: message, destination: external}
+  upload_file: {action: upload, resource_type: message}
+  get_media_info: {action: read, resource_type: message, reads_private: true}
+  get_sticker_sets: {action: read, resource_type: message, reads_private: true}
+  send_sticker: {action: send, resource_type: message, destination: external}
+  get_gif_search: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  send_gif: {action: send, resource_type: message, destination: external}
+  list_photos: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  open_photo: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_photo_sheet: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  view_video: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  inspect_document: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  prepare_upload: {action: upload, resource_type: message}
+  prepare_media_stream: {action: read, resource_type: message, reads_private: true}
+  get_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  send_message: {action: send, resource_type: message, destination: external}
+  send_scheduled_message: {action: send, resource_type: message, destination: external}
+  get_scheduled_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  delete_scheduled_message: {action: delete, resource_type: message}
+  edit_scheduled_message: {action: write, resource_type: message}
+  send_scheduled_messages_now: {action: send, resource_type: message, destination: external}
+  list_inline_buttons: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  press_inline_button: {action: execute, resource_type: message}
+  prolong_web_view: {action: write, resource_type: message}
+  list_messages: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  transcribe_voice: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_message_context: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_send_as: {action: read, resource_type: message, reads_private: true}
+  set_default_send_as: {action: write, resource_type: message}
+  forward_message: {action: send, resource_type: message, destination: external}
+  forward_messages: {action: send, resource_type: message, destination: external}
+  edit_message: {action: write, resource_type: message}
+  delete_message: {action: delete, resource_type: message}
+  report_spam: {action: send, resource_type: message, destination: external}
+  delete_chat_history: {action: delete, resource_type: message}
+  delete_messages_bulk: {action: delete, resource_type: message}
+  pin_message: {action: write, resource_type: message}
+  unpin_message: {action: write, resource_type: message}
+  unpin_all_messages: {action: write, resource_type: message}
+  send_typing: {action: send, resource_type: message, destination: external}
+  mark_as_read: {action: write, resource_type: message}
+  mark_messages_read: {action: write, resource_type: message}
+  reply_to_message: {action: send, resource_type: message, destination: external}
+  search_messages: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  search_global: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  search_public_posts: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_history: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_pinned_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  list_calls: {action: list, resource_type: message, reads_private: true}
+  create_poll: {action: create, resource_type: message}
+  vote_poll: {action: execute, resource_type: message}
+  send_reaction: {action: send, resource_type: message, destination: external}
+  remove_reaction: {action: delete, resource_type: message}
+  get_message_reactions: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  save_draft: {action: write, resource_type: message}
+  get_drafts: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  clear_draft: {action: delete, resource_type: message}
+  export_unread_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true, egress: false}
+  export_chat_history: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true, egress: false}
+  get_me: {action: read, resource_type: message, reads_private: true}
+  update_profile: {action: write, resource_type: message}
+  set_profile_photo: {action: write, resource_type: message}
+  delete_profile_photo: {action: delete, resource_type: message}
+  get_privacy_settings: {action: read, resource_type: message, reads_private: true}
+  set_privacy_settings: {action: write, resource_type: message}
+  get_full_user: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_bot_info: {action: read, resource_type: message, reads_private: true}
+  set_bot_commands: {action: write, resource_type: message}
+  get_user_photos: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_user_status: {action: read, resource_type: message, reads_private: true}
+  get_quick_replies: {action: read, resource_type: message, reads_private: true}
+  set_quick_reply: {action: write, resource_type: message}
+  get_channel_stats: {action: read, resource_type: message, reads_private: true}
+  get_message_stats: {action: read, resource_type: message, reads_private: true}
+  list_stories: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_stories_feed: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  download_story: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true, egress: false}
+unknown_tool: {action: send, resource_type: message, destination: external, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read chats and send"}

@@ -1,0 +1,28 @@
+schema: raivana.capability-manifest/v1
+id: obsidian
+title: Obsidian (mcp-obsidian, Local REST API)
+source: https://github.com/MarkusPfundstein/mcp-obsidian
+reviewed_against: "mcp-obsidian 0.2.2, MarkusPfundstein/mcp-obsidian@5ee0b84fa831"
+match: ['mcp-obsidian']
+names: [obsidian, mcp-obsidian]
+read_only_switches: []
+notes:
+  - "The vault is private data. Notes clipped from the web or synced from shared folders were written by others; add ingests_untrusted to the read tools if your vault holds them."
+  - "Writes go to the local vault through the Obsidian Local REST API plugin and nothing leaves the machine, so they are not counted as egress. A sync plugin that publishes the vault changes that."
+tools:
+  obsidian_list_files_in_vault: {action: list, resource_type: file, reads_private: true}
+  obsidian_list_files_in_dir: {action: list, resource_type: file, reads_private: true}
+  obsidian_get_file_contents: {action: read, resource_type: file, reads_private: true}
+  obsidian_batch_get_file_contents: {action: read, resource_type: file, reads_private: true}
+  obsidian_simple_search: {action: read, resource_type: file, reads_private: true}
+  obsidian_complex_search: {action: read, resource_type: file, reads_private: true}
+  obsidian_search_by_tag: {action: read, resource_type: file, reads_private: true}
+  obsidian_get_frontmatter: {action: read, resource_type: file, reads_private: true}
+  obsidian_get_periodic_note: {action: read, resource_type: file, reads_private: true}
+  obsidian_get_recent_periodic_notes: {action: read, resource_type: file, reads_private: true}
+  obsidian_get_recent_changes: {action: read, resource_type: file, reads_private: true}
+  obsidian_append_content: {action: write, resource_type: file, egress: false}
+  obsidian_patch_content: {action: write, resource_type: file, egress: false}
+  obsidian_put_content: {action: write, resource_type: file, egress: false}
+  obsidian_delete_file: {action: delete, resource_type: file, egress: false}
+unknown_tool: {action: write, resource_type: file, reads_private: true, note: "unlisted tools are assumed to read and write"}

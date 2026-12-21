@@ -24,6 +24,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ._hook_runtime import pick_manifest, read_only_on, words
+
 SCHEMA = "raivana.capability-manifest/v1"
 EGRESS_ACTIONS = {"share", "send", "write", "create", "update", "delete", "execute", "upload", "post"}
 LEGS = ("P", "U", "E")
@@ -100,9 +102,9 @@ class CapabilityManifest(BaseModel):
     title: str
     source: str
     reviewed_against: str  # the release / commit the tool list was checked against
-    match: list[str]  # regexes over the configured command, args, package and URL (case-insensitive)
-    names: list[str] = []  # configured server names that identify it when nothing else matches (lower case)
-    read_only_switches: list[str] = []  # regexes over args / env that turn every egress tool off
+    match: list[str]  # regexes over the URL, package or program that launches the server (case-insensitive)
+    names: list[str] = []  # configured server names that identify it when nothing else matches (stored lower case)
+    read_only_switches: list[str] = []  # regexes, each matched against one whole setting (see switch_words)
     tools: dict[str, ToolCapability]
     unknown_tool: ToolCapability  # what a tool missing from `tools` is assumed to do (conservative)
     notes: list[str] = []
@@ -113,6 +115,11 @@ class CapabilityManifest(BaseModel):
         if not re.fullmatch(r"[a-z0-9][a-z0-9\-]{1,40}", v):
             raise ValueError("id: lower-case letters, digits and dashes")
         return v
+
+    @field_validator("names")
+    @classmethod
+    def _names(cls, v: list[str]) -> list[str]:
+        return [n.lower() for n in v]
 
     @field_validator("match", "read_only_switches")
     @classmethod
@@ -132,8 +139,12 @@ class CapabilityManifest(BaseModel):
     def matches(self, blob: str, name: str) -> bool:
         return any(re.search(p, blob, re.I) for p in self.match) or name.lower() in self.names
 
-    def read_only(self, blob: str) -> bool:
-        return any(re.search(p, blob, re.I) for p in self.read_only_switches)
+    def read_only(self, config: dict[str, Any] | str) -> bool:
+        """A read-only switch is set in this server's configuration (`args`, `env`, `headers`, `url`), or in one
+        command line or URL given as a string."""
+        if isinstance(config, str):
+            config = {"args": words(config), "url": config if "://" in config else None}
+        return read_only_on(config, self.read_only_switches)
 
     def to_catalog(self, server: str, read_only: bool = False, vocabulary: str = "guard") -> dict[str, Any]:
         """AuthZEN catalog entries, keyed by the MCP client's tool id `mcp__<server>__<tool>`. `vocabulary="guard"`
@@ -163,10 +174,15 @@ def builtin_manifests() -> tuple[CapabilityManifest, ...]:
     return tuple(out)
 
 
+def match_server(name: str, config: dict[str, Any],
+                 manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
+    """The manifest for a configured MCP server (`command`, `args`, `url`), or None. Same code as the runtime guard."""
+    ms = manifests if manifests is not None else builtin_manifests()
+    found = pick_manifest(name, config, [{"match": m.match, "names": m.names, "manifest": m} for m in ms])
+    return found["manifest"] if found else None
+
+
 def find_manifest(blob: str, name: str,
                   manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
-    """The first manifest whose `match` hits the configured command/args/package/URL, else one whose `names` lists
-    the configured server name."""
-    ms = manifests if manifests is not None else builtin_manifests()
-    return next((m for m in ms if any(re.search(p, blob, re.I) for p in m.match)), None) or \
-        next((m for m in ms if name.lower() in m.names), None)
+    """`match_server` for a server given as one command line or URL."""
+    return match_server(name, {"command": blob}, manifests)

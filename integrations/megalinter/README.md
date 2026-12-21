@@ -45,6 +45,7 @@ does not apply to it.
 | `RVN003` | high | error | Plaintext secret in an MCP config. Only the location and kind are reported, never the value. |
 | `RVN004` | medium | warning | Remote MCP server over plain `http://`. |
 | `RVN005` | low | note | MCP server package with no pinned version. |
+| `RVN006` | high | error | MCP server package that does not exist on npm or PyPI. Only with `raivana scan --check-packages`. |
 
 In the text log, trifecta findings are shown with an ID such as `RVN-BE392213`, the tools that give each leg, and the
 command that generates a hook blocking that combination at runtime.

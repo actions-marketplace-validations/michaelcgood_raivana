@@ -1,0 +1,17 @@
+schema: raivana.capability-manifest/v1
+id: dbhub
+title: DBHub (Bytebase universal database server)
+source: https://github.com/bytebase/dbhub
+reviewed_against: "dbhub 2.2.0, bytebase/dbhub@8cfb70a9da6b (src/tools/builtin-tools.ts)"
+match: ['@bytebase/dbhub', 'bytebase/dbhub']
+names: [dbhub]
+read_only_switches: []
+notes:
+  - "With --dsn alone, execute_sql runs any statement, writes included. Read-only needs a TOML config (--config) that sets readonly = true, which a scan of the client config cannot see; drop leg E by hand for such a deployment."
+  - "With several sources, tool names get a per-source suffix (execute_sql_<source>); those fall to the unknown-tool default, which assumes a writer."
+tools:
+  execute_sql: {action: write, resource_type: database, reads_private: true}
+  search_objects: {action: list, resource_type: database, reads_private: true}
+  explain_sql: {action: read, resource_type: database, reads_private: true}
+  health_check: {action: read, resource_type: database}
+unknown_tool: {action: write, resource_type: database, reads_private: true, note: "per-source and custom tools are assumed to read and write"}

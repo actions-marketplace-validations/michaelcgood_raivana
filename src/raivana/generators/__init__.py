@@ -7,7 +7,7 @@ from typing import Any
 
 from ..dictionary import AttributeDictionary
 from ..ir import Policy
-from .cedar import CedarGenerator
+from .cedar import CedarGenerator, CedarSchemaGenerator
 from .ngac import NgacGenerator
 from .rego import RegoGenerator
 from .xacml import XacmlGenerator, validate_xacml
@@ -16,10 +16,12 @@ GENERATORS: dict[str, Any] = {
     "xacml": XacmlGenerator,
     "ngac": NgacGenerator,
     "cedar": CedarGenerator,
+    "cedarschema": CedarSchemaGenerator,
     "rego": RegoGenerator,
 }
 FORMATS = [*GENERATORS, "json"]
-EXTENSIONS = {"xacml": ".xml", "ngac": ".pml", "cedar": ".cedar", "rego": ".rego", "json": ".json"}
+EXTENSIONS = {"xacml": ".xml", "ngac": ".pml", "cedar": ".cedar", "cedarschema": ".cedarschema",
+              "rego": ".rego", "json": ".json"}
 
 
 @dataclass

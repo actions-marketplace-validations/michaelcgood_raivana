@@ -1,7 +1,60 @@
 # Changelog
 
-## Unreleased
+## 0.3.8 - 2026-12-21
 
+- **Runtime guard: twelve fixes from the second GitHub Copilot review. Upgrade and rerun `raivana guard install`.**
+  - Read-only switches must match a whole setting: `--disable-write=false`, or an environment value that only
+    contains a switch, no longer counts as read-only. This also applies to `raivana scan`.
+  - Only the client's own MCP configs are read. Another client's server names and settings can no longer change
+    how a call is split or classified. A server defined in several of the client's own configs gets every leg any
+    of them gives it.
+  - Copilot: `.github/mcp-config.json` is read, the longest server name wins when splitting a tool name, and
+    tools of Copilot's own GitHub server that the manifest does not list fall to its conservative default.
+  - `python -m mcp_server_fetch` (and other module names) and mixed-case aliases such as `azureDevOps` are
+    recognized.
+  - If the state folder cannot be written, MCP calls are refused instead of starting over in a temporary folder.
+    Session records are no longer dropped for age. A client that sends no session id keeps one record per folder
+    until `python3 raivana_guard.py --reset` is run there.
+  - Manifests: Figma `get_figma_data` and Playwright `browser_evaluate` count as untrusted input; GitHub commit,
+    branch, tag, release, team, user and Copilot Spaces reads are listed, so they are no longer treated as writes.
+- **Security: negated conditions no longer compile to the opposite rule.** The offline translator ignored "not" and
+  "no" inside a condition, so "users who are not managers cannot approve invoices" denied managers, and "if the session
+  does not contain private data" permitted the call when it did. A negation is now applied to the one condition it
+  covers. Where that is unclear, the sentence is reported as not translated. The same goes for "if" clauses it does not
+  understand, and a verb inside a condition ("if the device is managed") is no longer granted as an action. **Check
+  policies you generated from sentences with "not", "no" or "if": translate them again and read the result.**
+- **Runtime guard policy: a page fetch counts as sending data out.** The policy behind `demo-trifecta`,
+  `raivana.guard` and `check_tool_call` allowed `web.fetch` to any URL after the session held private data and
+  untrusted input, though a URL can carry data. It is now refused, and so is the same call in the AuthZEN policy. The
+  exported Cedar and Rego also refuse a request that leaves the session facts out. Rule ids change: the external-send
+  denial is now `r8`. The client guard (`raivana guard install`) already refused such fetches.
+- **Cedar schema.** Every generated `.cedar` file now comes with a `.cedarschema`, also available as
+  `translate -F cedarschema`. It declares the actions and attributes the policy uses. `raivana verify` runs Cedar's
+  strict validator with it before comparing decisions, so a policy Cedar would reject now fails verification.
+
+## 0.3.7 - 2026-12-21
+
+- **`raivana scan --check-packages`** asks npm and PyPI whether each package an MCP config launches exists, and
+  reports the ones that don't as `RVN006`. Opt-in: it is the scan's only network call and sends only package names.
+  Entries that use another registry, a git or file source, or a locally installed command are skipped.
+- **GitHub's `X-MCP-Readonly` header counts as read-only,** in the scan and in the guard. Rerun
+  `raivana guard install` to get it. `X-MCP-Lockdown` is not treated as removing a leg.
+
+## 0.3.6 - 2026-12-21
+
+- **Security: three ways past the runtime guard are closed. Upgrade and rerun `raivana guard install`.**
+  - *Parallel tool calls.* Clients run hooks for parallel calls at the same time, and one call could overwrite what
+    another had recorded, so a later call that sends data out was allowed. State and log are now updated under a lock.
+  - *Folder names.* A server was matched against all its arguments, so a filesystem server allowed to read
+    `/work/context7` was taken for Context7 and its private reads were not recorded. A server is now identified by
+    the package, image, program or URL that is launched. `raivana scan` uses the same code.
+  - *`GITHUB_READ_ONLY=false`* counted as read-only and dropped the write tools' egress label.
+- **Guard state moves from the shared temp folder to `~/.raivana/state`,** private to your user. A folder owned by
+  someone else and symlinked files are refused. The decision log rotates at 5 MB and is no longer read in full on
+  each call. Sessions in progress during the upgrade start clean.
+- **Guard for GitHub Copilot:** servers the host provides are recognized without a local config; another client's
+  broken config no longer refuses calls, and its read-only setting is not borrowed; payloads without a session id
+  are kept per folder and expire after 8 idle hours.
 - **Exploit gallery (`examples/exploit_gallery/`).** Replays three published MCP attacks (GitHub MCP issue to
   public PR, Supabase MCP support ticket, the mcp-server-git CVE chain) through the shipped guard script and records
   each decision, including the variant raivana does not block. CI fails if a decision changes.
@@ -11,6 +64,13 @@
   egress leg. Before, it lost every leg, and the AuthZEN catalog dropped it, so the PDP refused it as unknown. This
   matters for tools that stay available in read-only mode and still read, such as Supabase `execute_sql`. The
   switch is now also looked for in the server URL.
+- **Sixteen more capability manifests: GitLab, Azure DevOps, Atlassian (Jira and Confluence), Notion, Google
+  Workspace, WhatsApp, Telegram, Chrome DevTools, Exa, MySQL, DBHub, Kubernetes, Grafana, memory, Obsidian and Figma
+  (Framelink).** Each tool list was read from the server's source at the commit the MCP top-100 benchmark pins, and
+  where the server annotates its tools, write tools are classed from its own `readOnlyHint`. Read-only switches are
+  matched only when they are on (`GITLAB_PERMISSION_MODE=readonly`, `--read-only` for Atlassian, Kubernetes and Google
+  Workspace, `TELEGRAM_EXPOSED_TOOLS=read-only`, Grafana's `--disable-write`). The runtime guard and the Claude Code
+  plugin hook are regenerated, so they classify these servers with no `hook sync` step.
 
 ## 0.3.5 - 2026-12-20
 

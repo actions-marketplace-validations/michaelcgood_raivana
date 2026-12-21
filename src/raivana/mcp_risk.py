@@ -23,7 +23,7 @@ import shlex
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
-from .manifests import LEGS, CapabilityManifest, builtin_manifests, find_manifest
+from .manifests import LEGS, CapabilityManifest, builtin_manifests, match_server
 
 CLIENT_LABEL = {"claude_code": "Claude Code", "claude_desktop": "Claude Desktop", "cursor": "Cursor",
                 "vscode": "VS Code", "copilot_cli": "Copilot CLI", "windsurf": "Windsurf", "gemini_cli": "Gemini CLI",
@@ -89,18 +89,13 @@ def _blob(md: dict[str, Any], name: str) -> str:
                      str(md.get("package") or "")])
 
 
-def _switch_blob(md: dict[str, Any]) -> str:
-    env = md.get("env") or {}
-    return " ".join([*map(str, md.get("args") or []), *(f"{k}={v}" for k, v in env.items()), str(md.get("url") or "")])
-
-
 def server_legs(entity: Any, manifests: tuple[CapabilityManifest, ...] | None = None) -> ServerLegs:
     md = entity.metadata
     out = ServerLegs(entity.name, md.get("client", ""), _session_label(md), md.get("config_path", ""), "unknown",
                      disabled=bool(md.get("disabled")))
-    m = find_manifest(_blob(md, entity.name), entity.name, manifests)
+    m = match_server(entity.name, md, manifests)
     if m:
-        out.read_only = m.read_only(_switch_blob(md))
+        out.read_only = m.read_only(md)
         out.basis = f"manifest:{m.id}"
         out.legs = m.legs(out.read_only)
         return out

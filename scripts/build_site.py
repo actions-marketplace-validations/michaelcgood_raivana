@@ -55,7 +55,7 @@ REPO_URL = "https://github.com/michaelcgood/raivana"
 SITE_URL = "https://michaelcgood.github.io/raivana/"
 
 # served as text so a click shows the file instead of downloading it (GitHub Pages types .cedar/.rego as binary)
-TEXT_COPIES = (".cedar", ".rego", ".jsonl")
+TEXT_COPIES = (".cedar", ".cedarschema", ".rego", ".jsonl")
 
 
 def _raivana(*args: str, cwd: Path | None = None, columns: int = 120) -> subprocess.CompletedProcess[str]:
@@ -229,7 +229,7 @@ def _opa_guide(out: Path, site_url: str) -> None:
         "types": ", ".join(f"<code>{t.value}</code>" for t in EntityType),
         "session": _session(steps), "guard_session": _session(guard_steps),
         "rule_g4": _highlight(rule_block((code / rego).read_text(encoding="utf-8"), "g4")),
-        "rule_r5": _highlight(rule_block((tri / f"{guard}.rego").read_text(encoding="utf-8"), "r5")),
+        "rule_r8": _highlight(rule_block((tri / f"{guard}.rego").read_text(encoding="utf-8"), "r8")),
         "layering": _highlight(LAYERING),
         "layering_run": "<b>$ " + e("opa eval -f pretty -d app/authz/authz.rego -d remediation_policy/" + rego
                                     + " \\\n    -i remediation_policy/input.json data.app.authz.allow")
@@ -482,6 +482,76 @@ def _link(href: str, label: str, note: str = "") -> str:
     return f'<li><a href="{html.escape(href)}">{html.escape(label)}</a>{tail}</li>'
 
 
+LEG_TEXT = {"P": "Reads private data", "U": "Takes in untrusted input", "E": "Can send data out"}
+
+
+def _verdict(m) -> tuple[str, str]:
+    """(short label, one sentence) for one server used alone."""
+    legs = set(m.legs())
+    if legs == {"P", "U", "E"}:
+        fix = ""
+        if m.read_only_switches and "E" not in m.legs(read_only=True):
+            fix = " Its read-only setting removes the sending part."
+        return "all three on its own", ("On its own, this server gives an agent everything a prompt injection needs: "
+                                        "private data, text someone else wrote, and a way to send data out." + fix)
+    missing = {"P": "a server that reads private data", "U": "a server that brings in outside text",
+               "E": "a server that can send data out"}
+    need = " and ".join(missing[x] for x in "PUE" if x not in legs)
+    return "needs another server", f"Risky once the same agent also has {need}."
+
+
+def _server_pages(out: Path, site_url: str) -> list[str]:
+    """A page per bundled capability manifest, and the catalog that lists them. Everything comes from the manifests."""
+    from raivana.manifests import builtin_manifests
+
+    e = html.escape
+    folder = out / "servers"
+    folder.mkdir()
+    rows, names = [], []
+    for m in sorted(builtin_manifests(), key=lambda m: m.title.lower()):
+        legs, (label, sentence) = m.legs(), _verdict(m)
+        names.append(m.id)
+        cells = "".join(f"<td>{len(legs[x]) if x in legs else '-'}</td>" for x in "PUE")
+        rows.append(f'<tr><td><a href="{m.id}.html">{e(m.title)}</a></td>{cells}<td>{label}</td></tr>')
+        tools = "".join(
+            f"<tr><td><code>{e(n)}</code></td>" + "".join(f"<td>{'yes' if x in c.legs else '-'}</td>" for x in "PUE")
+            + "</tr>" for n, c in m.tools.items())
+        notes = "".join(f"<li>{e(n)}</li>" for n in m.notes)
+        body = (f"<h2>Used alone: {label}</h2><p>{e(sentence)}</p><ul>"
+                + "".join(f"<li>{LEG_TEXT[x]}: {len(legs[x])} of {len(m.tools)} tools</li>" for x in "PUE" if x in legs)
+                + f"</ul><h2>Check your own setup</h2><pre>uvx raivana scan            # which of your servers combine badly\n"
+                  f"uvx raivana guard install   # refuse the call that would leak data</pre>"
+                  f"<h2>Notes</h2><ul>{notes}</ul><h2>Every tool</h2><table><thead><tr><th>Tool</th>"
+                + "".join(f"<th>{LEG_TEXT[x]}</th>" for x in "PUE") + f"</tr></thead><tbody>{tools}</tbody></table>"
+                f'<p class="note">Reviewed against {e(m.reviewed_against)}. <a href="{e(m.source)}">Server source</a>. '
+                f'Something wrong? <a href="{REPO_URL}/blob/main/src/raivana/data/manifests/{m.id}.yaml">Edit this '
+                "manifest</a>.</p>")
+        header = (f"<h1>{e(m.title)}: what an AI agent can do with it</h1><p>Which of its {len(m.tools)} tools read "
+                  "private data, take in untrusted input, or can send data out.</p>"
+                  f'<a class="btn alt" href="index.html">All servers</a><a class="btn alt" href="{REPO_URL}">GitHub</a>')
+        (folder / f"{m.id}.html").write_text(
+            _page(f"{m.title}: security of its MCP tools", f"{m.title}: {sentence}", header, body), encoding="utf-8")
+    request = f"{REPO_URL}/issues/new?template=request-a-manifest.yml"
+    body = ("<p>An agent can be tricked into leaking data when one session has all three: private data, text someone "
+            "else wrote, and a way to send data out. The numbers count the tools of each kind. Each list was read "
+            "from the server's source at a pinned version.</p><table><thead><tr><th>Server</th>"
+            + "".join(f"<th>{LEG_TEXT[x]}</th>" for x in "PUE") + f"<th>Used alone</th></tr></thead><tbody>{''.join(rows)}"
+            f'</tbody></table><p>Yours is missing? <a href="{e(request)}">Request it</a>, or '
+            f'<a href="{REPO_URL}/blob/main/CONTRIBUTING.md">add it yourself</a>: one YAML file, no code.</p>')
+    header = (f"<h1>{len(rows)} MCP servers, and what each one lets an agent do</h1><p>Look up the servers you use "
+              'before you connect them to the same agent.</p><a class="btn alt" href="../index.html">raivana home</a>'
+              f'<a class="btn alt" href="{REPO_URL}">GitHub</a>')
+    (folder / "index.html").write_text(
+        _page(f"MCP server security catalog: {len(rows)} servers, tool by tool",
+              "Which MCP servers read private data, take in untrusted input, or can send data out, tool by tool.",
+              header, body), encoding="utf-8")
+    urls = ["", "servers/index.html", "opa/index.html", "authzen/index.html", *(f"servers/{n}.html" for n in names)]
+    (out / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{e(site_url + u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+    return names
+
+
 def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     if out.exists():
         shutil.rmtree(out)
@@ -521,6 +591,7 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     sys.path.insert(0, str(ROOT / "src"))
     _opa_guide(out, site_url)
     _authzen_guide(out)
+    _server_pages(out, site_url)
     snippet, snippet_ir = _snippet(out)
     trace = _hero_trace(out, snippet_ir, snippet)
     _text_copies(out / "opa")
@@ -546,7 +617,7 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     index = _index(stats, pdf, site_url, tri.stdout, snippet, trace)
     (out / "index.html").write_text(index, encoding="utf-8")
     for page in [out / "index.html", out / "opa" / "index.html", out / "authzen" / "index.html",
-                 *out.rglob("*.rego.html")]:
+                 *(out / "servers").glob("*.html"), *out.rglob("*.rego.html")]:
         missing = [h for h in re.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', page.read_text(encoding="utf-8"))
                    if not (page.parent / html.unescape(h)).is_file()]
         if missing:
@@ -660,19 +731,34 @@ def _index(s: dict, pdf: bool, site_url: str, transcript: str, snippet: str, tra
 <header><div class="in hero">
 <div>
 <h1>raivana</h1>
-<p>Raivana audits what your non-human identities can access. A non-human identity (NHI) is any account or credential
-used by software instead of a person: a service account, API key, OAuth app, deploy key, MCP server or AI agent.</p>
-<p>It compiles plain-English access rules to policy code for the engine you use, and can check the result against
-it. For Open Policy Agent (OPA), <code>--target rego</code> writes only Rego and checks it with OPA. No Cedar
-required. Scans are read-only, and compiling and checking run offline.</p>
-<a class="btn" href="opa/index.html">Use it with OPA</a>
-<a class="btn" href="sample_audit_report.html">Sample audit report</a>{pdf_btn}
+<p>raivana refuses the MCP tool calls that would let a hijacked AI agent leak your data. Once a session has read
+private data and text someone else wrote, the next call that could send data out is refused.</p>
+<p>One command shows which of your MCP servers combine badly: <code>uvx raivana scan</code>. It runs locally, needs
+no account or API key, and no model makes the decisions.</p>
+<a class="btn" href="{REPO_URL}#getting-started">Get started</a>
+<a class="btn" href="{REPO_URL}/tree/main/examples/exploit_gallery">Real attacks, replayed</a>
+<a class="btn alt" href="servers/index.html">Look up an MCP server</a>
+<a class="btn alt" href="opa/index.html">Use it with OPA</a>
+<a class="btn alt" href="sample_audit_report.html">Sample audit report</a>{pdf_btn}
 <a class="btn alt" href="{REPO_URL}">GitHub</a>
 </div>
 {trace}
 </div></header>
 <main>
-<h2 id="engines">Choose one policy engine</h2>
+<h2 id="mcp-lethal-trifecta-blocked">MCP lethal trifecta, blocked</h2>
+<p>An agent holds private data (a CRM), reads untrusted input (a web page with a hidden prompt injection) and has an
+over-scoped credential that can send data anywhere. Same agent, same tools, run twice:
+<span class="pill bad">without Raivana: {e(str(without))} records exfiltrated</span>
+<span class="pill ok">with Raivana: {e(str(with_))}</span>. The block is a compiled policy rule, shown here in both Rego and Cedar; no LLM decides.</p>
+<pre>{e(transcript)}</pre>
+<ul>{tri_files}</ul>
+
+<h2 id="engines">Compile the rules for your policy engine</h2>
+<p>raivana also audits what your non-human identities can access. A non-human identity (NHI) is any account or
+credential used by software instead of a person: a service account, API key, OAuth app, deploy key, MCP server or AI
+agent. It compiles plain-English access rules to policy code for the engine you use, and can check the result against
+it. For Open Policy Agent (OPA), <code>--target rego</code> writes only Rego and checks it with OPA. No Cedar
+required. The panel at the top of this page is one such request.</p>
 <p>OPA, Cedar, XACML and NGAC are alternative output formats. You need only the one you already run. If you have
 standardized on OPA, use <code>--target rego</code>: Raivana writes only Rego, checks it only with OPA, and needs no
 Cedar package. The <a href="opa/index.html">OPA guide</a> covers the whole workflow.</p>
@@ -716,20 +802,12 @@ All names, accounts and domains are invented. Rebuilt from source on every push 
 <div><h3>Policy as code</h3><ul>{policy_files}</ul></div>
 </div>
 
-<h2 id="mcp-lethal-trifecta-blocked">MCP lethal trifecta, blocked</h2>
-<p>An agent holds private data (a CRM), reads untrusted input (a web page with a hidden prompt injection) and has an
-over-scoped credential that can send data anywhere. Same agent, same tools, run twice:
-<span class="pill bad">without Raivana: {e(str(without))} records exfiltrated</span>
-<span class="pill ok">with Raivana: {e(str(with_))}</span>. The block is a compiled policy rule, shown here in both Rego and Cedar; no LLM decides.</p>
-<pre>{e(transcript)}</pre>
-<ul>{tri_files}</ul>
-
 <h2 id="run-it-yourself">Run it yourself</h2>
-<p>Three commands, read-only, no API key and no network calls during the audit:</p>
-<pre>pip install "raivana[all] @ git+{REPO_URL}.git"
-raivana demo-audit       # this report, on your machine
-raivana demo-trifecta    # the trifecta demo above
-raivana scan --mcp &amp;&amp; raivana audit --inventory nhi_inventory.json   # your own MCP configs</pre>
+<p>No API key, and nothing leaves your machine:</p>
+<pre>uvx raivana scan             # your own MCP configs
+uvx raivana guard install    # refuse the call that would leak data
+uvx raivana demo-trifecta    # the demo above
+uvx raivana demo-audit       # the sample audit report</pre>
 <p><a href="{REPO_URL}#readme">README</a> · <a href="opa/index.html">OPA guide</a> ·
 <a href="authzen/index.html">AuthZEN guide</a> ·
 <a href="{REPO_URL}/blob/main/docs/guide.md">Full guide</a> ·

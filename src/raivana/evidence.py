@@ -121,7 +121,8 @@ def _guard_policy(outdir: Path) -> list[Path]:
     g = Guard(cross_check=False)
     pol = outdir / "policy"
     pol.mkdir(parents=True, exist_ok=True)
-    files = {"policy.txt": g.policy_text, "guard.cedar": g.cedar, "guard.rego": g.rego}
+    files = {"policy.txt": g.policy_text, "guard.cedar": g.cedar,
+             "guard.cedarschema": g.artifacts["cedarschema"].content, "guard.rego": g.rego}
     for name, text in files.items():
         (pol / name).write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
     return [pol / n for n in files]
