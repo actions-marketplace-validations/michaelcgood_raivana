@@ -19,6 +19,8 @@ or if the trifecta demo stops blocking the exfiltration.
                                          transcript.txt
       opa/                               the OPA guide (docs/site/opa.html) and, in opa/files/, the output of the
                                          commands it shows, run with `--target rego`
+      check/                             paste an MCP config, scanned in the browser by Pyodide with a wheel built
+                                         from this commit (docs/site/check.html); nothing is uploaded
       authzen/                           the AuthZEN guide (docs/site/authzen.html), filled with the responses of
                                          `raivana serve-authzen --engine rego` to examples/authzen/vectors; in
                                          authzen/files/, the vectors, their request bodies and the Rego
@@ -545,11 +547,35 @@ def _server_pages(out: Path, site_url: str) -> list[str]:
         _page(f"MCP server security catalog: {len(rows)} servers, tool by tool",
               "Which MCP servers read private data, take in untrusted input, or can send data out, tool by tool.",
               header, body), encoding="utf-8")
-    urls = ["", "servers/index.html", "opa/index.html", "authzen/index.html", *(f"servers/{n}.html" for n in names)]
+    urls = ["", "check/index.html", "servers/index.html", "opa/index.html", "authzen/index.html", *(f"servers/{n}.html" for n in names)]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{e(site_url + u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
     return names
+
+
+def _check_page(out: Path) -> None:
+    """The in-browser scanner: a wheel of this commit next to docs/site/check.html, run by Pyodide in the visitor's tab."""
+    folder = out / "check"
+    folder.mkdir()
+    subprocess.run([sys.executable, "-m", "pip", "wheel", str(ROOT), "--no-deps", "-q",
+                    "-w", str(folder)], check=True, timeout=300)
+    wheels = sorted(folder.glob("raivana-*-py3-none-any.whl"))
+    if len(wheels) != 1:
+        raise SystemExit(f"expected one raivana wheel in {folder}, found {[w.name for w in wheels]}")
+    body = (ROOT / "docs" / "site" / "check.html").read_text(encoding="utf-8")
+    if body.count("__WHEEL__") != 1:
+        raise SystemExit("docs/site/check.html must contain __WHEEL__ exactly once")
+    header = ("<h1>Check an MCP config in your browser</h1><p>Paste a Claude Code, Cursor, VS Code, Codex, Gemini CLI or "
+              "other MCP config. See which servers, together, let a hijacked agent leak your data. Nothing leaves this "
+              'tab.</p><a class="btn alt" href="../index.html">raivana home</a>'
+              '<a class="btn alt" href="../servers/index.html">Look up an MCP server</a>'
+              f'<a class="btn alt" href="{REPO_URL}">GitHub</a>')
+    (folder / "index.html").write_text(
+        _page("Check an MCP config for the lethal trifecta, in your browser",
+              "Paste an MCP config and see which servers together let a prompt-injected AI agent leak your data. "
+              "Runs in your browser; nothing is uploaded.", header, body.replace("__WHEEL__", wheels[0].name)),
+        encoding="utf-8")
 
 
 def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
@@ -592,6 +618,7 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     _opa_guide(out, site_url)
     _authzen_guide(out)
     _server_pages(out, site_url)
+    _check_page(out)
     snippet, snippet_ir = _snippet(out)
     trace = _hero_trace(out, snippet_ir, snippet)
     _text_copies(out / "opa")
@@ -616,7 +643,7 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
     }
     index = _index(stats, pdf, site_url, tri.stdout, snippet, trace)
     (out / "index.html").write_text(index, encoding="utf-8")
-    for page in [out / "index.html", out / "opa" / "index.html", out / "authzen" / "index.html",
+    for page in [out / "index.html", out / "check" / "index.html", out / "opa" / "index.html", out / "authzen" / "index.html",
                  *(out / "servers").glob("*.html"), *out.rglob("*.rego.html")]:
         missing = [h for h in re.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', page.read_text(encoding="utf-8"))
                    if not (page.parent / html.unescape(h)).is_file()]
@@ -737,6 +764,7 @@ private data and text someone else wrote, the next call that could send data out
 no account or API key, and no model makes the decisions.</p>
 <a class="btn" href="{REPO_URL}#getting-started">Get started</a>
 <a class="btn" href="{REPO_URL}/tree/main/examples/exploit_gallery">Real attacks, replayed</a>
+<a class="btn" href="check/index.html">Check a config in your browser</a>
 <a class="btn alt" href="servers/index.html">Look up an MCP server</a>
 <a class="btn alt" href="opa/index.html">Use it with OPA</a>
 <a class="btn alt" href="sample_audit_report.html">Sample audit report</a>{pdf_btn}

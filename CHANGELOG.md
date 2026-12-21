@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **In-browser checker** at https://michaelcgood.github.io/raivana/check/: paste an MCP config from any of the
+  supported clients and see the same findings as `raivana scan`. It runs in the browser with Pyodide, using a wheel
+  built from the published commit, and nothing pasted is uploaded.
+
 ## 0.3.8 - 2026-12-21
 
 - **Runtime guard: twelve fixes from the second GitHub Copilot review. Upgrade and rerun `raivana guard install`.**

@@ -130,3 +130,12 @@ def test_every_manifest_has_a_catalog_page(site):
         page = (root / "servers" / f"{m.id}.html").read_text(encoding="utf-8")
         assert f'href="{m.id}.html"' in index and f"servers/{m.id}.html" in sitemap
         assert all(f"<code>{name}</code>" in page for name in m.tools)
+
+
+def test_browser_checker_ships_the_wheel_it_loads(site):
+    root = site[0]
+    page = (root / "check" / "index.html").read_text(encoding="utf-8")
+    wheel = re.search(r'const WHEEL = "([^"]+)"', page).group(1)
+    assert re.fullmatch(r"raivana-[\w.]+-py3-none-any\.whl", wheel) and (root / "check" / wheel).is_file()
+    assert 'href="check/index.html"' in (root / "index.html").read_text(encoding="utf-8")
+    assert "check/index.html" in (root / "sitemap.xml").read_text(encoding="utf-8")

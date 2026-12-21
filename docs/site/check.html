@@ -1,0 +1,203 @@
+<!-- Body of /check/: scripts/build_site.py wraps it in the site page and fills in the name of the wheel it built
+     from this commit. Everything runs in the visitor's browser (Pyodide); the config is never sent anywhere. -->
+<style>
+.chk{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:32px 0 0}
+.chk label{font-weight:600;font-size:14px}.chk select,.chk textarea{width:100%;font:13px/1.45 ui-monospace,SFMono-Regular,
+Menlo,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
+.chk textarea{min-height:260px;resize:vertical}.chk .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chk button{font:600 15px/1 inherit;padding:11px 18px;border-radius:8px;border:0;background:var(--accent);color:#fff;
+cursor:pointer}.chk button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}.chk button:disabled{opacity:.5;
+cursor:wait}#status{color:var(--muted);font-size:14px}.res{margin:28px 0 0}.card{border:1px solid var(--line);
+border-radius:12px;padding:16px 18px;margin:0 0 14px}.card.bad{border-color:#f3b8b1;background:#fff8f7}
+.card.ok{border-color:#b7e1c6;background:#f4fbf6}.card.warn{border-color:#f2d49b;background:#fffaf0}
+.card h3{margin:0 0 6px;font-size:18px}.card .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
+.legs{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:8px 0}
+.legs b{white-space:nowrap}.legs span{overflow-wrap:anywhere}.card pre{margin:10px 0 0;font-size:13px}
+.privacy{font-size:14px;color:var(--muted);border-left:3px solid var(--ok);padding:2px 0 2px 12px;margin:20px 0 0}
+</style>
+
+<p class="privacy"><b>Your config stays in this tab.</b> The page downloads Python (Pyodide) and raivana once, then
+runs the same code as <code>uvx raivana scan</code> inside your browser. Nothing you paste is uploaded, stored or
+logged. Secrets in the config are redacted from the results.</p>
+
+<div class="chk">
+  <div>
+    <label for="where">Which file is this?</label>
+    <select id="where" disabled><option>Loading raivana...</option></select>
+  </div>
+  <div>
+    <label for="cfg">Paste the file</label>
+    <textarea id="cfg" spellcheck="false" placeholder='{"mcpServers": { ... }}'></textarea>
+  </div>
+  <div class="bar">
+    <button id="run" disabled>Check it</button>
+    <button id="example" class="alt" disabled>Try an example</button>
+    <span id="status">Loading Python in your browser (about 10 MB, once)...</span>
+  </div>
+</div>
+<div id="out" class="res" aria-live="polite"></div>
+
+<h2>Check the real thing</h2>
+<p>Pasting one file shows one file. On your machine, raivana reads every MCP config of 22 clients at once, which is
+where risky combinations across clients and projects show up, and it can refuse the risky call at runtime:</p>
+<pre>uvx raivana scan            # all your MCP configs, offline
+uvx raivana guard install   # refuse the call that would leak data, in 6 coding clients</pre>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script>
+const WHEEL = "__WHEEL__";
+const EXAMPLE = JSON.stringify({mcpServers: {
+  filesystem: {command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem", "/Users/me/projects"]},
+  fetch: {command: "uvx", args: ["mcp-server-fetch"]},
+  github: {command: "npx", args: ["-y", "@modelcontextprotocol/server-github"],
+           env: {GITHUB_PERSONAL_ACCESS_TOKEN: "ghp_exampleexampleexampleexample0000"}}
+}}, null, 2);
+const PY = String.raw`
+import contextlib, io, json, os, shutil
+from pathlib import Path
+
+HOME = Path("/home/you")
+PROJ = HOME / "project"
+os.environ["HOME"] = str(HOME)
+os.environ["NO_COLOR"] = "1"
+
+def _show(p):
+    s = str(p)
+    for a, b in ((str(PROJ) + "/", ""), (str(PROJ), "."), ("~/project/", ""), (str(HOME), "~")):
+        s = s.replace(a, b)
+    return s
+
+def locations():
+    from raivana.nhi.collectors.mcp import config_locations
+    from raivana.mcp_risk import CLIENT_LABEL
+    out, seen = [], set()
+    for loc in config_locations(HOME, (PROJ,)):
+        key = (loc.client, loc.scope)
+        if key in seen:
+            continue
+        seen.add(key)
+        scope = "in a repository" if loc.scope == "project" else "user-level"
+        out.append({"path": str(loc.path), "label": f"{CLIENT_LABEL.get(loc.client, loc.client)}, {scope}: {_show(loc.path)}",
+                    "project": loc.scope == "project"})
+    out.sort(key=lambda o: (not o["project"], o["label"].lower()))
+    return json.dumps(out)
+
+def _cli(*args):
+    from raivana.cli import main
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        try:
+            main(list(args), standalone_mode=False, prog_name="raivana")
+        except SystemExit:
+            pass
+    return buf.getvalue()
+
+def check(path, text):
+    shutil.rmtree(HOME, ignore_errors=True)
+    PROJ.mkdir(parents=True)
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8")
+    base = ["scan", "--project-dir", str(PROJ)]
+    found = json.loads(_cli(*base, "--format", "json"))
+    log = json.loads(_cli(*base, "--format", "sarif"))
+    other = [{"rule": r["ruleId"], "level": r["level"], "text": _show(r["message"]["text"])}
+             for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")]
+    findings = [{"id": f["id"], "kind": f["kind"], "servers": f["servers"], "legs": f["legs"],
+                 "confidence": f["confidence"], "reason": f["reason"]} for f in found["findings"]]
+    servers = [{"name": s["name"], "basis": s["basis"], "legs": sorted(s["legs"])} for s in found["servers"]]
+    shutil.rmtree(HOME, ignore_errors=True)
+    return json.dumps({"findings": findings, "other": other, "servers": servers,
+                       "warnings": [_show(w) for w in found["warnings"]]})
+
+def version():
+    import importlib.metadata
+    return importlib.metadata.version("raivana")
+`;
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text; return n; };
+const LEG = {P: "Private data", U: "Untrusted input", E: "Sends data out"};
+let py;
+
+async function boot() {
+  try {
+    py = await loadPyodide();
+    await py.loadPackage(["micropip", "pydantic", "pyyaml", "rich", "pygments", "click"]);
+    await py.pyimport("micropip").install(new URL(WHEEL, location.href).href, {deps: false});
+    py.runPython(PY);
+    const where = $("where");
+    where.textContent = "";
+    for (const o of JSON.parse(py.globals.get("locations")())) {
+      const opt = el("option", "", o.label); opt.value = o.path; where.append(opt);
+    }
+    const first = [...where.options].find((o) => o.value.endsWith("/project/.mcp.json"));
+    if (first) where.value = first.value;
+    where.disabled = $("run").disabled = $("example").disabled = false;
+    $("status").textContent = `Ready: raivana ${py.globals.get("version")()}, running in this tab.`;
+  } catch (e) {
+    $("status").textContent = "Could not load Python in this browser. Run uvx raivana scan instead. (" + e + ")";
+  }
+}
+
+function card(cls, title, sub) {
+  const c = el("div", "card " + cls); c.append(el("h3", "", title)); if (sub) c.append(el("p", "sub", sub)); return c;
+}
+
+function render(r) {
+  const out = $("out"); out.textContent = "";
+  const n = r.servers.length;
+  if (!n) {
+    const c = card("warn", "No MCP servers found in this file",
+      "Check that you picked the right file type above. " + (r.warnings.join(" ") || ""));
+    out.append(c); return;
+  }
+  if (!r.findings.length) {
+    out.append(card("ok", "No lethal trifecta in this file",
+      `None of the ${n} server(s), alone or together, covers private data + untrusted input + a way to send data out.`));
+  }
+  for (const f of r.findings) {
+    const title = f.kind === "single_server" ? `${f.servers[0]} alone can leak your data`
+      : `${f.servers.join(" + ")} together can leak your data`;
+    const c = card("bad", title, `${f.id} · ${f.confidence === "manifest" ? "every server profiled tool by tool"
+      : "heuristic: at least one server was judged by its name"}`);
+    const legs = el("div", "legs");
+    for (const k of ["P", "U", "E"]) { legs.append(el("b", "", LEG[k])); legs.append(el("span", "", (f.legs[k] || []).join("; "))); }
+    c.append(legs, el("p", "", f.reason));
+    c.append(el("pre", "", "uvx raivana guard install   # refuse the call that completes this chain"));
+    out.append(c);
+  }
+  if (r.other.length) {
+    const c = card("warn", `${r.other.length} other issue(s)`);
+    const ul = el("ul"); for (const o of r.other) ul.append(el("li", "", `${o.rule}: ${o.text}`)); c.append(ul);
+    out.append(c);
+  }
+  const c = card("", `${n} server(s) checked`);
+  const ul = el("ul");
+  for (const s of r.servers) {
+    const legs = ["P", "U", "E"].filter((k) => s.legs.includes(k)).map((k) => LEG[k]).join(", ") || "none of the three";
+    ul.append(el("li", "", `${s.name}: ${legs} (${s.basis.startsWith("manifest") ? "profiled" : "guessed from its name"})`));
+  }
+  c.append(ul);
+  out.append(c);
+}
+
+$("run").onclick = () => {
+  const text = $("cfg").value.trim();
+  if (!text) { $("status").textContent = "Paste a config first."; return; }
+  $("run").disabled = true; $("status").textContent = "Checking...";
+  setTimeout(() => {
+    try { render(JSON.parse(py.globals.get("check")($("where").value, text))); $("status").textContent = "Done. Nothing left this tab."; }
+    catch (e) { $("status").textContent = "Could not check this file: " + (String(e).split("\n").filter((l) => /\w(Error|Exception):/.test(l)).pop() || String(e).slice(0, 300)); }
+    finally { $("run").disabled = false; }
+  }, 20);
+};
+$("example").onclick = () => {
+  $("cfg").value = EXAMPLE;
+  const opt = [...$("where").options].find((o) => o.value.endsWith("/project/.mcp.json"));
+  if (opt) $("where").value = opt.value;
+  $("run").click();
+};
+boot();
+</script>

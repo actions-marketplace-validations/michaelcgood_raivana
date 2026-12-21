@@ -34,6 +34,10 @@ uvx raivana scan
 
 or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
 
+To try it without installing anything, paste a config into the
+[in-browser checker](https://michaelcgood.github.io/raivana/check/). It runs the same code in your browser, and nothing
+you paste leaves the page.
+
 raivana looks for configs from Claude Code (user and project), Claude Desktop, Cursor, VS Code, Copilot CLI,
 Windsurf, Gemini CLI, Codex, opencode, Goose, Cline, Kilo Code, Continue, Zed, Kiro, Amazon Q Developer, JetBrains
 Junie, Qwen Code, Crush, Amp, LM Studio and LibreChat, plus a `.mcp.json` in the current directory. It doesn't start the servers or
