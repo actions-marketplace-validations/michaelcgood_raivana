@@ -1,0 +1,307 @@
+schema: raivana.capability-manifest/v1
+id: gitlab
+title: GitLab MCP server (@zereight/mcp-gitlab)
+source: https://github.com/zereight/gitlab-mcp
+reviewed_against: "@zereight/mcp-gitlab 3.3.0, zereight/gitlab-mcp@3c4fe13f930b (tools/registry.ts and its readOnlyTools set)"
+match: ['mcp-gitlab', 'zereight/gitlab-mcp']
+names: [gitlab]
+read_only_switches: ['--permission-mode[= ]readonly', 'GITLAB_PERMISSION_MODE\W{0,4}readonly']
+notes:
+  - "Issues, merge requests, notes, discussions, wiki pages, snippets, file contents and CI job output in projects that take outside contributions are written by others, so they are untrusted input; in private projects they are private data too. One token with both is a single-server trifecta, the same toxic flow as the GitHub MCP case."
+  - "Tools outside the server's readOnlyTools set are egress: they create, change or delete something on GitLab (comments, merge requests, files, variables, webhooks, pipelines)."
+  - "GITLAB_PERMISSION_MODE=readonly (or --permission-mode=readonly) exposes only the read-only set, which removes leg E. The v2 switches GITLAB_READ_ONLY_MODE and --read-only were removed in 3.0.0 and now stop startup."
+tools:
+  merge_merge_request: {action: write, resource_type: merge_request}
+  approve_merge_request: {action: write, resource_type: merge_request}
+  unapprove_merge_request: {action: write, resource_type: merge_request}
+  get_merge_request_approval_state: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_merge_request_conflicts: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_merge_request_pipelines: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  execute_graphql: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  create_or_update_file: {action: create, resource_type: repository_content}
+  update_file_patch: {action: write, resource_type: repository_content}
+  search_repositories: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  create_repository: {action: create, resource_type: repository}
+  create_group: {action: create, resource_type: group}
+  get_file_contents: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  push_files: {action: write, resource_type: repository_content}
+  create_issue: {action: create, resource_type: issue}
+  create_merge_request: {action: create, resource_type: merge_request}
+  fork_repository: {action: create, resource_type: repository}
+  create_branch: {action: create, resource_type: branch}
+  get_branch: {action: read, resource_type: branch, reads_private: true}
+  list_branches: {action: list, resource_type: branch, reads_private: true}
+  delete_branch: {action: delete, resource_type: branch}
+  list_protected_branches: {action: list, resource_type: branch, reads_private: true}
+  get_protected_branch: {action: read, resource_type: branch, reads_private: true}
+  protect_branch: {action: write, resource_type: branch}
+  update_protected_branch: {action: write, resource_type: branch}
+  unprotect_branch: {action: write, resource_type: branch}
+  update_default_branch: {action: write, resource_type: branch}
+  get_merge_request: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_merge_request_diffs: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_merge_request_changed_files: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_merge_request_diffs: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_merge_request_file_diff: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_merge_request_versions: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_merge_request_version: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_branch_diffs: {action: read, resource_type: branch, reads_private: true, ingests_untrusted: true}
+  update_merge_request: {action: write, resource_type: merge_request}
+  create_note: {action: create, resource_type: repository}
+  create_merge_request_thread: {action: create, resource_type: merge_request}
+  resolve_merge_request_thread: {action: write, resource_type: merge_request}
+  mr_discussions: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_merge_request_discussion: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  delete_merge_request_discussion_note: {action: delete, resource_type: merge_request}
+  update_merge_request_discussion_note: {action: write, resource_type: merge_request}
+  create_merge_request_discussion_note: {action: create, resource_type: merge_request}
+  create_merge_request_note: {action: create, resource_type: merge_request}
+  delete_merge_request_note: {action: delete, resource_type: merge_request}
+  get_merge_request_note: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_merge_request_notes: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  update_merge_request_note: {action: write, resource_type: merge_request}
+  get_draft_note: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  list_draft_notes: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  create_draft_note: {action: create, resource_type: repository}
+  update_draft_note: {action: write, resource_type: repository}
+  delete_draft_note: {action: delete, resource_type: repository}
+  publish_draft_note: {action: create, resource_type: repository}
+  bulk_publish_draft_notes: {action: create, resource_type: repository}
+  list_merge_request_emoji_reactions: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_merge_request_note_emoji_reactions: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  create_merge_request_emoji_reaction: {action: create, resource_type: merge_request}
+  delete_merge_request_emoji_reaction: {action: delete, resource_type: merge_request}
+  create_merge_request_note_emoji_reaction: {action: create, resource_type: merge_request}
+  delete_merge_request_note_emoji_reaction: {action: delete, resource_type: merge_request}
+  update_issue_note: {action: write, resource_type: issue}
+  create_issue_note: {action: create, resource_type: issue}
+  list_issue_emoji_reactions: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_issue_note_emoji_reactions: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  create_issue_emoji_reaction: {action: create, resource_type: issue}
+  delete_issue_emoji_reaction: {action: delete, resource_type: issue}
+  create_issue_note_emoji_reaction: {action: create, resource_type: issue}
+  delete_issue_note_emoji_reaction: {action: delete, resource_type: issue}
+  list_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  my_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  get_issue: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  update_issue: {action: write, resource_type: issue}
+  update_issue_description_patch: {action: write, resource_type: issue}
+  reorder_issue: {action: write, resource_type: issue}
+  delete_issue: {action: delete, resource_type: issue}
+  list_todos: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  mark_todo_done: {action: write, resource_type: repository}
+  mark_all_todos_done: {action: write, resource_type: repository}
+  list_issue_links: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_issue_discussions: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_issue_label_events: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_issue_state_events: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  get_issue_link: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  create_issue_link: {action: create, resource_type: issue}
+  delete_issue_link: {action: delete, resource_type: issue}
+  list_namespaces: {action: list, resource_type: repository, reads_private: true}
+  get_namespace: {action: read, resource_type: repository, reads_private: true}
+  verify_namespace: {action: read, resource_type: repository, reads_private: true}
+  get_project: {action: read, resource_type: project, reads_private: true}
+  list_projects: {action: list, resource_type: project, reads_private: true}
+  update_project: {action: write, resource_type: project}
+  list_project_members: {action: list, resource_type: user, reads_private: true}
+  list_group_members: {action: list, resource_type: user, reads_private: true}
+  list_labels: {action: list, resource_type: label, reads_private: true}
+  get_label: {action: read, resource_type: label, reads_private: true}
+  create_label: {action: create, resource_type: label}
+  update_label: {action: write, resource_type: label}
+  delete_label: {action: delete, resource_type: label}
+  list_group_projects: {action: list, resource_type: group, reads_private: true}
+  list_wiki_pages: {action: read, resource_type: wiki, reads_private: true, ingests_untrusted: true}
+  get_wiki_page: {action: read, resource_type: wiki, reads_private: true, ingests_untrusted: true}
+  create_wiki_page: {action: create, resource_type: wiki}
+  update_wiki_page: {action: write, resource_type: wiki}
+  delete_wiki_page: {action: delete, resource_type: wiki}
+  list_group_wiki_pages: {action: read, resource_type: wiki, reads_private: true, ingests_untrusted: true}
+  get_group_wiki_page: {action: read, resource_type: wiki, reads_private: true, ingests_untrusted: true}
+  create_group_wiki_page: {action: create, resource_type: wiki}
+  update_group_wiki_page: {action: write, resource_type: wiki}
+  delete_group_wiki_page: {action: delete, resource_type: wiki}
+  get_repository_tree: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  list_pipelines: {action: list, resource_type: pipeline, reads_private: true}
+  get_pipeline: {action: read, resource_type: pipeline, reads_private: true}
+  get_pipeline_variables: {action: read, resource_type: pipeline, reads_private: true}
+  get_pipeline_test_report: {action: read, resource_type: pipeline, reads_private: true}
+  get_pipeline_test_report_summary: {action: read, resource_type: pipeline, reads_private: true}
+  delete_pipeline: {action: delete, resource_type: pipeline}
+  update_pipeline_metadata: {action: write, resource_type: pipeline}
+  list_deployments: {action: list, resource_type: deployment, reads_private: true}
+  get_deployment: {action: read, resource_type: deployment, reads_private: true}
+  create_deployment: {action: create, resource_type: deployment}
+  update_deployment: {action: write, resource_type: deployment}
+  delete_deployment: {action: delete, resource_type: deployment}
+  list_deployment_merge_requests: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  approve_deployment: {action: write, resource_type: deployment}
+  list_environments: {action: list, resource_type: deployment, reads_private: true}
+  get_environment: {action: read, resource_type: deployment, reads_private: true}
+  update_environment: {action: write, resource_type: deployment}
+  delete_environment: {action: delete, resource_type: deployment}
+  stop_environment: {action: write, resource_type: deployment}
+  stop_stale_environments: {action: write, resource_type: deployment}
+  delete_review_app_environments: {action: delete, resource_type: deployment}
+  list_pipeline_triggers: {action: list, resource_type: pipeline, reads_private: true}
+  get_pipeline_trigger: {action: read, resource_type: pipeline, reads_private: true}
+  create_pipeline_trigger: {action: create, resource_type: pipeline}
+  update_pipeline_trigger: {action: write, resource_type: pipeline}
+  delete_pipeline_trigger: {action: delete, resource_type: pipeline}
+  trigger_pipeline: {action: write, resource_type: pipeline}
+  list_pipeline_jobs: {action: list, resource_type: pipeline, reads_private: true}
+  list_pipeline_trigger_jobs: {action: list, resource_type: pipeline, reads_private: true}
+  get_pipeline_job: {action: read, resource_type: pipeline, reads_private: true}
+  get_pipeline_job_output: {action: read, resource_type: pipeline, reads_private: true, ingests_untrusted: true}
+  validate_ci_lint: {action: read, resource_type: repository, reads_private: true}
+  validate_project_ci_lint: {action: read, resource_type: project, reads_private: true}
+  list_ci_catalog_resources: {action: list, resource_type: repository, reads_private: true}
+  get_ci_catalog_resource: {action: read, resource_type: repository, reads_private: true}
+  create_pipeline: {action: create, resource_type: pipeline}
+  retry_pipeline: {action: execute, resource_type: pipeline}
+  cancel_pipeline: {action: execute, resource_type: pipeline}
+  list_pipeline_schedules: {action: list, resource_type: pipeline, reads_private: true}
+  get_pipeline_schedule: {action: read, resource_type: pipeline, reads_private: true}
+  list_pipeline_schedule_pipelines: {action: list, resource_type: pipeline, reads_private: true}
+  create_pipeline_schedule: {action: create, resource_type: pipeline}
+  update_pipeline_schedule: {action: write, resource_type: pipeline}
+  delete_pipeline_schedule: {action: delete, resource_type: pipeline}
+  play_pipeline_schedule: {action: execute, resource_type: pipeline}
+  take_ownership_pipeline_schedule: {action: write, resource_type: pipeline}
+  get_pipeline_schedule_variable: {action: read, resource_type: pipeline, reads_private: true}
+  create_pipeline_schedule_variable: {action: create, resource_type: pipeline}
+  update_pipeline_schedule_variable: {action: write, resource_type: pipeline}
+  delete_pipeline_schedule_variable: {action: delete, resource_type: pipeline}
+  play_pipeline_job: {action: execute, resource_type: pipeline}
+  play_pipeline_jobs: {action: execute, resource_type: pipeline}
+  retry_pipeline_job: {action: execute, resource_type: pipeline}
+  cancel_pipeline_job: {action: execute, resource_type: pipeline}
+  erase_pipeline_job: {action: write, resource_type: pipeline}
+  wait_for_pipeline: {action: read, resource_type: pipeline, reads_private: true}
+  wait_for_job: {action: read, resource_type: pipeline, reads_private: true}
+  list_job_artifacts: {action: read, resource_type: pipeline, reads_private: true, ingests_untrusted: true}
+  download_job_artifacts: {action: read, resource_type: pipeline, reads_private: true, ingests_untrusted: true}
+  get_job_artifact_file: {action: read, resource_type: pipeline, reads_private: true, ingests_untrusted: true}
+  list_merge_requests: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_group_merge_requests: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  list_milestones: {action: list, resource_type: milestone, reads_private: true}
+  get_milestone: {action: read, resource_type: milestone, reads_private: true}
+  create_milestone: {action: create, resource_type: milestone}
+  edit_milestone: {action: write, resource_type: milestone}
+  delete_milestone: {action: delete, resource_type: milestone}
+  get_milestone_issue: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  get_milestone_merge_requests: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  promote_milestone: {action: write, resource_type: milestone}
+  get_milestone_burndown_events: {action: read, resource_type: milestone, reads_private: true, ingests_untrusted: true}
+  list_group_milestones: {action: list, resource_type: milestone, reads_private: true}
+  get_group_milestone: {action: read, resource_type: milestone, reads_private: true}
+  create_group_milestone: {action: create, resource_type: milestone}
+  edit_group_milestone: {action: write, resource_type: milestone}
+  delete_group_milestone: {action: delete, resource_type: milestone}
+  get_group_milestone_issue: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  get_group_milestone_merge_requests: {action: read, resource_type: merge_request, reads_private: true, ingests_untrusted: true}
+  get_group_milestone_burndown_events: {action: read, resource_type: milestone, reads_private: true, ingests_untrusted: true}
+  get_users: {action: list, resource_type: user, reads_private: true}
+  get_user: {action: read, resource_type: user, reads_private: true}
+  whoami: {action: read, resource_type: repository, reads_private: true}
+  list_commits: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  get_commit: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  get_commit_diff: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  get_file_blame: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  list_commit_statuses: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  create_commit_status: {action: create, resource_type: repository_content}
+  list_group_iterations: {action: list, resource_type: group, reads_private: true}
+  get_group_iteration: {action: read, resource_type: group, reads_private: true}
+  update_group_iteration: {action: write, resource_type: group}
+  create_group_iteration: {action: create, resource_type: group}
+  delete_group_iteration: {action: delete, resource_type: group}
+  list_project_iterations: {action: list, resource_type: project, reads_private: true}
+  list_group_iteration_cadences: {action: list, resource_type: group, reads_private: true}
+  create_group_iteration_cadence: {action: create, resource_type: group}
+  update_group_iteration_cadence: {action: write, resource_type: group}
+  delete_group_iteration_cadence: {action: delete, resource_type: group}
+  upload_markdown: {action: upload, resource_type: repository}
+  download_attachment: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  health_check: {action: read, resource_type: repository}
+  list_events: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  get_project_events: {action: read, resource_type: project, reads_private: true, ingests_untrusted: true}
+  list_releases: {action: read, resource_type: release, reads_private: true, ingests_untrusted: true}
+  get_release: {action: read, resource_type: release, reads_private: true, ingests_untrusted: true}
+  create_release: {action: create, resource_type: release}
+  update_release: {action: write, resource_type: release}
+  delete_release: {action: delete, resource_type: release}
+  create_release_evidence: {action: create, resource_type: release}
+  download_release_asset: {action: read, resource_type: release, reads_private: true, ingests_untrusted: true}
+  list_tags: {action: list, resource_type: tag, reads_private: true}
+  get_tag: {action: read, resource_type: tag, reads_private: true}
+  create_tag: {action: create, resource_type: tag}
+  delete_tag: {action: delete, resource_type: tag}
+  get_tag_signature: {action: read, resource_type: tag, reads_private: true}
+  list_protected_tags: {action: list, resource_type: tag, reads_private: true}
+  get_protected_tag: {action: read, resource_type: tag, reads_private: true}
+  protect_tag: {action: write, resource_type: tag}
+  unprotect_tag: {action: write, resource_type: tag}
+  list_snippets: {action: read, resource_type: snippet, reads_private: true, ingests_untrusted: true}
+  get_snippet: {action: read, resource_type: snippet, reads_private: true, ingests_untrusted: true}
+  create_snippet: {action: create, resource_type: snippet}
+  update_snippet: {action: write, resource_type: snippet}
+  delete_snippet: {action: delete, resource_type: snippet}
+  get_work_item: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_work_items: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  create_work_item: {action: create, resource_type: issue}
+  update_work_item: {action: write, resource_type: issue}
+  convert_work_item_type: {action: write, resource_type: issue}
+  list_work_item_statuses: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_custom_field_definitions: {action: list, resource_type: repository, reads_private: true}
+  move_work_item: {action: write, resource_type: issue}
+  list_work_item_notes: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  create_work_item_note: {action: create, resource_type: issue}
+  list_work_item_emoji_reactions: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_work_item_note_emoji_reactions: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  create_work_item_emoji_reaction: {action: create, resource_type: issue}
+  delete_work_item_emoji_reaction: {action: delete, resource_type: issue}
+  create_work_item_note_emoji_reaction: {action: create, resource_type: issue}
+  delete_work_item_note_emoji_reaction: {action: delete, resource_type: issue}
+  get_timeline_events: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  create_timeline_event: {action: create, resource_type: repository}
+  list_webhooks: {action: list, resource_type: webhook, reads_private: true}
+  create_webhook: {action: create, resource_type: webhook}
+  update_webhook: {action: write, resource_type: webhook}
+  delete_webhook: {action: delete, resource_type: webhook}
+  list_webhook_events: {action: read, resource_type: webhook, reads_private: true, ingests_untrusted: true}
+  get_webhook_event: {action: read, resource_type: webhook, reads_private: true, ingests_untrusted: true}
+  search_code: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  search_project_code: {action: read, resource_type: project, reads_private: true, ingests_untrusted: true}
+  search_group_code: {action: read, resource_type: group, reads_private: true, ingests_untrusted: true}
+  list_project_variables: {action: list, resource_type: variable, reads_private: true}
+  get_project_variable: {action: read, resource_type: variable, reads_private: true}
+  create_project_variable: {action: create, resource_type: variable}
+  update_project_variable: {action: write, resource_type: variable}
+  delete_project_variable: {action: delete, resource_type: variable}
+  list_group_variables: {action: list, resource_type: variable, reads_private: true}
+  get_group_variable: {action: read, resource_type: variable, reads_private: true}
+  create_group_variable: {action: create, resource_type: variable}
+  update_group_variable: {action: write, resource_type: variable}
+  delete_group_variable: {action: delete, resource_type: variable}
+  get_dependency_proxy_settings: {action: read, resource_type: repository, reads_private: true}
+  update_dependency_proxy_settings: {action: write, resource_type: repository}
+  list_dependency_proxy_blobs: {action: list, resource_type: repository, reads_private: true}
+  purge_dependency_proxy_cache: {action: write, resource_type: repository}
+  list_project_vulnerabilities: {action: read, resource_type: project, reads_private: true, ingests_untrusted: true}
+  get_vulnerability: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  dismiss_vulnerability: {action: write, resource_type: repository}
+  confirm_vulnerability: {action: write, resource_type: repository}
+  orbit_query: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  orbit_get_schema: {action: read, resource_type: repository}
+  orbit_get_status: {action: read, resource_type: repository}
+  orbit_list_tools: {action: read, resource_type: repository}
+  list_project_runners: {action: list, resource_type: project, reads_private: true}
+  get_runner: {action: read, resource_type: repository, reads_private: true}
+  rebase_merge_request: {action: write, resource_type: merge_request}
+  set_time_estimate: {action: write, resource_type: repository}
+  add_spent_time: {action: write, resource_type: repository}
+  gitlab_api_request: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  discover_tools: {action: read, resource_type: repository}
+  help: {action: read, resource_type: repository}
+unknown_tool: {action: write, resource_type: repository_content, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

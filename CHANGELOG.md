@@ -11,6 +11,13 @@
   egress leg. Before, it lost every leg, and the AuthZEN catalog dropped it, so the PDP refused it as unknown. This
   matters for tools that stay available in read-only mode and still read, such as Supabase `execute_sql`. The
   switch is now also looked for in the server URL.
+- **Sixteen more capability manifests: GitLab, Azure DevOps, Atlassian (Jira and Confluence), Notion, Google
+  Workspace, WhatsApp, Telegram, Chrome DevTools, Exa, MySQL, DBHub, Kubernetes, Grafana, memory, Obsidian and Figma
+  (Framelink).** Each tool list was read from the server's source at the commit the MCP top-100 benchmark pins, and
+  where the server annotates its tools, write tools are classed from its own `readOnlyHint`. Read-only switches are
+  matched only when they are on (`GITLAB_PERMISSION_MODE=readonly`, `--read-only` for Atlassian, Kubernetes and Google
+  Workspace, `TELEGRAM_EXPOSED_TOOLS=read-only`, Grafana's `--disable-write`). The runtime guard and the Claude Code
+  plugin hook are regenerated, so they classify these servers with no `hook sync` step.
 
 ## 0.3.5 - 2026-12-20
 

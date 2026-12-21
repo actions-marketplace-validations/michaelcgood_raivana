@@ -65,7 +65,7 @@ def test_starter_manifests_are_valid_and_cover_flagship_servers():
     ms = builtin_manifests()
     ids = {m.id for m in ms}
     assert {"github", "playwright", "context7", "filesystem", "postgres", "slack", "fetch"} <= ids
-    assert 5 <= len(ms) <= 20
+    assert 5 <= len(ms) <= 60
     for m in ms:
         assert m.schema_ == SCHEMA and m.tools and m.reviewed_against and m.source.startswith("https://")
         assert m.unknown_tool.legs, f"{m.id}: unknown tools must be assumed to do something"
@@ -295,3 +295,30 @@ def test_export_evidence_is_offline_redacted_and_mapped(home, monkeypatch):
     man = json.loads((ev / "MANIFEST.json").read_text(encoding="utf-8"))
     for rel, digest in man.items():
         assert hashlib.sha256((ev / rel).read_bytes()).hexdigest() == digest
+
+
+@pytest.mark.parametrize("mid,on,off", [
+    ("gitlab", "GITLAB_PERMISSION_MODE=readonly", "GITLAB_PERMISSION_MODE=full"),
+    ("atlassian", "READ_ONLY_MODE=true", "READ_ONLY_MODE=false"),
+    ("telegram", "TELEGRAM_EXPOSED_TOOLS=read-only", "TELEGRAM_EXPOSED_TOOLS=all"),
+    ("kubernetes", "kubernetes-mcp-server --read-only", "kubernetes-mcp-server --read-only=false"),
+    ("grafana", "mcp-grafana --disable-write", "mcp-grafana --disable-oncall"),
+    ("google-workspace", "workspace-mcp --read-only", "workspace-mcp --tool-tier core"),
+])
+def test_read_only_switch_removes_egress_only_when_on(mid, on, off):
+    m = next(x for x in builtin_manifests() if x.id == mid)
+    assert m.read_only(on) and not m.read_only(off)
+    assert "E" in m.legs() and "E" not in m.legs(read_only=True)
+
+
+@pytest.mark.parametrize("mid", ["gitlab", "atlassian", "notion", "google-workspace", "whatsapp", "telegram",
+                                 "azure-devops", "grafana", "kubernetes", "chrome-devtools"])
+def test_servers_that_read_outsider_content_and_write_are_single_server_trifectas(mid):
+    m = next(x for x in builtin_manifests() if x.id == mid)
+    assert set(m.legs()) == {"P", "U", "E"}
+
+
+@pytest.mark.parametrize("mid", ["memory", "obsidian", "figma", "mysql"])
+def test_local_only_writers_are_not_egress(mid):
+    m = next(x for x in builtin_manifests() if x.id == mid)
+    assert "E" not in m.legs()

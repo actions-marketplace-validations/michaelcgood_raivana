@@ -1,0 +1,14 @@
+schema: raivana.capability-manifest/v1
+id: mysql
+title: MySQL MCP server (@benborla29/mcp-server-mysql)
+source: https://github.com/benborla/mcp-server-mysql
+reviewed_against: "@benborla29/mcp-server-mysql 2.0.9, benborla/mcp-server-mysql@b9c714e18242"
+match: ['mcp-server-mysql']
+names: [mysql]
+read_only_switches: []
+notes:
+  - "mysql_query is read-only by default: write statements are refused unless ALLOW_INSERT_OPERATION, ALLOW_UPDATE_OPERATION or ALLOW_DELETE_OPERATION is true. With any of them on, the tool also writes; change its action to write (leg E) for that deployment."
+  - "Rows can hold text that outsiders wrote (support tickets, form input). Add ingests_untrusted if yours do."
+tools:
+  mysql_query: {action: read, resource_type: database, reads_private: true}
+unknown_tool: {action: write, resource_type: database, reads_private: true, note: "unlisted tools are assumed to read and write"}

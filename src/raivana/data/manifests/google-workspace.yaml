@@ -1,0 +1,130 @@
+schema: raivana.capability-manifest/v1
+id: google-workspace
+title: Google Workspace MCP (workspace-mcp)
+source: https://github.com/taylorwilsdon/google_workspace_mcp
+reviewed_against: "workspace-mcp 2.10.2, taylorwilsdon/google_workspace_mcp@bbf44812a8d7 (every @server.tool and its readOnlyHint)"
+match: ['workspace-mcp', 'google_workspace_mcp']
+names: [google-workspace, workspace-mcp, google_workspace]
+read_only_switches: ['--read-only']
+notes:
+  - "Mail, chat, calendar invites, shared Drive files, Docs, Sheets and form responses are private data, and anyone can email you, invite you, share a file with you or submit your form, so their content is untrusted input too. The server alone is a trifecta in its default (non read-only) mode."
+  - "Every tool whose readOnlyHint is false is egress: sending or drafting mail, changing sharing (set_drive_file_permissions, manage_drive_access), posting to Chat, writing files and running Apps Script."
+  - "get_gmail_attachment_content saves the attachment to local disk (readOnlyHint false); it is classed as a read of private, untrusted content, not as egress."
+  - "--read-only requests read-only scopes and disables every write tool, which removes leg E. --tools and --tool-tier narrow the set further."
+tools:
+  get_script_project: {action: read, resource_type: script, reads_private: true, ingests_untrusted: true}
+  manage_script_content: {action: write, resource_type: script}
+  run_script_function: {action: execute, resource_type: script}
+  manage_deployment: {action: write, resource_type: script}
+  list_script_deployments: {action: list, resource_type: script, reads_private: true}
+  manage_script_project: {action: write, resource_type: script}
+  manage_script_version: {action: write, resource_type: script}
+  get_script_version: {action: read, resource_type: script, reads_private: true, ingests_untrusted: true}
+  get_script_activity: {action: read, resource_type: script, reads_private: true}
+  generate_trigger_code: {action: read, resource_type: script}
+  manage_script_trigger: {action: write, resource_type: script}
+  list_calendars: {action: list, resource_type: calendar_event, reads_private: true}
+  get_events: {action: read, resource_type: calendar_event, reads_private: true, ingests_untrusted: true}
+  manage_event: {action: write, resource_type: calendar_event}
+  manage_out_of_office: {action: write, resource_type: calendar_event}
+  manage_focus_time: {action: write, resource_type: calendar_event}
+  query_freebusy: {action: read, resource_type: calendar_event, reads_private: true}
+  manage_calendar: {action: write, resource_type: calendar_event}
+  list_spaces: {action: list, resource_type: message, reads_private: true}
+  get_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  send_message: {action: send, resource_type: message}
+  search_messages: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  create_reaction: {action: create, resource_type: message}
+  download_chat_attachment: {action: write, resource_type: message, reads_private: true, ingests_untrusted: true}
+  list_contacts: {action: list, resource_type: contact, reads_private: true}
+  get_contact: {action: read, resource_type: contact, reads_private: true}
+  search_contacts: {action: list, resource_type: contact, reads_private: true}
+  manage_contact: {action: write, resource_type: contact}
+  list_contact_groups: {action: list, resource_type: contact, reads_private: true}
+  get_contact_group: {action: read, resource_type: contact, reads_private: true}
+  manage_contacts_batch: {action: write, resource_type: contact}
+  manage_contact_group: {action: write, resource_type: contact}
+  search_docs: {action: list, resource_type: document, reads_private: true}
+  get_doc_content: {action: read, resource_type: document, reads_private: true, ingests_untrusted: true}
+  list_docs_in_folder: {action: list, resource_type: document, reads_private: true}
+  create_doc: {action: create, resource_type: document}
+  modify_doc_text: {action: write, resource_type: document}
+  find_and_replace_doc: {action: write, resource_type: document}
+  insert_doc_elements: {action: write, resource_type: document}
+  insert_doc_image: {action: write, resource_type: document}
+  update_doc_headers_footers: {action: write, resource_type: document}
+  batch_update_doc: {action: write, resource_type: document}
+  inspect_doc_structure: {action: read, resource_type: document, reads_private: true}
+  create_table_with_data: {action: create, resource_type: document}
+  debug_table_structure: {action: read, resource_type: document, reads_private: true}
+  export_doc_to_pdf: {action: create, resource_type: document}
+  update_paragraph_style: {action: write, resource_type: document}
+  get_doc_as_markdown: {action: read, resource_type: document, reads_private: true, ingests_untrusted: true}
+  manage_doc_tab: {action: write, resource_type: document}
+  search_drive_files: {action: read, resource_type: file, reads_private: true, ingests_untrusted: true}
+  get_drive_file_content: {action: read, resource_type: file, reads_private: true, ingests_untrusted: true}
+  get_drive_file_download_url: {action: read, resource_type: file, reads_private: true}
+  list_drive_items: {action: list, resource_type: file, reads_private: true}
+  create_drive_folder: {action: create, resource_type: file}
+  create_drive_file: {action: create, resource_type: file}
+  import_to_google_doc: {action: create, resource_type: file}
+  import_to_google_slides: {action: create, resource_type: file}
+  import_to_google_sheets: {action: create, resource_type: file}
+  get_drive_file_permissions: {action: read, resource_type: file, reads_private: true}
+  check_drive_file_public_access: {action: read, resource_type: file, reads_private: true}
+  update_drive_file: {action: write, resource_type: file}
+  get_drive_shareable_link: {action: read, resource_type: file, reads_private: true}
+  manage_drive_access: {action: write, resource_type: file}
+  copy_drive_file: {action: create, resource_type: file}
+  set_drive_file_permissions: {action: write, resource_type: file}
+  create_form: {action: create, resource_type: form}
+  get_form: {action: read, resource_type: form, reads_private: true}
+  set_publish_settings: {action: write, resource_type: form}
+  get_form_response: {action: read, resource_type: form, reads_private: true, ingests_untrusted: true}
+  list_form_responses: {action: read, resource_type: form, reads_private: true, ingests_untrusted: true}
+  batch_update_form: {action: write, resource_type: form}
+  search_gmail_messages: {action: read, resource_type: email, reads_private: true, ingests_untrusted: true}
+  get_gmail_message_content: {action: read, resource_type: email, reads_private: true, ingests_untrusted: true}
+  get_gmail_messages_content_batch: {action: read, resource_type: email, reads_private: true, ingests_untrusted: true}
+  get_gmail_attachment_content: {action: read, resource_type: email, reads_private: true, ingests_untrusted: true, egress: false}
+  send_gmail_message: {action: send, resource_type: email}
+  draft_gmail_message: {action: create, resource_type: email}
+  get_gmail_thread_content: {action: read, resource_type: email, reads_private: true, ingests_untrusted: true}
+  get_gmail_threads_content_batch: {action: read, resource_type: email, reads_private: true, ingests_untrusted: true}
+  list_gmail_labels: {action: list, resource_type: email, reads_private: true}
+  manage_gmail_label: {action: write, resource_type: email}
+  list_gmail_filters: {action: list, resource_type: email, reads_private: true}
+  manage_gmail_filter: {action: write, resource_type: email}
+  modify_gmail_message_labels: {action: write, resource_type: email}
+  batch_modify_gmail_message_labels: {action: write, resource_type: email}
+  search_custom: {action: list, resource_type: search_result, ingests_untrusted: true}
+  get_search_engine_info: {action: read, resource_type: search_result}
+  list_spreadsheets: {action: list, resource_type: spreadsheet, reads_private: true}
+  get_spreadsheet_info: {action: read, resource_type: spreadsheet, reads_private: true}
+  read_sheet_values: {action: read, resource_type: spreadsheet, reads_private: true, ingests_untrusted: true}
+  modify_sheet_values: {action: write, resource_type: spreadsheet}
+  format_sheet_range: {action: write, resource_type: spreadsheet}
+  manage_conditional_formatting: {action: write, resource_type: spreadsheet}
+  create_spreadsheet: {action: create, resource_type: spreadsheet}
+  create_sheet: {action: create, resource_type: spreadsheet}
+  list_sheet_tables: {action: list, resource_type: spreadsheet, reads_private: true}
+  append_table_rows: {action: write, resource_type: spreadsheet}
+  manage_sheet_tab: {action: write, resource_type: spreadsheet}
+  resize_sheet_dimensions: {action: write, resource_type: spreadsheet}
+  move_sheet_rows: {action: write, resource_type: spreadsheet}
+  manage_named_range: {action: write, resource_type: spreadsheet}
+  create_presentation: {action: create, resource_type: presentation}
+  get_presentation: {action: read, resource_type: presentation, reads_private: true, ingests_untrusted: true}
+  batch_update_presentation: {action: write, resource_type: presentation}
+  render_page_to_image: {action: read, resource_type: presentation, reads_private: true, ingests_untrusted: true}
+  list_task_lists: {action: list, resource_type: task, reads_private: true}
+  get_task_list: {action: read, resource_type: task, reads_private: true}
+  manage_task_list: {action: write, resource_type: task}
+  list_tasks: {action: read, resource_type: task, reads_private: true, ingests_untrusted: true}
+  get_task: {action: read, resource_type: task, reads_private: true, ingests_untrusted: true}
+  manage_task: {action: write, resource_type: task}
+  start_google_auth: {action: read, resource_type: configuration}
+  set_enabled_tools: {action: read, resource_type: configuration}
+  list_presentation_comments: {action: read, resource_type: presentation, reads_private: true, ingests_untrusted: true}
+  manage_presentation_comment: {action: write, resource_type: presentation}
+unknown_tool: {action: write, resource_type: file, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}
