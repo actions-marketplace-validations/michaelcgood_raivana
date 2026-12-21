@@ -4,7 +4,7 @@ title: GitHub MCP server
 source: https://github.com/github/github-mcp-server
 reviewed_against: "github/github-mcp-server (tool names as of the 2026 toolsets; older single-purpose names kept as aliases)"
 match: ['github-mcp-server', 'server-github', 'api\.githubcopilot\.com/mcp']
-names: [github]
+names: [github, github-mcp-server]
 read_only_switches: ['--read-only(?![=\w-])', '--read-only=(1|t|true)\b', 'GITHUB_READ_ONLY=(1|t|true)\b', 'api\.githubcopilot\.com/mcp/(x/[\w-]+/)?readonly\b']
 notes:
   - "Public issues, pull requests, comments and file contents can be written by anyone, so they are untrusted input. Reads of private repositories are private data. One token with both is a single-server trifecta: this is the published GitHub MCP toxic-flow pattern."

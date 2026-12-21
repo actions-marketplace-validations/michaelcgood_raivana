@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/michaelcgood/raivana",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "raivana",
-      "version": "0.3.5",
+      "version": "0.3.6",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {

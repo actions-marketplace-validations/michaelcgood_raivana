@@ -59,7 +59,7 @@ session holds both (lethal trifecta). Start a new session for this step, or ask 
 
 ## How it decides
 
-- Each session starts clean. Its state is a small file in your temp directory (`raivana-hook/`, or `RAIVANA_HOOK_STATE_DIR`).
+- Each session starts clean. Its state is a small file in `~/.raivana/state/` (or `RAIVANA_HOOK_STATE_DIR`), readable only by you and removed after 30 idle days.
 - Allowed calls add their legs to the session: **P** (reads private data) and **U** (takes in untrusted input).
 - A call that can send data out (**E**) is denied when the session already holds P and U. A call that itself reads private data counts its own P.
 - Every decision is logged to `decisions.jsonl` next to the state files: the tool name, legs, decision and rule, never the arguments. Each line is chained to the previous one with SHA-256.
