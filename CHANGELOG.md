@@ -8,6 +8,12 @@
   `shared_session=True`. The tools of one response, which Strands runs concurrently, are decided one at a time in the
   model's order. Fails closed, including when the handler itself errors. `subject_id` can be read from the invocation
   state. Install with `pip install "raivana[strands]"`; tested with strands-agents 1.70.0.
+- **Vercel AI SDK policy (`raivana hook ai-sdk`).** Writes a Rego module, with tests, for `@ai-sdk/policy-opa`.
+  It rebuilds the session from the tool calls in `input.messages` and denies a tool that sends data out once earlier
+  calls read private data and took in untrusted input. Calls with an `execution-denied` result don't count. Tool legs
+  come from the bundled manifests of the MCP servers in your configs; other tools are `not-applicable`. Tested through
+  `generateText` with `ai` 7.1.15 and `@ai-sdk/policy-opa` 2.0.15, the policy compiled to Wasm. See
+  `docs/vercel-ai-sdk.md`.
 - **Agno tool hook (`raivana.agno_hook.raivana_tool_hook`).** For `Agent(tool_hooks=[...])` or `Team(tool_hooks=[...])`;
   it covers every tool, toolkit functions such as `MCPTools` included, in `run` and `arun`. The session comes from
   the tool calls earlier in the run's messages (Raivana's own refusals skipped) and from calls the hook permitted,
