@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.5 - 2026-12-20
 
 - **Five more capability manifests: git, Brave Search, Firecrawl, Tavily and Desktop Commander.** Each one was checked
   against the server's source at a pinned commit. The runtime guard, the Claude Code plugin and the scan now classify
@@ -38,6 +38,8 @@
   come from the bundled manifests of the MCP servers in your configs; other tools are `not-applicable`. Tested through
   `generateText` with `ai` 7.1.15 and `@ai-sdk/policy-opa` 2.0.15, the policy compiled to Wasm. See
   `docs/vercel-ai-sdk.md`.
+- **SARIF `helpUri` points at a README section that exists** (`#running-in-ci`).
+- **Claude Code plugin manifest drops the `network` field**, which the plugin directory's submission check flagged.
 - **Agno tool hook (`raivana.agno_hook.raivana_tool_hook`).** For `Agent(tool_hooks=[...])` or `Team(tool_hooks=[...])`;
   it covers every tool, toolkit functions such as `MCPTools` included, in `run` and `arun`. The session comes from
   the tool calls earlier in the run's messages (Raivana's own refusals skipped) and from calls the hook permitted,
