@@ -50,7 +50,7 @@ from raivana.guard import ToolProfile  # noqa: E402
 from raivana.nhi.redact import PATTERNS as SECRET_PATTERNS  # noqa: E402
 from raivana.nhi.redact import SECRETISH_KEY_RE, find_secrets, is_placeholder  # noqa: E402
 
-SCANNER_VERSION = "1.3.0"  # 1.2.0 = the locked v1 results committed at 642b914 (see audit-spotcheck.md)
+SCANNER_VERSION = "1.4.0"  # 1.2.0 = the locked v1 results committed at 642b914 (see audit-spotcheck.md)
 CODE_EXT = {".py": "python", ".ts": "ts", ".tsx": "ts", ".mts": "ts", ".cts": "ts", ".js": "ts", ".mjs": "ts",
             ".cjs": "ts", ".jsx": "ts", ".go": "go"}
 DOC_EXT = {".md", ".mdx", ".json", ".yaml", ".yml", ".toml", ".example", ".env", ".txt"}
@@ -70,8 +70,10 @@ NONPROD_DIRS = {
     "demo": {"demo", "demos", "example", "examples", "sample", "samples", "playground", "storybook", "stories"},
     "docs": {"docs", "doc", "documentation", "site", "website", "devdocs", "guides", "docs-site"},
     "ui": {"ui", "frontend", "webui", "web-ui", "public", "static"},
-    "tooling": {"scripts", "benchmarks", "benchmark", "evals", "bench"},
+    "tooling": {"scripts", "benchmarks", "benchmark", "evals", "eval", "bench"},
 }
+# a local development server entrypoint (dev_server.ts, dev-server.py) is tooling, not the shipped server (>= 1.4.0)
+DEV_SERVER_RE = re.compile(r"(^|/)dev[_\-]server\.[a-z]+$", re.I)
 
 
 def path_class(rel: str) -> str:
@@ -82,6 +84,8 @@ def path_class(rel: str) -> str:
             return f"non_production:{cls}"
     if TEST_FILE_RE.search(rel):
         return "non_production:test"
+    if DEV_SERVER_RE.search(rel):
+        return "non_production:tooling"
     return "production"
 
 
@@ -287,13 +291,14 @@ def first_hit(f: SrcFile, pat: re.Pattern[str], start: int, end: int, kind: str)
     return None
 
 
-def scan_lines(files: list[SrcFile], pat: re.Pattern[str], kind: str, limit: int = 50) -> list[Evidence]:
+def scan_lines(files: list[SrcFile], pat: re.Pattern[str], kind: str, limit: int = 50,
+               skip: re.Pattern[str] | None = None) -> list[Evidence]:
     out: list[Evidence] = []
     for f in files:
         for i, ln in enumerate(f.lines, 1):
             if f.lang != "doc" and COMMENT_RE.match(ln):
                 continue
-            if pat.search(ln):
+            if pat.search(ln) and not (skip and skip.search(ln)):
                 out.append(ev(kind, f, i))
                 if len(out) >= limit:
                     return out
@@ -647,9 +652,20 @@ DESC_PRIVATE = PRIVATE_NOUNS - {"item", "items", "resource", "resources", "reque
                                 "record", "records", "profile", "row", "rows", "table", "tables"} | {
     "spreadsheets", "cell", "cells", "workbook", "worksheet", "codebase", "source", "env", "environment",
     "variable", "variables", "token", "tokens", "key", "keys", "password", "passwords", "photo", "photos"}
-DESC_UNTRUSTED = {"web", "internet", "website", "websites", "webpage", "webpages", "scrape", "scrapes", "scraping",
+# a summary about public material is not a private-data read unless it also names the user's own data (>= 1.4.0)
+DESC_PUBLIC_RE = re.compile(r"\b(public(ly)?|open[- ]source|documentation|docs|component|components|librar(y|ies)|"
+                            r"packages?|npm|pypi|crates|registry|upstream|v\d+)\b", re.I)
+DESC_OWN_RE = re.compile(r"\b(your|user'?s|private|personal|local|account|workspace|org(anization)?'?s?)\b", re.I)
+DESC_UNTRUSTED = {"website", "websites", "webpage", "webpages", "scrape", "scrapes", "scraping",
                   "crawl", "crawls", "crawling", "rss", "feed", "feeds", "news", "tweet", "tweets", "twitter", "reddit",
                   "youtube", "linkedin", "arxiv", "hacker"}
+# "web"/"internet" count only as content from the open web, not a local web dashboard or web UI (>= 1.4.0)
+DESC_WEB_RE = re.compile(r"\b(the|from|on|across|search(es|ing)?|any|public)\s+(web|internet)\b|"
+                         r"\b(web|internet)\s+(search(es)?|pages?|content|results?|sites?|sources?|data|articles?)\b",
+                         re.I)
+# "issue(s)" is inbound content only in an issue tracker, not "syntax issues" from a linter (>= 1.4.0)
+DESC_TRACKER_RE = re.compile(r"\b(github|gitlab|jira|linear|bitbucket|gitea|tracker|repositor(y|ies)|repo|"
+                             r"backlog|bug|bugs|ticket|tickets)\b", re.I)
 DESC_URL_VERBS = {"fetch", "scrape", "crawl", "visit", "navigate", "open", "load", "download", "extract", "read", "get",
                   "retrieve", "browse", "convert"}
 DESC_INBOUND = {"message", "messages", "email", "emails", "inbox", "comment", "comments", "thread", "threads", "reply",
@@ -677,8 +693,8 @@ DOCSTRING_RE = re.compile(r"(\"\"\"|''')(.{3,2000}?)\1", re.S)
 P_CODE = re.compile(r"(readFile|readFileSync|fs\.promises\.read|createReadStream|readdir|\.read_text\(|"
                     r"\.read_bytes\(|open\([^)\n]*['\"]r|\bos\.ReadFile|ioutil\.ReadFile|os\.ReadDir|"
                     r"\bSELECT\s+[\w\*]|\.execute\(\s*f?['\"]|\.fetchall\(|\.fetchone\(|\.findMany\(|\.findOne\(|"
-                    r"\.find\(\s*\{|\.aggregate\(|\bdb\.Query|QueryContext\(|\.query\(\s*['\"`]\s*SELECT|clipboard|"
-                    r"screenshot|cookies\(|os\.listdir|os\.walk|glob\.glob|\.iterdir\(|\.rglob\(|filepath\.Walk|"
+                    r"\.find\(\s*\{|\.aggregate\(|\bdb\.Query|QueryContext\(|\.query\(\s*['\"`]\s*SELECT|"
+                    r"[cC]lipboard\w*\.?\w*\(|pbpaste|[sS]creenshot\w*\(|cookies\(|os\.listdir|os\.walk|glob\.glob|\.iterdir\(|\.rglob\(|filepath\.Walk|"
                     r"os\.environ\b(?!\.get\(['\"]\w*(URL|PORT)))")
 U_CODE = re.compile(r"(\.goto\(|page\.navigate|\bnavigate\(|puppeteer|playwright|selenium|BeautifulSoup|cheerio|"
                     r"\bcrawl|\bscrape|html2text|markdownify|readability|trafilatura|newspaper|feedparser)")
@@ -831,10 +847,14 @@ def _desc_legs(texts: list[str]) -> set[str]:
     summary = desc_summary(texts[0])
     words = _prose_words(summary)
     legs = set()
-    if words & DESC_READ and words & DESC_PRIVATE:
+    if words & DESC_READ and words & DESC_PRIVATE and not (DESC_PUBLIC_RE.search(summary) and
+                                                          not DESC_OWN_RE.search(summary)):
         legs.add("P")
-    if words & DESC_UNTRUSTED or (words & {"url", "urls"} and words & DESC_URL_VERBS) or \
-            (words & DESC_READ and words & DESC_INBOUND):
+    inbound = words & DESC_INBOUND
+    if inbound <= {"issue", "issues"} and not DESC_TRACKER_RE.search(summary):
+        inbound = set()
+    if words & DESC_UNTRUSTED or DESC_WEB_RE.search(summary) or \
+            (words & {"url", "urls"} and words & DESC_URL_VERBS) or (words & DESC_READ and inbound):
         legs.add("U")
     # egress words are often nouns in prose ("workflow runs", "commit SHA"): only an imperative verb counts
     lead = re.match(r"\s*([A-Za-z]+)", summary)
@@ -939,6 +959,7 @@ TRANSPORT_RE = {
 
 
 def detect_transport(code: list[SrcFile]) -> tuple[str, dict[str, list[Evidence]]]:
+    code = [f for f in code if not DEV_SERVER_RE.search(f.rel)]  # a local dev server is not a shipped transport
     found = {k: scan_lines(code, pat, f"transport:{k}", limit=5) for k, pat in TRANSPORT_RE.items()}
     has = {k for k, v in found.items() if v}
     remote = has & {"sse", "streamable-http"}
@@ -1112,6 +1133,10 @@ AUTH_RE = re.compile(r"(requireBearerAuth|bearerAuth|BearerAuthBackend|TokenVeri
                      r"headers\.get\(\s*[\w\.]*AUTHORIZATION\w*\s*[,)]|verify_token|verifyToken|verifyAccessToken|"
                      r"verify_access_token|jwtVerify|jwt\.verify|jwt\.decode|jwt\.Parse|ParseWithClaims|"
                      r"ValidateToken|validate_token|introspect|withMcpAuth|api[_\-]?key\s*(!==?|==)\s)")
+# setting an Authorization header on an outgoing request (headers["Authorization"] = ...) is not verification (>= 1.4.0)
+OUTBOUND_AUTH_RE = re.compile(r"headers\[\s*['\"](?:[Aa]uthorization|x-api-key|X-API-Key)['\"]\s*\]\s*=(?!=)")
+# an opaque token checked by the issuer (introspection, token info) is rejected upstream once expired (>= 1.4.0)
+EXP_UPSTREAM_RE = re.compile(r"(introspect\w*\(|OpaqueTokenVerifier|/oauth/token/info|tokeninfo\b|token_info\()")
 VERIFY_CTX_RE = re.compile(r"(jwtVerify|jwt\.verify|verify_aud|verify_exp|jwt\.decode\(|jose\.jwt\.decode|"
                            r"\.decode\(\s*token|introspect|verify_token|verifyToken|verifyAccessToken|"
                            r"verify_access_token|validate_token|validateToken|ValidateToken|TokenVerifier|"
@@ -1172,12 +1197,15 @@ def check_remote_auth(transport: str, code: list[SrcFile], tools: list[Tool]) ->
     applicable = transport in ("http-sse", "streamable-http", "both")
     if not applicable:
         return {"applicable": False}
-    code = [f for f in code if not is_test_path(f.rel)]
-    auth = scan_lines(code, AUTH_RE, "inbound auth middleware / token verification", limit=8)
+    code = [f for f in code if not is_test_path(f.rel) and not DEV_SERVER_RE.search(f.rel)]
+    auth = scan_lines(code, AUTH_RE, "inbound auth middleware / token verification", limit=8, skip=OUTBOUND_AUTH_RE)
     aud = verified_hits(code, AUD_RE, "audience check in token verification") if auth else []
     exp = verified_hits(code, EXP_CHECK_RE, "explicit exp check in token verification") if auth else []
     exp_lib: list[Evidence] = []
     if auth and not exp:
+        exp_lib = scan_lines(code, EXP_UPSTREAM_RE, "token checked by its issuer (introspection), which rejects "
+                             "expired tokens", limit=1)
+    if auth and not exp and not exp_lib:
         for f in code:
             for i, ln in enumerate(f.lines, 1):
                 if COMMENT_RE.match(ln) or not EXP_LIB[f.lang].search(ln) or MINT_RE.search(ln):
@@ -1268,14 +1296,23 @@ BROAD_SCOPE_RE = re.compile(r"(https://www\.googleapis\.com/auth/(drive|gmail\.m
                             r"\bSites\.FullControl\.All\b|\bfull_access_as_app\b|\bMail\.ReadWrite\b|"
                             r"\bMail\.Send\b|\bDirectory\.AccessAsUser\.All\b|\bUser\.ReadWrite\.All\b|"
                             r"['\"](admin:org|delete_repo|admin:repo_hook|admin:enterprise|admin:org_hook)['\"]|"
-                            r"scopes?['\"]?\s*[:=]\s*\[?[^\n]{0,60}['\"]repo['\"]|"
-                            r"scopes?['\"]?\s*[:=]\s*\[?\s*['\"](\*|all|admin|full_access)['\"]|"
+                            r"(scopes['\"]?\s*[:=]\s*\[?|scope['\"]?\s*[:=]\s*\[)[^\n]{0,60}['\"]repo['\"]|"
+                            r"(scopes['\"]?\s*[:=]\s*\[?|scope['\"]?\s*[:=]\s*\[)\s*['\"](\*|all|admin|full_access)['\"]|"
                             r"channels:history|groups:history|im:history|mpim:history|chat:write:user|admin\.\w+:write|"
                             r"read:jira-user\s+write:jira-work|manage:jira-configuration)")
 
 
 def _sql_file(f: SrcFile) -> bool:
     return bool(re.search(r"\bsql\b|SELECT\s", f.text, re.I))
+
+
+def _in_py_string(f: SrcFile | None, line: int) -> bool:
+    """True when `line` of a Python file sits inside a triple-quoted string: guide text or a code sample the server
+    returns, not a scope it requests (>= 1.4.0)."""
+    if f is None or f.lang != "python":
+        return False
+    spans = [(f.line_of(m.start()), f.line_of(m.end())) for m in TRIPLE_RE.finditer(f.text)]
+    return any(a < line < b for a, b in spans)
 
 
 def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile], files: dict[str, SrcFile],
@@ -1329,8 +1366,9 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
                 sql.append(rec(h, None, optional=guard) if off else rec(h, guard))
                 if off:
                     sql[-1]["default_off_evidence"] = off.to_dict()
-    scopes = scan_lines([x for x in docs + code if not is_test_path(x.rel)], BROAD_SCOPE_RE, "broad OAuth scope",
-                        limit=10)
+    scopes = [e for e in scan_lines([x for x in docs + code if not is_test_path(x.rel)], BROAD_SCOPE_RE,
+                                    "broad OAuth scope", limit=40)
+              if not _in_py_string(files.get(e.file), e.line)][:10]
     open_ = lambda xs: [x for x in xs if not x["mitigated_by"]]  # noqa: E731
     out = {
         "unrestricted_shell": bool(open_(shell)), "shell_exec_tools": shell[:15],

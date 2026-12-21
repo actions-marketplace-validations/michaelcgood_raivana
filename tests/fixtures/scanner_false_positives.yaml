@@ -1,8 +1,9 @@
 # Scanner false-positive regressions for benchmarks/mcp-top-100/run_benchmark.py.
 #
 # Every entry becomes a test in tests/test_scanner_fp_regressions.py: the scanner is run over a minimal synthetic
-# reproduction (`files`) and must NOT produce the listed strict leg for the listed tool. Each entry failed on
-# scanner 1.2.0 and passes on 1.3.0 (verify with RAIVANA_SCANNER_PATH, see the test module).
+# reproduction (`files`) and must NOT produce the listed strict leg for the listed tool. The first entries failed on
+# scanner 1.2.0 and pass on 1.3.0; the five from browsermcp-eval-harness-dispatch on fail on 1.3.0 and pass on 1.4.0
+# (verify with RAIVANA_SCANNER_PATH, see the test module).
 #
 # status:
 #   confirmed                       a human stamped the original finding FP in the spot check
@@ -157,3 +158,130 @@
           fs.writeFileSync(path.join(runDir, "call.json"), JSON.stringify(args));
         },
       };
+
+- id: browsermcp-eval-harness-dispatch
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: non_production_path
+  source:
+    repo: BrowserMCP/mcp
+    commit: a51ddc4ee2210b102468a52b114e6f00e5bd206e
+    file: packages/mcp/eval/configs.ts
+    line: 206
+    snippet: 'await page.goto(String(input.url));'
+    scanner_1_2_0: "legs U and E for browser_navigate/browser_click from the eval harness (scanner 1.3.0 skipped evals/, not eval/)"
+  why: >-
+    eval/ holds the evaluation harness that replays tool calls against Playwright; it is not the shipped handler.
+  tool: browser_click
+  absent_legs: [E]
+  files:
+    packages/mcp/src/index.ts: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "b", version: "1.0.0" });
+      server.registerTool("browser_click", { inputSchema: {} }, async ({ ref }) => ({ content: [] }));
+    packages/mcp/eval/configs.ts: |
+      export async function run(name, input) {
+        switch (name) {
+          case "browser_click":
+            await at(input).click({ timeout: 5000 });
+            break;
+        }
+      }
+
+- id: serena-web-dashboard-is-not-the-web
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: description_vocabulary
+  source:
+    repo: oraios/serena
+    commit: 15c49a362957deeb31adacabe482ec1e32b1667c
+    file: src/serena/tools/config_tools.py
+    line: 33
+    snippet: 'Opens the Serena web dashboard in the default web browser.'
+    scanner_1_2_0: "leg U for open_dashboard: description: untrusted external input"
+  why: >-
+    "web dashboard" is the server's own local UI. Only content from the open web (the web, web pages, web search)
+    is untrusted input.
+  tool: open_dashboard
+  absent_legs: [U]
+  files:
+    src/server.py: |
+      from mcp.server.fastmcp import FastMCP
+      mcp = FastMCP("s")
+
+      @mcp.tool()
+      def open_dashboard() -> str:
+          """Opens the Serena web dashboard in the default web browser."""
+          return "ok"
+
+- id: linter-syntax-issues-are-not-inbound
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: description_vocabulary
+  source:
+    repo: forloopcodes/contextplus
+    commit: 1b59b37f313047bd99d95e50ad8e5f0e2e38467f
+    file: src/index.ts
+    line: 318
+    snippet: 'Run the project''s native linter/compiler to find unused variables, dead code, type errors, and syntax issues.'
+    scanner_1_2_0: "leg U for run_static_analysis: description: untrusted external input"
+  why: >-
+    "find ... issues" read as reading inbound issue-tracker content. Linter findings are not third-party input;
+    "issue(s)" now counts as inbound only next to a tracker word (GitHub, Jira, repository, ticket ...).
+  tool: run_static_analysis
+  absent_legs: [U]
+  files:
+    src/index.ts: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "c", version: "1.0.0" });
+      server.tool(
+        "run_static_analysis",
+        "Run the project's native linter/compiler to find unused variables, dead code, type errors, and syntax issues.",
+        {},
+        async () => ({ content: [] }),
+      );
+
+- id: shadcn-public-component-source
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: description_vocabulary
+  source:
+    repo: Jpisnice/shadcn-ui-mcp-server
+    commit: 30efb8a0bf8d968e4c6635e4491c20da96e49d20
+    file: src/server/handler.ts
+    line: 101
+    snippet: "description: 'Get the source code for a specific shadcn/ui v4 component',"
+    scanner_1_2_0: "leg P for get_component: description: private data read"
+  why: >-
+    The source of a public component library is not private data. A summary about public material (component,
+    library, package, documentation, a version) gives no P leg unless it also names the user's own data.
+  tool: get_component
+  absent_legs: [P]
+  files:
+    src/server.ts: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "s", version: "1.0.0" });
+      server.registerTool("get_component", {
+        description: 'Get the source code for a specific shadcn/ui v4 component',
+        inputSchema: {},
+      }, async ({ name }) => ({ content: [] }));
+
+- id: screenshot-in-a-tool-name-string
+  status: PROPOSED_PENDING_HUMAN_REVIEW
+  pattern: code_vocabulary
+  source:
+    repo: brightdata/brightdata-mcp
+    commit: 16eceb73846b18a63873c20bffc440c741ec9c39
+    file: src/browser/browser_tools.js
+    line: 321
+    snippet: "name: 'scraping_browser_screenshot',"
+    scanner_1_2_0: "leg P for scraping_browser_screenshot: code: local file / database / session read"
+  why: >-
+    The code pattern matched the word "screenshot" in the tool's own name string. In code, screenshot and clipboard
+    access count only as calls.
+  tool: scraping_browser_screenshot
+  absent_legs: [P]
+  files:
+    src/tools.js: |
+      import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+      const server = new McpServer({ name: "b", version: "1.0.0" });
+      server.registerTool('scraping_browser_screenshot', { inputSchema: {} }, async ({ full_page }) => {
+        const label = 'scraping_browser_screenshot';
+        return { content: [{ type: "text", text: label }] };
+      });

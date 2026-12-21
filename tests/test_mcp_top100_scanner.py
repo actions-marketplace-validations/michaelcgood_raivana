@@ -379,3 +379,49 @@ def test_report_is_rendered_from_the_locked_summary():
     template = (BENCH / "report_template.md").read_text(encoding="utf-8")
     assert (BENCH / "REPORT.md").read_text(encoding="utf-8") == rr.render(template, summary)
     assert "{{" not in (BENCH / "REPORT.md").read_text(encoding="utf-8")
+
+
+def test_scope_parameter_is_not_an_oauth_scope_list(rb, tmp_path):
+    """Scanner 1.4.0: `scope: "all"` (a list filter or tool parameter) is not a broad OAuth scope, and a scope inside
+    Python guide text the server returns is not one it requests. Real scope lists still flag."""
+    params = _repo(tmp_path / "params", {
+        "src/server.ts": 'import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";\n'
+                         'const server = new McpServer({ name: "x", version: "1" });\n'
+                         'server.registerTool("clear", { inputSchema: {} }, async () => {\n'
+                         "  const op = { type: 'clear', scope: 'all' };\n  return { content: [] };\n});\n",
+        "README.md": "`list_issues` - List issues (default: created by current user; use scope='all' for all)\n",
+        "guide.py": 'from mcp.server.fastmcp import FastMCP\nmcp = FastMCP("g")\n\nGUIDE = """\n'
+                    "@requires_access_token(\n    scopes=['repo'],\n)\n\"\"\"\n\n\n"
+                    "@mcp.tool()\ndef guide() -> str:\n    return GUIDE\n",
+    })
+    assert not rb.scan_entry(_entry(), params)["checks"]["d_unbounded_primitives"]["broad_oauth_scopes"]
+    real = _repo(tmp_path / "real", {
+        "server.py": 'from mcp.server.fastmcp import FastMCP\nmcp = FastMCP("g")\n'
+                     "SCOPES = ['https://www.googleapis.com/auth/drive']\napp_scopes = ['repo', 'read:org']\n\n"
+                     "@mcp.tool()\ndef files() -> str:\n    return ''\n",
+    })
+    ev = rb.scan_entry(_entry(), real)["checks"]["d_unbounded_primitives"]["broad_scope_evidence"]
+    assert len(ev) == 2
+
+
+def test_outbound_authorization_header_is_not_inbound_auth(rb, tmp_path):
+    """Scanner 1.4.0: setting Authorization on an outgoing request is not auth middleware, so a remote server that
+    only calls an upstream API with a token is unauthenticated. Introspection by the issuer satisfies exp."""
+    outbound = _repo(tmp_path / "out", {
+        "server.py": 'import os, httpx\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP("o")\n\n'
+                     "@mcp.tool()\ndef issues() -> str:\n    headers = {}\n"
+                     '    headers["Authorization"] = f"Bearer {os.environ[\'PAT\']}"\n'
+                     '    return httpx.get("https://api.example.com/issues", headers=headers).text\n\n'
+                     'mcp.run(transport="streamable-http")\n',
+    })
+    c = rb.scan_entry(_entry("streamable-http"), outbound)["checks"]["c_remote_auth"]
+    assert c["flag_unauthenticated"]
+    opaque = _repo(tmp_path / "opaque", {
+        "server.py": 'from fastmcp import FastMCP\nfrom fastmcp.server.auth import TokenVerifier\n\n'
+                     "class OpaqueTokenVerifier(TokenVerifier):\n    async def verify_token(self, token):\n"
+                     "        return await self.client.introspect(token)\n\n"
+                     'mcp = FastMCP("p", auth=OpaqueTokenVerifier())\n\n@mcp.tool()\ndef ping() -> str:\n'
+                     '    return "pong"\n\nmcp.run(transport="streamable-http")\n',
+    })
+    c = rb.scan_entry(_entry("streamable-http"), opaque)["checks"]["c_remote_auth"]
+    assert c["auth_present"] and c["exp_validated"] and not c["flag_missing_exp"]
