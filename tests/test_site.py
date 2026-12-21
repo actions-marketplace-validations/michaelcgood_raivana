@@ -66,7 +66,8 @@ def test_hero_traces_one_request_from_input_to_opa_decision(site):
     out, _ = site
     index = (out / "index.html").read_text(encoding="utf-8")
     hero = index[index.index("<header>"):index.index("</header>")]
-    assert "A non-human identity (NHI) is" in hero and "--target rego" in hero and "No Cedar" in hero
+    assert "uvx raivana scan" in hero and "servers/index.html" in hero
+    assert "A non-human identity (NHI) is" in index and "--target rego" in index and "No Cedar" in index
     trace = hero[hero.index('<div class="trace"'):]
     # the input shown is the published file, and the rules shown are cut verbatim from the published module
     example = out / "opa" / "files" / "example"
@@ -117,3 +118,15 @@ def test_authzen_guide_shows_real_pdp_responses(site):
     assert (out / "authzen" / "files" / "mcp-authzen.rego.html").is_file()
     assert 'href="authzen/index.html"' in (out / "index.html").read_text(encoding="utf-8")
     assert 'href="../authzen/index.html"' in (out / "opa" / "index.html").read_text(encoding="utf-8")
+
+
+def test_every_manifest_has_a_catalog_page(site):
+    from raivana.manifests import builtin_manifests
+
+    root = site[0] if isinstance(site, tuple) else site
+    index = (root / "servers" / "index.html").read_text(encoding="utf-8")
+    sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
+    for m in builtin_manifests():
+        page = (root / "servers" / f"{m.id}.html").read_text(encoding="utf-8")
+        assert f'href="{m.id}.html"' in index and f"servers/{m.id}.html" in sitemap
+        assert all(f"<code>{name}</code>" in page for name in m.tools)

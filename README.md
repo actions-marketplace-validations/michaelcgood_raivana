@@ -226,8 +226,9 @@ filesystem, fetch, git, GitHub, GitLab, Azure DevOps, Atlassian (Jira and Conflu
 Slack, WhatsApp, Telegram, Playwright, Chrome DevTools, Context7, Supabase, Brave Search, Exa, Firecrawl, Tavily,
 PostgreSQL, Postgres MCP Pro, MySQL, DBHub, Kubernetes, Grafana, Desktop Commander, memory, Obsidian and Figma
 (Framelink). For other servers raivana guesses from the
-package name and arguments and marks the finding as `RVN002`. New manifests are the most useful contribution; see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+package name and arguments and marks the finding as `RVN002`. The [server catalog](https://michaelcgood.github.io/raivana/servers/)
+shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
+[request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
 ## Using it with a gateway or agent framework
 

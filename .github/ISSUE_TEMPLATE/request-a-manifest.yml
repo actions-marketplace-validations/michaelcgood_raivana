@@ -1,0 +1,25 @@
+name: Request an MCP server
+description: Ask for a server to be added to the catalog, so the scan and guard classify its tools exactly.
+title: "Manifest: "
+labels: ["good first issue", "enhancement"]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Server repository or documentation
+      placeholder: https://github.com/vendor/their-mcp-server
+    validations:
+      required: true
+  - type: input
+    id: config
+    attributes:
+      label: How it is started
+      description: The command or URL from your MCP config. Leave out tokens and keys.
+      placeholder: npx -y @vendor/their-mcp-server
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything we should know
+      description: For example a read-only mode, or tools that can post or upload. Want to add it yourself? CONTRIBUTING.md shows how; it is one YAML file.
