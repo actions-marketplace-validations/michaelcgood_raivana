@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **`raivana guard`: the runtime check for every coding client.** `raivana guard install` adds one hook entry to
+  Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot and Devin Desktop (Windsurf), for every client found
+  in the home folder or one picked with `--client`; `--scope project` writes config files meant to be committed.
+  The guard is one standard-library script (`integrations/guard/raivana_guard.py`, also `raivana guard print`) that
+  reads each client's hook payload, recognizes servers by the bundled manifests or the `raivana hook sync` table,
+  and answers in the client's deny format. It fails closed on its own errors. `raivana guard status` and
+  `raivana guard uninstall` complete it; configs are backed up and other hooks are left alone.
+- **Gemini CLI extension.** `gemini extensions install https://github.com/michaelcgood/raivana` adds the guard as a
+  `BeforeTool` hook and a `/raivana:scan` command.
 - **Ignore file (`.raivana-ignore.yml`).** Accept a reviewed finding by rule, servers and optionally client, with a
   required reason and an optional `expires` date. Accepted findings stop counting for `--fail-on`, leave the text
   output, and stay in SARIF with a `suppressions` entry (external, accepted, the reason as justification). Expired
