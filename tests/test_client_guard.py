@@ -207,9 +207,9 @@ def test_committed_copy_is_up_to_date():
 
 # ------------------------------------------------------------------------------------- installer
 def hook_entries(obj):
-    """Every hook entry (a dict with type "command") anywhere in a parsed config."""
+    """Every hook entry (a dict with a command string; Cursor's entries have no "type") anywhere in a config."""
     if isinstance(obj, dict):
-        if obj.get("type") == "command":
+        if isinstance(obj.get("command") or obj.get("bash"), str):
             yield obj
         for v in obj.values():
             yield from hook_entries(v)
