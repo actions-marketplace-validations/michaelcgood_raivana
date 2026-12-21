@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.7 - 2026-12-21
 
 - **`raivana scan --check-packages`** asks npm and PyPI whether each package an MCP config launches exists, and
   reports the ones that don't as `RVN006`. Opt-in: it is the scan's only network call and sends only package names.
