@@ -55,7 +55,7 @@ REPO_URL = "https://github.com/michaelcgood/raivana"
 SITE_URL = "https://michaelcgood.github.io/raivana/"
 
 # served as text so a click shows the file instead of downloading it (GitHub Pages types .cedar/.rego as binary)
-TEXT_COPIES = (".cedar", ".rego", ".jsonl")
+TEXT_COPIES = (".cedar", ".cedarschema", ".rego", ".jsonl")
 
 
 def _raivana(*args: str, cwd: Path | None = None, columns: int = 120) -> subprocess.CompletedProcess[str]:

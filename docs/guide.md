@@ -102,8 +102,8 @@ raivana check out/hospital.raivana.json        # conflicts, redundant rules, val
 raivana verify out/hospital.raivana.json       # proves the Cedar/Rego output makes the same decisions
 ```
 
-`out/` now holds `hospital.xml` (XACML), `hospital.pml` (NGAC), `hospital.cedar`, `hospital.rego` and
-`hospital.raivana.json` (the editable policy).
+`out/` now holds `hospital.xml` (XACML), `hospital.pml` (NGAC), `hospital.cedar` with its schema
+(`hospital.cedarschema`), `hospital.rego` and `hospital.raivana.json` (the editable policy).
 
 Produce a client-ready audit report (translation, findings with triggering requests, verification):
 

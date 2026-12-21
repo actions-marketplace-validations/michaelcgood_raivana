@@ -266,7 +266,8 @@ raivana started as a policy compiler, and that part is still here:
 
 - `raivana translate -f policy.txt -o out` turns access rules written in English into Rego, Cedar, XACML 3.0 and
   NGAC. `raivana check` reports conflicting or unreachable rules, and `raivana verify` runs the generated Rego and
-  Cedar through OPA and Cedar and compares their decisions. See the
+  Cedar through OPA and Cedar and compares their decisions. Cedar output comes with a schema, and `verify` runs
+  Cedar's strict validator with it. See the
   [OPA guide](https://michaelcgood.github.io/raivana/opa/).
 - `raivana scan --aws`, `--github`, `--okta` and `--entra` list non-human identities, such as service accounts and
   tokens, without changing anything. `raivana audit` checks them against a written policy and maps the results to

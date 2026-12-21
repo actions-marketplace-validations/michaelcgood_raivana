@@ -107,7 +107,7 @@ class Guard:
         self.internal_domains = tuple(d.lower() for d in internal_domains)
         self.composer = PolicyComposer(engine="rules", learn=False,
                                        extra_dictionaries=(nhi_dictionary_path(), guard_dictionary_path()))
-        res = self.composer.translate(self.policy_text, policy_id=policy_id, formats=["json", "cedar", "rego"])
+        res = self.composer.translate(self.policy_text, policy_id=policy_id, formats=["json", "cedar", "cedarschema", "rego"])
         self.policy = res.policy
         self.untranslated = [s.text for s in res.unresolved]
         self.analysis = [f.to_dict() for f in analyze(self.policy)]

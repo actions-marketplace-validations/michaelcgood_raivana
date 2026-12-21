@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from .analysis import evaluate
-from .generators.cedar import CedarGenerator
+from .generators.cedar import CedarGenerator, CedarSchemaGenerator
 from .generators.rego import RegoGenerator
 from .ir import AttributeRef, CombiningAlgorithm, Effect, Policy
 
@@ -114,7 +114,7 @@ def cedar_decide(cedar_text: str, request: dict[str, Any]) -> str:
 def verify_cedar(policy: Policy, requests: list[dict[str, Any]]) -> VerifyReport:
     rep = VerifyReport("cedar", available=True)
     try:
-        import cedarpy  # noqa: F401
+        import cedarpy
     except ImportError:
         rep.available, rep.skipped_reason = False, "cedarpy not installed (pip install cedarpy)"
         return rep
@@ -123,6 +123,10 @@ def verify_cedar(policy: Policy, requests: list[dict[str, Any]]) -> VerifyReport
         rep.skipped_reason = "Cedar only expresses deny-overrides with default deny"
         return rep
     text = CedarGenerator().generate(policy)
+    validation = cedarpy.validate_policies(text, CedarSchemaGenerator().generate(policy))
+    if not validation.validation_passed:
+        rep.error = "Cedar's validator rejects the policy: " + "; ".join(str(e) for e in validation.errors)
+        return rep
     for req in requests:
         expected = evaluate(policy, req).decision
         expected = "Permit" if expected == "Permit" else "Deny"
