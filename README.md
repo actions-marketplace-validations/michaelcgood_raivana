@@ -121,7 +121,7 @@ removes only its own entries. Like the plugin, it covers servers with a bundled 
 Gemini CLI users can install it as an extension instead:
 
 ```bash
-gemini extensions install https://github.com/michaelcgood/raivana --ref main
+gemini extensions install https://github.com/michaelcgood/raivana
 ```
 
 The extension adds the hook and a `/raivana:scan` command.
