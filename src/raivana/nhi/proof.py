@@ -39,7 +39,7 @@ def build_proof(text: str, policy_id: str, outdir: Path | None = None, n: int = 
     from ..verify import verify
 
     comp = PolicyComposer(engine="rules")
-    res = comp.translate(text, policy_id=policy_id, formats=["json", "cedar", "rego"])
+    res = comp.translate(text, policy_id=policy_id, formats=["json", "cedar", "cedarschema", "rego"])
     pol = res.policy
     findings = [f.to_dict() for f in res.findings]
     shown = next((f["rules"] for f in findings if f["kind"] == "conflict"), [pol.rules[0].id] if pol.rules else [])
@@ -397,6 +397,9 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
             art = generate(policy, fmt, comp.dictionary)
             (outdir / art.filename).write_text(art.content, encoding="utf-8")
             files[fmt] = art.filename
+            if fmt == "cedar":
+                schema = generate(policy, "cedarschema", comp.dictionary)
+                (outdir / schema.filename).write_text(schema.content, encoding="utf-8")
         if "rego" in targets and (sample := _sample_input(per_finding)):
             (outdir / "input.json").write_text(json.dumps(sample, indent=2) + "\n", encoding="utf-8")
             files["input"] = "input.json"

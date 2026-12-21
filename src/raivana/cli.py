@@ -25,7 +25,7 @@ from .ir import Policy
 from .validate import check_policy
 
 console = Console()
-LEXERS = {"xacml": "xml", "cedar": "rust", "rego": "rego", "ngac": "javascript", "json": "json"}
+LEXERS = {"xacml": "xml", "cedar": "rust", "cedarschema": "rust", "rego": "rego", "ngac": "javascript", "json": "json"}
 GENERIC_STEMS = {"policy", "policies", "input", "text", "rules", "access", "access-policy", "access_policy"}
 EFFECT_STYLE = {"Permit": "bold green", "Deny": "bold red", "NotApplicable": "yellow"}
 
@@ -176,7 +176,7 @@ def main() -> None:
 @click.argument("text", required=False)
 @click.option("-f", "--file", "file_", type=click.Path(exists=True, dir_okay=False), help="Read policy text from a file.")
 @click.option("-o", "--out", type=click.Path(file_okay=False), help="Write generated files to this directory.")
-@click.option("-F", "--format", "fmt", default="json,xacml,ngac,cedar,rego", show_default=True,
+@click.option("-F", "--format", "fmt", default="json,xacml,ngac,cedar,cedarschema,rego", show_default=True,
               help=f"Comma-separated output formats ({', '.join(FORMATS)}) or 'all'.")
 @click.option("-e", "--engine", type=click.Choice(ENGINES), default="auto", show_default=True,
               help="rules = offline; claude = LLM only; hybrid = offline first, Claude for the rest.")
@@ -215,6 +215,8 @@ def translate(text: str | None, file_: str | None, out: str | None, fmt: str, en
     if not text:
         raise click.UsageError("Provide policy TEXT, --file, or pipe text on stdin.")
     formats = _formats(fmt)
+    if out and "cedar" in formats and "cedarschema" not in formats:
+        formats.append("cedarschema")  # Cedar's validator needs it
     composer = PolicyComposer(engine=engine, model=model, route=route, effort=effort, provider=provider,
                               threshold=threshold, extra_dictionaries=dictionaries, extra_policy_sets=policy_sets)
     if console.is_terminal and not as_json:
@@ -424,7 +426,8 @@ def verify(policy: str, n: int, seed: int, target: str) -> None:
             console.print(f"[red]{rep.engine}: {len(rep.mismatches)} mismatches[/] of {rep.checked}")
             console.print(json.dumps(rep.mismatches[0], indent=2, default=str))
         else:
-            console.print(f"[green]{rep.engine}: {rep.checked}/{rep.checked} decisions agree[/]")
+            console.print(f"[green]{rep.engine}: {rep.checked}/{rep.checked} decisions agree[/]"
+                          + ("; valid against the generated schema" if rep.engine == "cedar" else ""))
     sys.exit(1 if bad else 0)
 
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Cedar schema.** Every generated `.cedar` file now comes with a `.cedarschema`, also available as
+  `translate -F cedarschema`. It declares the actions and attributes the policy uses. `raivana verify` runs Cedar's
+  strict validator with it before comparing decisions, so a policy Cedar would reject now fails verification.
 - **`raivana scan --check-packages`** asks npm and PyPI whether each package an MCP config launches exists, and
   reports the ones that don't as `RVN006`. Opt-in: it is the scan's only network call and sends only package names.
   Entries that use another registry, a git or file source, or a locally installed command are skipped.
