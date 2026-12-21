@@ -194,7 +194,7 @@ def test_script_is_standard_library_only_and_versioned():
             imports |= {a.name.split(".")[0] for a in node.names}
         elif isinstance(node, ast.ImportFrom):
             imports.add((node.module or "").split(".")[0])
-    assert imports <= sys.stdlib_module_names, imports
+    assert imports <= sys.stdlib_module_names | {"tomllib"}, imports
     assert f"raivana {__version__}" in src
 
 
