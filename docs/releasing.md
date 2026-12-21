@@ -39,8 +39,8 @@ After the release is on PyPI: bump the MegaLinter plugin's pin and regenerate it
 (`integrations/megalinter/README.md`, "Maintaining"), and add the project files listed under that version in
 `UNRELEASED` (`tests/test_megalinter_plugin.py`) to the plugin's `active_only_if_file_found`.
 
-`gemini extensions install <repo>` installs the latest GitHub release, so the README's `--ref main` is needed only
-while the newest release predates the extension (v0.3.4); drop it once v0.3.5 is out.
+`gemini extensions install <repo>` installs the latest GitHub release, so publish the GitHub release
+(`gh release create vX.Y.Z --notes-file <changelog section>`) right after the tag.
 
 ## After the first release
 

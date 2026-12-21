@@ -66,6 +66,20 @@ linters:
       - ".cursor/mcp.json"
       - ".vscode/mcp.json"
       - ".gemini/settings.json:mcpServers"
+      - ".qwen/settings.json:mcpServers"
+      - "opencode.json:mcp"
+      - "opencode.jsonc"
+      - ".opencode/opencode.json:mcp"
+      - ".opencode/opencode.jsonc"
+      - ".kilocode/mcp.json"
+      - ".kilo/mcp.json"
+      - ".kiro/settings/mcp.json"
+      - ".amazonq/mcp.json"
+      - ".junie/mcp/mcp.json"
+      - ".zed/settings.json"
+      - "crush.json:mcp"
+      - ".crush.json:mcp"
+      - "librechat.yaml"
     cli_lint_mode: project
     supported_cli_lint_modes:
       - project
@@ -91,11 +105,11 @@ linters:
       - "raivana scan . --fail-on low --sarif raivana.sarif"
     install:
       dockerfile:
-        - RUN pip install --no-cache-dir raivana==0.3.4
+        - RUN pip install --no-cache-dir raivana==0.3.5
     native_install:
       method: pip
       packages:
-        - raivana==0.3.4
+        - raivana==0.3.5
       requires:
         - runtime: python
           version: ">=3.10"
