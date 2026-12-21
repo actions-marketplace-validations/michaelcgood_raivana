@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **`raivana scan --check-packages`** asks npm and PyPI whether each package an MCP config launches exists, and
+  reports the ones that don't as `RVN006`. Opt-in: it is the scan's only network call and sends only package names.
+  Entries that use another registry, a git or file source, or a locally installed command are skipped.
+- **GitHub's `X-MCP-Readonly` header counts as read-only,** in the scan and in the guard. Rerun
+  `raivana guard install` to get it. `X-MCP-Lockdown` is not treated as removing a leg.
+
 ## 0.3.6 - 2026-12-21
 
 - **Security: three ways past the runtime guard are closed. Upgrade and rerun `raivana guard install`.**
