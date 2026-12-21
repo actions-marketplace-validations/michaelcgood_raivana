@@ -15,6 +15,7 @@ before quoting any of them.
 | `results-summary.json` | the aggregates (strict and broad check-a counts) plus one compact record per server: flags, legs, and the first `file:line` behind each flag |
 | `results.csv` | one row per server |
 | `audit-spotcheck.md` | top 15 distinct repositories by stars, then three official reference servers (filesystem, git, fetch): tools, evidence links at the pinned commit, flags, and a TP/FP column; plus every entry where tool extraction failed |
+| `sample_review.py`, `spotcheck-packets/sample.json` | a seeded random sample of 65 spot-check rows, stratified by check and committed before review, and a terminal tool to stamp them; `precision.py` reports the sample's precision with a 95% Wilson interval |
 | `.cache/results-full.json` | (gitignored, written by every run) every tool, leg and piece of evidence per server |
 
 ## Reproduce
@@ -189,5 +190,6 @@ Nothing is extrapolated.
   `packets.json`. With nothing stamped it prints "not measured".
 - Scanner false positives become permanent regressions in `tests/fixtures/scanner_false_positives.yaml`
   (`tests/test_scanner_fp_regressions.py`).
-- Scanner 1.3.0 is a candidate (`v2-candidate/`). The committed results above stay the locked 1.2.0 run until a
+- Scanner 1.4.0 is the candidate (`v2-candidate/`); `spotcheck-packets/` and its sample are built from it, and the
+  1.2.0 packets with their 2026-12-17 stamps are archived in `spotcheck-packets/v1/`. The committed results above stay the locked 1.2.0 run until a
   human re-locks them. `run_benchmark.py --out-dir DIR` writes a run anywhere else, without touching them.

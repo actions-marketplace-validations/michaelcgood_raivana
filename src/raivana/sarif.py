@@ -26,7 +26,7 @@ from . import __version__
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/michaelcgood/raivana"
-HELP_URI = INFO_URI + "#github-actions-ci--code-scanning"
+HELP_URI = INFO_URI + "#running-in-ci"
 SEVERITIES = ("none", "low", "medium", "high", "critical")
 
 
@@ -249,6 +249,6 @@ def report(entities: list[Any], analysis: dict[str, Any], root: Path | None = No
 
 
 def highest(log: dict[str, Any]) -> str:
-    """The highest severity among a log's results ("none" when there are none)."""
-    found = [r["properties"]["severity"] for run in log["runs"] for r in run["results"]]
+    """The highest severity among a log's results that are not suppressed ("none" when there are none)."""
+    found = [r["properties"]["severity"] for run in log["runs"] for r in run["results"] if not r.get("suppressions")]
     return max(found, key=SEVERITIES.index, default="none")

@@ -1,0 +1,24 @@
+schema: raivana.capability-manifest/v1
+id: firecrawl
+title: Firecrawl (official server)
+source: https://github.com/firecrawl/firecrawl-mcp-server
+reviewed_against: "firecrawl-mcp 3.46.0, firecrawl/firecrawl-mcp-server@ea0bad168a7f"
+match: ['firecrawl-mcp', 'mcp\.firecrawl\.dev']
+names: [firecrawl, firecrawl-mcp]
+read_only_switches: []
+notes:
+  - "Every scraped, crawled or searched page is untrusted input."
+  - "Scrape, crawl, map, extract, interact and agent requests go to caller-chosen URLs, so they are also egress: an attacker's URL can carry data in its path or query string."
+  - "The server has many more specialised tools (monitors, research, enrichment). Those not listed are treated as untrusted input and egress."
+tools:
+  firecrawl_scrape: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  firecrawl_crawl: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  firecrawl_check_crawl_status: {action: read, resource_type: web_page, ingests_untrusted: true}
+  firecrawl_map: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  firecrawl_extract: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  firecrawl_interact: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  firecrawl_agent: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  firecrawl_agent_status: {action: read, resource_type: web_page, ingests_untrusted: true}
+  firecrawl_search: {action: read, resource_type: search_result, ingests_untrusted: true, note: "queries go to Firecrawl's API"}
+  firecrawl_credit_usage: {action: read, resource_type: account}
+unknown_tool: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}

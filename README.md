@@ -13,8 +13,8 @@ private data, take in content from outside, and send data out. Simon Willison ca
 prompt injection in a web page or an issue comment can get the agent to leak your files or tokens.
 
 raivana reads your MCP config files, works out what each server can do, and reports the combinations. For each one
-it can write a rule that blocks the last step: a Claude Code hook, or Cedar and Rego policies for an existing
-policy engine. It runs locally and offline, and needs no account or API key. Its decisions are rule-based; no model
+it can write a rule that blocks the last step: a hook for Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot or
+Devin Desktop, or Cedar and Rego policies for an existing policy engine. It runs locally and offline, and needs no account or API key. Its decisions are rule-based; no model
 is involved.
 
 <p align="center"><img src="https://raw.githubusercontent.com/michaelcgood/raivana/main/docs/assets/raivana-demo.gif" alt="uvx raivana scan finds a trifecta; the exported hook allows, allows, denies" width="860"></p>
@@ -28,7 +28,8 @@ uvx raivana scan
 or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
 
 raivana looks for configs from Claude Code (user and project), Claude Desktop, Cursor, VS Code, Copilot CLI,
-Windsurf, Gemini CLI and Codex, plus a `.mcp.json` in the current directory. It doesn't start the servers or
+Windsurf, Gemini CLI, Codex, opencode, Goose, Cline, Kilo Code, Continue, Zed, Kiro, Amazon Q Developer, JetBrains
+Junie, Qwen Code, Crush, Amp, LM Studio and LibreChat, plus a `.mcp.json` in the current directory. It doesn't start the servers or
 connect to them. Secrets found in the configs are redacted in all output.
 
 Example output:
@@ -69,7 +70,8 @@ The hook exits with status 2 on a deny and on any internal error. Its settings e
 crash or timeout blocks the call. `raivana doctor --claude-code` checks that your Claude Code version enforces it.
 The limits of what a client-side hook can protect against are listed in [src/raivana/hooks.py](src/raivana/hooks.py).
 
-For other clients, or to enforce the rule somewhere else, export the policy instead:
+For other coding clients, see [Every coding client](#every-coding-client) below. To enforce the rule somewhere
+else, export the policy instead:
 
 ```bash
 raivana scan --export-evidence raivana-evidence
@@ -91,6 +93,39 @@ call:
 Organizations can force-enable it through managed settings, and it keeps running under `allowManagedHooksOnly`.
 See [the plugin's README](integrations/claude-code/README.md).
 
+### Every coding client
+
+`raivana guard install` puts the same runtime check into every AI coding client it finds in your home folder:
+
+```bash
+uvx raivana guard install                    # or: --client cursor, codex, gemini, copilot, devin, claude
+uvx raivana guard install --scope project    # config files in this repository, to commit for the whole team
+raivana guard status
+```
+
+| Client | Hook it uses | On a guard error |
+|---|---|---|
+| Claude Code | `PreToolUse` in `~/.claude/settings.json` | blocks (`onFailure: block`) |
+| OpenAI Codex | `PreToolUse` in `~/.codex/hooks.json` (trust it once in `/hooks`) | blocks |
+| Cursor | `beforeMCPExecution` in `~/.cursor/hooks.json` | blocks (`failClosed`) |
+| Gemini CLI | `BeforeTool` in `~/.gemini/settings.json` | blocks |
+| GitHub Copilot (CLI, VS Code agent mode, cloud agent) | `preToolUse` in `~/.copilot/hooks/` | blocks; a timeout lets the call run |
+| Devin Desktop (Windsurf) | `PreToolUse` in `~/.config/devin/config.json` | blocks |
+
+It is one standard-library Python file, [integrations/guard/raivana_guard.py](integrations/guard/raivana_guard.py),
+called with `--client <name>` so it reads that client's payload and answers in its format. It needs `python3` on the
+`PATH`. Configs are backed up before they are changed, other hooks are left alone, and `raivana guard uninstall`
+removes only its own entries. Like the plugin, it covers servers with a bundled manifest out of the box, and
+`raivana hook sync` adds the rest.
+
+Gemini CLI users can install it as an extension instead:
+
+```bash
+gemini extensions install https://github.com/michaelcgood/raivana
+```
+
+The extension adds the hook and a `/raivana:scan` command.
+
 ## Running in CI
 
 raivana is also a GitHub Action. It scans the MCP configs committed to a repository, uploads the results to code
@@ -107,7 +142,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.4
+      - uses: michaelcgood/raivana@v0.3.5
 ```
 
 | Input | Default | Description |
@@ -127,6 +162,21 @@ Outputs: `findings-count`, `sarif-file` and `trifecta-found`.
 | `RVN003` | high | Plaintext secret in an MCP config. Only the location and kind are reported. |
 | `RVN004` | medium | Remote MCP server over plain `http://`. |
 | `RVN005` | low | MCP server package with no pinned version. |
+
+To accept a finding you have reviewed, add it to `.raivana-ignore.yml` at the repository root, with the reason:
+
+```yaml
+ignore:
+  - rule: RVN001
+    servers: [playwright]
+    reason: Browser automation for e2e tests; the runtime guard blocks egress.
+    expires: 2027-06-30 # optional
+```
+
+An accepted finding no longer fails `--fail-on` and leaves the text output. In SARIF it stays, marked as suppressed
+with the reason, so code scanning shows it as accepted. Entries match on the rule, the exact set of servers and,
+optionally, the client. Expired entries, and entries that match nothing, are reported as warnings.
+`raivana scan --help-ignore` prints the format.
 
 Other CI systems can run the same check. Passing a path skips user-level configs:
 
@@ -165,7 +215,8 @@ See [integrations/megalinter](integrations/megalinter/README.md) for its setting
 Each tool gets up to three labels: reads private data, takes in untrusted input, or sends data out (which includes
 writes). For well-known servers the labels come from hand-written
 [capability manifests](src/raivana/data/manifests/), each checked against a pinned version of the server:
-filesystem, fetch, GitHub, Playwright, Context7, PostgreSQL and Slack. For other servers raivana guesses from the
+filesystem, fetch, git, GitHub, Playwright, Context7, PostgreSQL, Slack, Brave Search, Firecrawl, Tavily and
+Desktop Commander. For other servers raivana guesses from the
 package name and arguments and marks the finding as `RVN002`. New manifests are the most useful contribution; see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -185,12 +236,17 @@ built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.git
 | LangChain agents | `pip install "raivana[langchain]"`, then `RaivanaMiddleware` in `create_agent(...)`. See [docs/langchain.md](docs/langchain.md) |
 | OpenAI Agents SDK | `pip install "raivana[openai-agents]"`, then `tool_input_guardrails=[raivana_guardrail(...)]` on tools and MCP servers. See [docs/openai-agents.md](docs/openai-agents.md) |
 | Google ADK | `pip install "raivana[adk]"`, then `App(..., plugins=[RaivanaPlugin(...)])`. See [docs/adk.md](docs/adk.md) |
-| CrewAI | `pip install "raivana[crewai]"`, then `RaivanaCrewGuard(...).install()`. See [docs/crewai.md](docs/crewai.md) |
+| CrewAI | `pip install raivana "crewai>=1.15.30"`, then `RaivanaCrewGuard(...).install()`. See [docs/crewai.md](docs/crewai.md) |
 | Pydantic AI agents | `pip install "raivana[pydantic-ai]"`, then `Agent(..., capabilities=[RaivanaCapability(...)])`. See [docs/pydantic-ai.md](docs/pydantic-ai.md) |
+| Agno agents and teams | `pip install "raivana[agno]"`, then `Agent(..., tool_hooks=[raivana_tool_hook(...)])`. See [docs/agno.md](docs/agno.md) |
+| smolagents | `pip install "raivana[smolagents]"`, then `ToolCallingAgent(tools=RaivanaGuard(...).wrap(tools))` (or `CodeAgent`). See [docs/smolagents.md](docs/smolagents.md) |
+| LlamaIndex agents | `pip install "raivana[llama-index]"`, then `FunctionAgent(tools=RaivanaGuard(...).wrap(tools))`. See [docs/llama-index.md](docs/llama-index.md) |
+| Strands Agents | `pip install "raivana[strands]"`, then `Agent(..., interventions=[RaivanaIntervention(...)])`. See [docs/strands.md](docs/strands.md) |
 | FastMCP servers and proxies | `pip install "raivana[fastmcp]"`, then `add_middleware(RaivanaMiddleware(...))`. See [docs/fastmcp.md](docs/fastmcp.md) |
 | Dify | Agent strategy plugin in [integrations/dify](integrations/dify/) |
+| Vercel AI SDK | `raivana hook ai-sdk` writes a Rego policy for `@ai-sdk/policy-opa`'s `opaPolicy()`. See [docs/vercel-ai-sdk.md](docs/vercel-ai-sdk.md) |
 
-The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
+The Kong, agentgateway, LangChain, OpenAI Agents SDK, Google ADK, CrewAI, Pydantic AI, Agno, smolagents, LlamaIndex, Strands, FastMCP and Dify integrations refuse a call when they can't get a decision. The LiteLLM
 guardrail decides inside the proxy and blocks by default (`enforcement: log` only records).
 
 ## Other commands

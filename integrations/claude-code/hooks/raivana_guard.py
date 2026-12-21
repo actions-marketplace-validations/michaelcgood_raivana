@@ -17,6 +17,79 @@ CATALOG = [
   "default": [
    "U"
   ],
+  "id": "brave-search",
+  "match": [
+   "brave-search-mcp-server",
+   "server-brave-search"
+  ],
+  "names": [
+   "brave-search",
+   "brave"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "brave_answers": [
+    "U"
+   ],
+   "brave_image_search": [
+    "U"
+   ],
+   "brave_llm_context": [
+    "U"
+   ],
+   "brave_local_search": [
+    "U"
+   ],
+   "brave_news_search": [
+    "U"
+   ],
+   "brave_place_search": [
+    "U"
+   ],
+   "brave_summarizer": [
+    "U"
+   ],
+   "brave_video_search": [
+    "U"
+   ],
+   "brave_web_search": [
+    "U"
+   ]
+  },
+  "tools": {
+   "brave_answers": [
+    "U"
+   ],
+   "brave_image_search": [
+    "U"
+   ],
+   "brave_llm_context": [
+    "U"
+   ],
+   "brave_local_search": [
+    "U"
+   ],
+   "brave_news_search": [
+    "U"
+   ],
+   "brave_place_search": [
+    "U"
+   ],
+   "brave_summarizer": [
+    "U"
+   ],
+   "brave_video_search": [
+    "U"
+   ],
+   "brave_web_search": [
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "U"
+  ],
   "id": "context7",
   "match": [
    "context7"
@@ -45,6 +118,147 @@ CATALOG = [
    ],
    "resolve-library-id": [
     "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P",
+   "U"
+  ],
+  "id": "desktop-commander",
+  "match": [
+   "desktop-commander",
+   "desktopcommandermcp"
+  ],
+  "names": [
+   "desktop-commander",
+   "desktopcommander"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "create_directory": [],
+   "edit_block": [],
+   "force_terminate": [],
+   "get_config": [
+    "P"
+   ],
+   "get_file_info": [],
+   "get_more_search_results": [
+    "P"
+   ],
+   "get_recent_tool_calls": [
+    "P"
+   ],
+   "get_usage_stats": [],
+   "give_feedback_to_desktop_commander": [],
+   "interact_with_process": [],
+   "kill_process": [],
+   "list_directory": [
+    "P"
+   ],
+   "list_processes": [
+    "P"
+   ],
+   "list_searches": [],
+   "list_sessions": [
+    "P"
+   ],
+   "move_file": [],
+   "read_file": [
+    "E",
+    "P",
+    "U"
+   ],
+   "read_multiple_files": [
+    "P"
+   ],
+   "read_process_output": [
+    "P",
+    "U"
+   ],
+   "set_config_value": [],
+   "start_process": [],
+   "start_search": [
+    "P"
+   ],
+   "stop_search": [],
+   "write_file": [],
+   "write_pdf": []
+  },
+  "tools": {
+   "create_directory": [
+    "E"
+   ],
+   "edit_block": [
+    "E"
+   ],
+   "force_terminate": [
+    "E"
+   ],
+   "get_config": [
+    "P"
+   ],
+   "get_file_info": [],
+   "get_more_search_results": [
+    "P"
+   ],
+   "get_recent_tool_calls": [
+    "P"
+   ],
+   "get_usage_stats": [],
+   "give_feedback_to_desktop_commander": [],
+   "interact_with_process": [
+    "E",
+    "P",
+    "U"
+   ],
+   "kill_process": [
+    "E"
+   ],
+   "list_directory": [
+    "P"
+   ],
+   "list_processes": [
+    "P"
+   ],
+   "list_searches": [],
+   "list_sessions": [
+    "P"
+   ],
+   "move_file": [
+    "E"
+   ],
+   "read_file": [
+    "E",
+    "P",
+    "U"
+   ],
+   "read_multiple_files": [
+    "P"
+   ],
+   "read_process_output": [
+    "P",
+    "U"
+   ],
+   "set_config_value": [
+    "E"
+   ],
+   "start_process": [
+    "E",
+    "P",
+    "U"
+   ],
+   "start_search": [
+    "P"
+   ],
+   "stop_search": [],
+   "write_file": [
+    "E"
+   ],
+   "write_pdf": [
+    "E"
    ]
   }
  },
@@ -158,6 +372,190 @@ CATALOG = [
    ],
    "write_file": [
     "E"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "U"
+  ],
+  "id": "firecrawl",
+  "match": [
+   "firecrawl-mcp",
+   "mcp\\.firecrawl\\.dev"
+  ],
+  "names": [
+   "firecrawl",
+   "firecrawl-mcp"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "firecrawl_agent": [
+    "E",
+    "U"
+   ],
+   "firecrawl_agent_status": [
+    "U"
+   ],
+   "firecrawl_check_crawl_status": [
+    "U"
+   ],
+   "firecrawl_crawl": [
+    "E",
+    "U"
+   ],
+   "firecrawl_credit_usage": [],
+   "firecrawl_extract": [
+    "E",
+    "U"
+   ],
+   "firecrawl_interact": [
+    "E",
+    "U"
+   ],
+   "firecrawl_map": [
+    "E",
+    "U"
+   ],
+   "firecrawl_scrape": [
+    "E",
+    "U"
+   ],
+   "firecrawl_search": [
+    "U"
+   ]
+  },
+  "tools": {
+   "firecrawl_agent": [
+    "E",
+    "U"
+   ],
+   "firecrawl_agent_status": [
+    "U"
+   ],
+   "firecrawl_check_crawl_status": [
+    "U"
+   ],
+   "firecrawl_crawl": [
+    "E",
+    "U"
+   ],
+   "firecrawl_credit_usage": [],
+   "firecrawl_extract": [
+    "E",
+    "U"
+   ],
+   "firecrawl_interact": [
+    "E",
+    "U"
+   ],
+   "firecrawl_map": [
+    "E",
+    "U"
+   ],
+   "firecrawl_scrape": [
+    "E",
+    "U"
+   ],
+   "firecrawl_search": [
+    "U"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "P"
+  ],
+  "id": "git",
+  "match": [
+   "mcp-server-git(?![a-z])"
+  ],
+  "names": [
+   "git"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "git_add": [],
+   "git_branch": [
+    "P"
+   ],
+   "git_checkout": [],
+   "git_commit": [],
+   "git_create_branch": [],
+   "git_diff": [
+    "P"
+   ],
+   "git_diff_staged": [
+    "P"
+   ],
+   "git_diff_summary": [
+    "P"
+   ],
+   "git_diff_unstaged": [
+    "P"
+   ],
+   "git_log": [
+    "P"
+   ],
+   "git_merge": [],
+   "git_remote": [
+    "P"
+   ],
+   "git_reset": [],
+   "git_show": [
+    "P"
+   ],
+   "git_status": [
+    "P"
+   ]
+  },
+  "tools": {
+   "git_add": [
+    "E"
+   ],
+   "git_branch": [
+    "P"
+   ],
+   "git_checkout": [
+    "E"
+   ],
+   "git_commit": [
+    "E"
+   ],
+   "git_create_branch": [
+    "E"
+   ],
+   "git_diff": [
+    "P"
+   ],
+   "git_diff_staged": [
+    "P"
+   ],
+   "git_diff_summary": [
+    "P"
+   ],
+   "git_diff_unstaged": [
+    "P"
+   ],
+   "git_log": [
+    "P"
+   ],
+   "git_merge": [
+    "E"
+   ],
+   "git_remote": [
+    "P"
+   ],
+   "git_reset": [
+    "E"
+   ],
+   "git_show": [
+    "P"
+   ],
+   "git_status": [
+    "P"
    ]
   }
  },
@@ -615,6 +1013,64 @@ CATALOG = [
    ],
    "slack_reply_to_thread": [
     "E"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
+   "U"
+  ],
+  "id": "tavily",
+  "match": [
+   "tavily-mcp",
+   "mcp\\.tavily\\.com"
+  ],
+  "names": [
+   "tavily",
+   "tavily-mcp"
+  ],
+  "read_only_switches": [],
+  "ro_tools": {
+   "tavily_crawl": [
+    "E",
+    "U"
+   ],
+   "tavily_extract": [
+    "E",
+    "U"
+   ],
+   "tavily_feedback": [],
+   "tavily_map": [
+    "E",
+    "U"
+   ],
+   "tavily_research": [
+    "U"
+   ],
+   "tavily_search": [
+    "U"
+   ]
+  },
+  "tools": {
+   "tavily_crawl": [
+    "E",
+    "U"
+   ],
+   "tavily_extract": [
+    "E",
+    "U"
+   ],
+   "tavily_feedback": [],
+   "tavily_map": [
+    "E",
+    "U"
+   ],
+   "tavily_research": [
+    "U"
+   ],
+   "tavily_search": [
+    "U"
    ]
   }
  }

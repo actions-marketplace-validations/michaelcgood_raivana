@@ -1,6 +1,6 @@
 {
  "study": "State of MCP Security (2026): static deterministic audit of top open-source MCP servers",
- "scanner_version": "1.3.0",
+ "scanner_version": "1.4.0",
  "corpus_pinned_at": "2026-12-16T14:19:50+00:00",
  "method": "static analysis of pinned commits; no repository code executed; no external API calls",
  "aggregate": {
@@ -29,24 +29,24 @@
    "denominator": "entries with >=1 extracted tool",
    "basis": "legs backed by code, description text, or a tool name corroborated by a parameter or import",
    "three_legs": {
-    "n": 49,
+    "n": 47,
     "of": 94,
-    "pct": 52.1
+    "pct": 50.0
    },
    "exactly_two_legs": {
-    "n": 22,
+    "n": 23,
     "of": 94,
-    "pct": 23.4
+    "pct": 24.5
    },
    "two_or_more_legs": {
-    "n": 71,
+    "n": 70,
     "of": 94,
-    "pct": 75.5
+    "pct": 74.5
    },
    "combo_P+U": {
-    "n": 56,
+    "n": 54,
     "of": 94,
-    "pct": 59.6
+    "pct": 57.4
    },
    "combo_P+E": {
     "n": 59,
@@ -54,24 +54,24 @@
     "pct": 62.8
    },
    "combo_U+E": {
-    "n": 54,
+    "n": 51,
     "of": 94,
-    "pct": 57.4
+    "pct": 54.3
    },
    "single_tool_trifecta": {
-    "n": 10,
+    "n": 7,
     "of": 94,
-    "pct": 10.6
+    "pct": 7.4
    },
    "flag_trifecta_ungated": {
-    "n": 45,
+    "n": 43,
     "of": 94,
-    "pct": 47.9
+    "pct": 45.7
    },
    "flag_two_or_more_legs_ungated": {
-    "n": 67,
+    "n": 66,
     "of": 94,
-    "pct": 71.3
+    "pct": 70.2
    },
    "any_per_tool_gate": {
     "n": 4,
@@ -88,54 +88,54 @@
    "denominator": "entries with >=1 extracted tool",
    "basis": "strict legs plus legs from tool-name vocabulary alone (heuristic)",
    "three_legs": {
-    "n": 57,
+    "n": 55,
     "of": 94,
-    "pct": 60.6
+    "pct": 58.5
    },
    "exactly_two_legs": {
-    "n": 18,
+    "n": 19,
     "of": 94,
-    "pct": 19.1
+    "pct": 20.2
    },
    "two_or_more_legs": {
-    "n": 75,
+    "n": 74,
     "of": 94,
-    "pct": 79.8
+    "pct": 78.7
    },
    "combo_P+U": {
-    "n": 63,
+    "n": 61,
     "of": 94,
-    "pct": 67.0
+    "pct": 64.9
    },
    "combo_P+E": {
-    "n": 66,
+    "n": 65,
     "of": 94,
-    "pct": 70.2
+    "pct": 69.1
    },
    "combo_U+E": {
-    "n": 60,
+    "n": 58,
     "of": 94,
-    "pct": 63.8
+    "pct": 61.7
    },
    "single_tool_trifecta": {
-    "n": 23,
+    "n": 19,
     "of": 94,
-    "pct": 24.5
+    "pct": 20.2
    },
    "flag_trifecta_ungated": {
-    "n": 53,
+    "n": 51,
     "of": 94,
-    "pct": 56.4
+    "pct": 54.3
    },
    "flag_two_or_more_legs_ungated": {
-    "n": 71,
+    "n": 70,
     "of": 94,
-    "pct": 75.5
+    "pct": 74.5
    },
    "entries_with_heuristic_only_legs": {
-    "n": 12,
+    "n": 13,
     "of": 94,
-    "pct": 12.8
+    "pct": 13.8
    }
   },
   "b_static_credentials": {
@@ -175,14 +175,14 @@
    "denominator": "entries with an HTTP/SSE/Streamable-HTTP transport",
    "remote_entries": 63,
    "auth_present": {
-    "n": 39,
+    "n": 37,
     "of": 63,
-    "pct": 61.9
+    "pct": 58.7
    },
    "flag_unauthenticated": {
-    "n": 24,
+    "n": 26,
     "of": 63,
-    "pct": 38.1
+    "pct": 41.3
    },
    "aud_validated": {
     "n": 11,
@@ -190,9 +190,9 @@
     "pct": 17.5
    },
    "exp_validated": {
-    "n": 16,
+    "n": 18,
     "of": 63,
-    "pct": 25.4
+    "pct": 28.6
    },
    "per_tool_scope": {
     "n": 5,
@@ -200,27 +200,27 @@
     "pct": 7.9
    },
    "flag_all_or_nothing": {
-    "n": 34,
+    "n": 32,
     "of": 63,
-    "pct": 54.0
+    "pct": 50.8
    },
    "flag_missing_aud": {
-    "n": 28,
+    "n": 26,
     "of": 63,
-    "pct": 44.4
+    "pct": 41.3
    },
    "flag_missing_exp": {
-    "n": 23,
+    "n": 19,
     "of": 63,
-    "pct": 36.5
+    "pct": 30.2
    }
   },
   "d_unbounded_primitives": {
    "denominator": "entries scanned",
    "any": {
-    "n": 24,
+    "n": 18,
     "of": 100,
-    "pct": 24.0
+    "pct": 18.0
    },
    "shell_or_code_exec_tool_present": {
     "n": 8,
@@ -253,9 +253,9 @@
     "pct": 2.0
    },
    "broad_oauth_scopes": {
-    "n": 12,
+    "n": 6,
     "of": 100,
-    "pct": 12.0
+    "pct": 6.0
    }
   },
   "e_policy_hook": {
@@ -725,7 +725,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/blender_mcp/server.py:676",
+     "src/blender_mcp/server.py:1765",
      "src/blender_mcp/server.py:2927",
      "src/blender_mcp/server.py:20"
     ],
@@ -801,8 +801,8 @@
    "transport": "both",
    "commit_sha": "15c49a362957deeb31adacabe482ec1e32b1667c",
    "tools_extracted": 43,
-   "legs_strict": "P+U+E",
-   "legs_broad": "P+U+E",
+   "legs_strict": "P+E",
+   "legs_broad": "P+E",
    "heuristic_only_legs": "",
    "per_tool_gate_tools": 0,
    "remote_auth": {
@@ -819,7 +819,7 @@
    },
    "policy_hook_coverage": "0/43",
    "flags": [
-    "a:trifecta_ungated",
+    "a:two_leg_ungated",
     "b:static_credential_no_short_lived",
     "c:all_or_nothing",
     "c:missing_aud",
@@ -828,25 +828,21 @@
     "e:no_policy_hook"
    ],
    "evidence": {
-    "a:trifecta_ungated": [
+    "a:two_leg_ungated": [
      "src/serena/tools/file_tools.py:51",
-     "src/serena/tools/config_tools.py:33",
      "src/serena/tools/cmd_tools.py:39"
     ],
     "b:static_credential_no_short_lived": [
      "src/solidlsp/language_servers/pascal_server.py:251"
     ],
     "c:all_or_nothing": [
-     "src/serena/project_server.py:107",
-     "src/solidlsp/language_servers/pascal_server.py:253"
+     "src/serena/project_server.py:107"
     ],
     "c:missing_aud": [
-     "src/serena/project_server.py:107",
-     "src/solidlsp/language_servers/pascal_server.py:253"
+     "src/serena/project_server.py:107"
     ],
     "c:missing_exp": [
-     "src/serena/project_server.py:107",
-     "src/solidlsp/language_servers/pascal_server.py:253"
+     "src/serena/project_server.py:107"
     ],
     "d:unrestricted_shell": [
      "src/serena/tools/cmd_tools.py:27",
@@ -923,7 +919,7 @@
    "heuristic_only_legs": "",
    "per_tool_gate_tools": 0,
    "remote_auth": {
-    "auth_present": true,
+    "auth_present": false,
     "aud_validated": false,
     "exp_validated": false,
     "exp_basis": null,
@@ -937,9 +933,7 @@
    "policy_hook_coverage": "0/49",
    "flags": [
     "a:trifecta_ungated",
-    "c:all_or_nothing",
-    "c:missing_aud",
-    "c:missing_exp",
+    "c:unauthenticated",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -948,14 +942,10 @@
      "src/tools/actors/delete_actor.ts:55",
      "src/tools/dev/send_feedback.ts:137"
     ],
-    "c:all_or_nothing": [
-     "src/dev_server.ts:62"
-    ],
-    "c:missing_aud": [
-     "src/dev_server.ts:62"
-    ],
-    "c:missing_exp": [
-     "src/dev_server.ts:62"
+    "c:unauthenticated": [
+     "src/stdio.ts:12",
+     "src/stdio.ts:151",
+     "src/stdio.ts:171"
     ]
    },
    "control_evidence": {}
@@ -1117,7 +1107,7 @@
    "evidence": {
     "a:trifecta_ungated": [
      "hexstrike_mcp.py:892",
-     "hexstrike_mcp.py:1028",
+     "hexstrike_mcp.py:2413",
      "hexstrike_mcp.py:285"
     ],
     "d:unrestricted_shell": [
@@ -1211,8 +1201,8 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "packages/shared/src/tools.ts:163",
-     "packages/shared/src/tools.ts:196",
+     "packages/shared/src/tools.ts:652",
+     "packages/shared/src/tools.ts:399",
      "packages/shared/src/tools.ts:491"
     ],
     "c:unauthenticated": [
@@ -1285,7 +1275,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/server.ts:1035",
+     "src/server.ts:1052",
      "src/server.ts:938",
      "src/server.ts:675"
     ],
@@ -1366,7 +1356,6 @@
    "flags": [
     "a:trifecta_ungated",
     "c:all_or_nothing",
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -1379,9 +1368,6 @@
      "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:148",
      "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:176",
      "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:207"
-    ],
-    "d:broad_oauth_scopes": [
-     "src/amazon-bedrock-agentcore-mcp-server/awslabs/amazon_bedrock_agentcore_mcp_server/tools/identity/guide.py:387"
     ]
    },
    "control_evidence": {
@@ -1412,18 +1398,12 @@
    "policy_hook_coverage": "0/31",
    "flags": [
     "a:two_leg_ungated",
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
    "evidence": {
     "a:two_leg_ungated": [
      "src/mcp/server.ts:530",
      "src/mcp/server.ts:920"
-    ],
-    "d:broad_oauth_scopes": [
-     "CHANGELOG.md:623",
-     "docs/cli-and-mcp.md:105",
-     "src/mcp/server.ts:3194"
     ]
    },
    "control_evidence": {}
@@ -1462,7 +1442,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/api/tools/repoHandlers/GenericRepoHandler.ts:77",
+     "src/api/tools/repoHandlers/GenericRepoHandler.ts:128",
      "src/index.ts:105",
      "src/index.ts:111"
     ],
@@ -1560,7 +1540,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/developer.ts:93",
+     "src/enrich.ts:322",
      "src/developer.ts:93",
      "src/job-runs.ts:332"
     ],
@@ -1587,9 +1567,9 @@
    "transport": "stdio",
    "commit_sha": "a51ddc4ee2210b102468a52b114e6f00e5bd206e",
    "tools_extracted": 12,
-   "legs_strict": "U+E",
-   "legs_broad": "P+U+E",
-   "heuristic_only_legs": "P",
+   "legs_strict": "",
+   "legs_broad": "U",
+   "heuristic_only_legs": "U",
    "per_tool_gate_tools": 0,
    "remote_auth": null,
    "unmitigated": {
@@ -1599,15 +1579,10 @@
    },
    "policy_hook_coverage": "0/12",
    "flags": [
-    "a:two_leg_ungated",
     "b:static_credential_no_short_lived",
     "e:no_policy_hook"
    ],
    "evidence": {
-    "a:two_leg_ungated": [
-     "packages/mcp/eval/configs.ts:206",
-     "packages/mcp/eval/configs.ts:214"
-    ],
     "b:static_credential_no_short_lived": [
      "packages/mcp/eval/run.eval.ts:643"
     ]
@@ -1811,16 +1786,9 @@
    },
    "policy_hook_coverage": "0/4",
    "flags": [
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
-   "evidence": {
-    "d:broad_oauth_scopes": [
-     "src/mcp/tools/session-management/session_clear_defaults.ts:35",
-     "src/mcp/tools/session-management/session_clear_defaults.ts:144",
-     "src/utils/renderers/domain-result-text.ts:147"
-    ]
-   },
+   "evidence": {},
    "control_evidence": {}
   },
   {
@@ -1859,7 +1827,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/zotero_mcp/tools/annotations.py:1130",
+     "src/zotero_mcp/tools/annotations.py:1173",
      "src/zotero_mcp/tools/annotations.py:257",
      "src/zotero_mcp/tools/annotations.py:1173"
     ],
@@ -1904,8 +1872,8 @@
    "remote_auth": {
     "auth_present": true,
     "aud_validated": false,
-    "exp_validated": false,
-    "exp_basis": null,
+    "exp_validated": true,
+    "exp_basis": "library default",
     "per_tool_scope": false
    },
    "unmitigated": {
@@ -1917,28 +1885,23 @@
    "flags": [
     "c:all_or_nothing",
     "c:missing_aud",
-    "c:missing_exp",
     "e:no_policy_hook"
    ],
    "evidence": {
     "c:all_or_nothing": [
-     "src/mcp_atlassian/jira/forms_api.py:176",
      "src/mcp_atlassian/servers/main.py:53",
-     "src/mcp_atlassian/servers/main.py:66"
+     "src/mcp_atlassian/servers/main.py:66",
+     "src/mcp_atlassian/servers/main.py:1126"
     ],
     "c:missing_aud": [
-     "src/mcp_atlassian/jira/forms_api.py:176",
      "src/mcp_atlassian/servers/main.py:53",
-     "src/mcp_atlassian/servers/main.py:66"
-    ],
-    "c:missing_exp": [
-     "src/mcp_atlassian/jira/forms_api.py:176",
-     "src/mcp_atlassian/servers/main.py:53",
-     "src/mcp_atlassian/servers/main.py:66"
+     "src/mcp_atlassian/servers/main.py:66",
+     "src/mcp_atlassian/servers/main.py:1126"
     ]
    },
    "control_evidence": {
-    "per_tool_gate": "src/mcp_atlassian/servers/confluence.py:3244"
+    "per_tool_gate": "src/mcp_atlassian/servers/confluence.py:3244",
+    "exp": "src/mcp_atlassian/servers/main.py:53"
    }
   },
   {
@@ -2066,7 +2029,7 @@
    "heuristic_only_legs": "",
    "per_tool_gate_tools": 0,
    "remote_auth": {
-    "auth_present": true,
+    "auth_present": false,
     "aud_validated": false,
     "exp_validated": false,
     "exp_basis": null,
@@ -2080,25 +2043,19 @@
    "policy_hook_coverage": "0/33",
    "flags": [
     "a:trifecta_ungated",
-    "c:all_or_nothing",
-    "c:missing_aud",
-    "c:missing_exp",
+    "c:unauthenticated",
     "e:no_policy_hook"
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/tools.ts:96",
+     "src/tools.ts:209",
      "src/toolHandler.ts:475",
      "src/tools.ts:66"
     ],
-    "c:all_or_nothing": [
-     "src/tools/api/requests.ts:53"
-    ],
-    "c:missing_aud": [
-     "src/tools/api/requests.ts:53"
-    ],
-    "c:missing_exp": [
-     "src/tools/api/requests.ts:53"
+    "c:unauthenticated": [
+     "src/index.ts:4",
+     "src/index.ts:155",
+     "src/index.ts:159"
     ]
    },
    "control_evidence": {}
@@ -2686,7 +2643,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "python/kicad_interface.py:672",
+     "python/schemas/tool_schemas.py:14",
      "python/schemas/tool_schemas.py:2541",
      "python/schemas/tool_schemas.py:28"
     ]
@@ -2730,7 +2687,7 @@
    ],
    "evidence": {
     "a:two_leg_ungated": [
-     "ui_grafana.go:168",
+     "ui_grafana.go:117",
      "ui_grafana.go:117"
     ],
     "c:all_or_nothing": [
@@ -2782,7 +2739,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/freecad_mcp/server.py:302",
+     "src/freecad_mcp/server.py:727",
      "src/freecad_mcp/server.py:1020",
      "src/freecad_mcp/server.py:275"
     ],
@@ -3242,7 +3199,7 @@
    ],
    "evidence": {
     "a:two_leg_ungated": [
-     "src/server/handler.ts:101",
+     "src/server/handler.ts:171",
      "src/server/handler.ts:235"
     ],
     "b:static_credential_no_short_lived": [
@@ -3404,7 +3361,7 @@
    ],
    "evidence": {
     "a:two_leg_ungated": [
-     "src/tools.ts:111",
+     "src/tools.ts:137",
      "src/tools.ts:33"
     ],
     "c:unauthenticated": [
@@ -3446,7 +3403,6 @@
     "c:all_or_nothing",
     "c:missing_aud",
     "c:missing_exp",
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -3457,22 +3413,15 @@
     ],
     "c:all_or_nothing": [
      "src/jcodemunch_mcp/server.py:8813",
-     "src/jcodemunch_mcp/server.py:9074",
-     "src/jcodemunch_mcp/org/report.py:28"
+     "src/jcodemunch_mcp/server.py:9074"
     ],
     "c:missing_aud": [
      "src/jcodemunch_mcp/server.py:8813",
-     "src/jcodemunch_mcp/server.py:9074",
-     "src/jcodemunch_mcp/org/report.py:28"
+     "src/jcodemunch_mcp/server.py:9074"
     ],
     "c:missing_exp": [
      "src/jcodemunch_mcp/server.py:8813",
-     "src/jcodemunch_mcp/server.py:9074",
-     "src/jcodemunch_mcp/org/report.py:28"
-    ],
-    "d:broad_oauth_scopes": [
-     "src/jcodemunch_mcp/tools/get_runtime_coverage.py:12",
-     "src/jcodemunch_mcp/tools/get_runtime_coverage.py:74"
+     "src/jcodemunch_mcp/server.py:9074"
     ]
    },
    "control_evidence": {}
@@ -3892,19 +3841,13 @@
      "src/gflow_cli/mcp/character_tools.py:107"
     ],
     "c:all_or_nothing": [
-     "src/gflow_cli/api/transports/experimental/bearer.py:259",
-     "src/gflow_cli/services/transcribers/openai_compatible.py:29",
-     "src/gflow_cli/tools/expander.py:233"
+     "src/gflow_cli/api/transports/experimental/bearer.py:259"
     ],
     "c:missing_aud": [
-     "src/gflow_cli/api/transports/experimental/bearer.py:259",
-     "src/gflow_cli/services/transcribers/openai_compatible.py:29",
-     "src/gflow_cli/tools/expander.py:233"
+     "src/gflow_cli/api/transports/experimental/bearer.py:259"
     ],
     "c:missing_exp": [
-     "src/gflow_cli/api/transports/experimental/bearer.py:259",
-     "src/gflow_cli/services/transcribers/openai_compatible.py:29",
-     "src/gflow_cli/tools/expander.py:233"
+     "src/gflow_cli/api/transports/experimental/bearer.py:259"
     ]
    },
    "control_evidence": {}
@@ -4037,7 +3980,7 @@
    ],
    "evidence": {
     "a:trifecta_ungated": [
-     "src/index.ts:448",
+     "src/index.ts:1373",
      "src/index.ts:1945",
      "src/index.ts:550"
     ]
@@ -4162,16 +4105,12 @@
    "policy_hook_coverage": "0/11",
    "flags": [
     "a:two_leg_ungated",
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
    "evidence": {
     "a:two_leg_ungated": [
      "src/mcp_memory_service/mcp_server.py:579",
      "src/mcp_memory_service/mcp_server.py:468"
-    ],
-    "d:broad_oauth_scopes": [
-     "AGENTS.md:69"
     ]
    },
    "control_evidence": {
@@ -4196,8 +4135,8 @@
    "remote_auth": {
     "auth_present": true,
     "aud_validated": false,
-    "exp_validated": false,
-    "exp_basis": null,
+    "exp_validated": true,
+    "exp_basis": "library default",
     "per_tool_scope": false
    },
    "unmitigated": {
@@ -4210,7 +4149,6 @@
     "a:trifecta_ungated",
     "c:all_or_nothing",
     "c:missing_aud",
-    "c:missing_exp",
     "d:unrestricted_shell",
     "e:no_policy_hook"
    ],
@@ -4221,19 +4159,14 @@
      "src/server/MCPServer.search.ts:244"
     ],
     "c:all_or_nothing": [
-     "src/native/RemoteProxy.ts:173",
      "src/server/domains/browser/handlers/framework-state.template.ts:287",
-     "src/server/domains/canvas/definitions.ts:140"
+     "src/server/domains/canvas/definitions.ts:140",
+     "src/server/domains/canvas/manifest.ts:110"
     ],
     "c:missing_aud": [
-     "src/native/RemoteProxy.ts:173",
      "src/server/domains/browser/handlers/framework-state.template.ts:287",
-     "src/server/domains/canvas/definitions.ts:140"
-    ],
-    "c:missing_exp": [
-     "src/native/RemoteProxy.ts:173",
-     "src/server/domains/browser/handlers/framework-state.template.ts:287",
-     "src/server/domains/canvas/definitions.ts:140"
+     "src/server/domains/canvas/definitions.ts:140",
+     "src/server/domains/canvas/manifest.ts:110"
     ],
     "d:unrestricted_shell": [
      "src/server/domains/adb-bridge/definitions.ts:9",
@@ -4242,6 +4175,7 @@
     ]
    },
    "control_evidence": {
+    "exp": "src/server/domains/graphql/handlers/introspection.ts:126",
     "sql_read_only_enforced": "src/modules/trace/TraceDB.ts:47"
    }
   },
@@ -4274,7 +4208,6 @@
    "flags": [
     "c:all_or_nothing",
     "c:missing_aud",
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -4287,16 +4220,11 @@
      "oauth-proxy.ts:916",
      "oauth-proxy.ts:1189",
      "downloads/proxy.ts:187"
-    ],
-    "d:broad_oauth_scopes": [
-     "README.md:872",
-     "docs/tools/core.md:320",
-     "docs/tools/index.md:78"
     ]
    },
    "control_evidence": {
     "per_tool_gate": "index.ts:1060",
-    "exp": "oauth-proxy.ts:916"
+    "exp": "oauth-proxy.ts:917"
    }
   },
   {
@@ -4401,9 +4329,9 @@
    "transport": "stdio",
    "commit_sha": "1b59b37f313047bd99d95e50ad8e5f0e2e38467f",
    "tools_extracted": 17,
-   "legs_strict": "P+U+E",
+   "legs_strict": "P+E",
    "legs_broad": "P+U+E",
-   "heuristic_only_legs": "",
+   "heuristic_only_legs": "U",
    "per_tool_gate_tools": 0,
    "remote_auth": null,
    "unmitigated": {
@@ -4413,13 +4341,12 @@
    },
    "policy_hook_coverage": "0/17",
    "flags": [
-    "a:trifecta_ungated",
+    "a:two_leg_ungated",
     "e:no_policy_hook"
    ],
    "evidence": {
-    "a:trifecta_ungated": [
+    "a:two_leg_ungated": [
      "src/index.ts:190",
-     "src/index.ts:318",
      "src/index.ts:318"
     ]
    },

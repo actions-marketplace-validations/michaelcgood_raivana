@@ -999,12 +999,17 @@ def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any]) ->
               help="With no collector flag: also write a SARIF 2.1.0 report to this file.")
 @click.option("--fail-on", type=click.Choice(["none", "low", "medium", "high", "critical"]), default="none",
               show_default=True, help="With no collector flag: exit 1 if any finding has this severity or higher.")
+@click.option("--ignore-file", default=None, type=click.Path(dir_okay=False),
+              help="With no collector flag: accepted findings (default: .raivana-ignore.yml in the current "
+                   "directory, when it exists). See `raivana scan --help-ignore`.")
+@click.option("--help-ignore", is_flag=True, help="Show the format of the ignore file and exit.")
 @click.argument("paths", nargs=-1, type=click.Path(exists=True))
 def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, c_all: bool,
          project_dirs: tuple[str, ...], no_home: bool, github_org: str | None, aws_profile: str | None,
          owners_file: str | None, organization: str | None, host_label: str | None, out: str | None,
          as_json: bool, evidence_dir: str | None, no_branding: bool, fail_on_trifecta: bool, output_format: str,
-         sarif_out: str | None, fail_on: str, paths: tuple[str, ...]) -> None:
+         sarif_out: str | None, fail_on: str, ignore_file: str | None, help_ignore: bool,
+         paths: tuple[str, ...]) -> None:
     """Find MCP servers that combine into a lethal trifecta; or discover non-human identities (read-only).
 
     With no collector flag: read the local MCP client configs (Claude Code, Cursor, VS Code, Claude Desktop,
@@ -1030,6 +1035,10 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     from .nhi.redact import SecretLeakError
     from .nhi.scan import run_scan
 
+    if help_ignore:
+        from . import ignore
+        click.echo(ignore.__doc__.strip())
+        return
     flags = {"mcp": c_mcp, "aws": c_aws, "github": c_github, "okta": c_okta, "entra": c_entra}
     selected = list(COLLECTOR_FLAGS) if c_all else [k for k in COLLECTOR_FLAGS if flags[k]]
     fmt = "json" if as_json else output_format
@@ -1039,11 +1048,24 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
         dirs = tuple(p for p in paths if Path(p).is_dir())
         files = tuple(p for p in paths if not Path(p).is_dir())
         entities, res, analysis = _local_mcp(project_dirs + dirs, no_home or bool(paths), files)
+        entries, ignore_path = _load_ignore(ignore_file)
         log = sarif.report(entities, analysis, Path.cwd(), res.warnings) \
-            if fmt == "sarif" or sarif_out or fail_on != "none" else None
+            if fmt == "sarif" or sarif_out or fail_on != "none" or entries else None
+        outcome = None
+        if entries:
+            from . import ignore
+            analysis, outcome = ignore.apply(entries, analysis, log)
+            notes = outcome.warnings(ignore_path)
+            res.warnings.extend(notes)
+            if log is not None and notes:
+                log["runs"][0]["invocations"][0].setdefault("toolExecutionNotifications", []).extend(
+                    {"level": "warning", "message": {"text": n}} for n in notes)
         if fmt == "json":
             click.echo(json.dumps({"servers": [s.__dict__ for s in analysis["servers"]],
                                    "findings": [f.to_dict() for f in analysis["findings"]],
+                                   "suppressed": [{"entry": e.index, "rule": e.rule, "matched": what,
+                                                   "reason": e.reason} for e, what in
+                                                  (outcome.suppressed if outcome else [])],
                                    "warnings": res.warnings}, indent=2))
         elif fmt == "sarif":
             click.echo(json.dumps(log, indent=2))
@@ -1051,6 +1073,8 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
             _print_trifectas(entities, res, analysis)
             if log:
                 _print_other_results(log)
+            if outcome:
+                _print_suppressed(outcome, ignore_path)
         if sarif_out:
             Path(sarif_out).parent.mkdir(parents=True, exist_ok=True)
             Path(sarif_out).write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
@@ -1113,9 +1137,34 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
     sys.exit(1 if (results and all(r.error for r in results)) or (fail_on_trifecta and findings) else 0)
 
 
+def _load_ignore(path: str | None) -> tuple[list[Any], str]:
+    from . import ignore
+
+    target = path or ignore.DEFAULT_FILE
+    if not path and not Path(target).is_file():
+        return [], target
+    try:
+        return ignore.load(target), target
+    except (OSError, ignore.IgnoreFileError) as e:
+        raise click.UsageError(str(e)) from e
+
+
+def _print_suppressed(outcome: Any, path: str) -> None:
+    """Suppressed findings, one line each. The lines start with `suppressed`, never with a rule id, so tools that
+    count findings in the text (MegaLinter's error regex) don't count them."""
+    if not outcome.suppressed:
+        return
+    console.print(f"  [bold]Accepted in {escape(path)}[/] (not counted for --fail-on)")
+    for entry, what in outcome.suppressed:
+        console.print(f"    suppressed by entry {entry.index}: {escape(what)}  [dim]{escape(entry.reason)}[/]",
+                      highlight=False)
+    console.print("")
+
+
 def _print_other_results(log: dict[str, Any]) -> None:
     """The SARIF results that are not trifectas (those are printed above): secrets, transport, pinning."""
-    other = [r for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")]
+    other = [r for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")
+             and not r.get("suppressions")]
     if not other:
         return
     console.print("  [bold]Other findings[/]")
@@ -1144,6 +1193,105 @@ def _write_evidence(outdir: str, entities: list[Any], analysis: dict[str, Any], 
 
 
 # =========================================================================== hooks
+@main.group("guard")
+def guard_group() -> None:
+    """Runtime guard for AI coding clients: refuse the MCP call that completes a lethal trifecta.
+
+    \b
+    raivana guard install                      # every client found in your home folder
+    raivana guard install --client cursor      # one client
+    raivana guard install --scope project      # this repository, for the whole team (commit the files)
+    raivana guard status
+    raivana guard uninstall
+
+    Clients: Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot (CLI, VS Code, cloud agent), Devin Desktop
+    (Windsurf). The guard is one standard-library Python script run by each client's pre-tool hook. It needs no
+    network and keeps no data beyond a local decision log. Servers with a bundled capability manifest are covered out
+    of the box; run `raivana hook sync` to cover the rest.
+    """
+
+
+def _guard_clients(client: str, scope: str) -> list[str]:
+    from .client_guard import CLIENTS, detect
+
+    if client != "all":
+        return [client]
+    found = detect() if scope == "user" else list(CLIENTS)
+    if not found:
+        raise click.ClickException("no supported client found in your home folder: pass --client")
+    return found
+
+
+_GUARD_CLIENT = click.option("--client", default="all", show_default=True,
+                             type=click.Choice(["all", "claude", "codex", "cursor", "gemini", "copilot", "devin"]),
+                             help="Client to set up. all: every client with a config folder in your home folder "
+                                  "(user scope), or every client (project scope).")
+_GUARD_SCOPE = click.option("--scope", type=click.Choice(["user", "project"]), default="user", show_default=True,
+                            help="user: every project on this machine. project: config files in --project-dir, "
+                                 "meant to be committed.")
+_GUARD_PROJECT = click.option("--project-dir", default=None, type=click.Path(exists=True, file_okay=False),
+                              help="Repository for --scope project (default: cwd).")
+
+
+@guard_group.command("install")
+@_GUARD_CLIENT
+@_GUARD_SCOPE
+@_GUARD_PROJECT
+def guard_install(client: str, scope: str, project_dir: str | None) -> None:
+    """Install the guard into each client's pre-tool hook (configs are backed up first)."""
+    from .client_guard import CLIENT_LABEL, NOTES, install, script_path
+
+    for c in _guard_clients(client, scope):
+        try:
+            r = install(c, scope, project_dir)
+        except (OSError, ValueError) as e:
+            console.print(f"[red]{CLIENT_LABEL[c]}: not installed[/] ({escape(str(e))})", highlight=False)
+            continue
+        console.print(f"[green]{CLIENT_LABEL[c]}[/]: {escape(str(r['config']))}"
+                      + (" (replaced the earlier raivana entry)" if r["replaced"] else ""), highlight=False)
+        console.print(f"  [dim]{escape(NOTES[c])}[/]", highlight=False)
+    console.print(f"guard script: {escape(str(script_path(scope, project_dir)))}", highlight=False)
+    console.print("Covered out of the box: servers with a bundled manifest (filesystem, fetch, GitHub, Playwright, "
+                  "Context7, PostgreSQL, Slack). Run [bold]raivana hook sync[/] to cover the rest.")
+
+
+@guard_group.command("uninstall")
+@_GUARD_CLIENT
+@_GUARD_SCOPE
+@_GUARD_PROJECT
+def guard_uninstall(client: str, scope: str, project_dir: str | None) -> None:
+    """Remove the guard's hook entries (other hooks are left alone)."""
+    from .client_guard import CLIENT_LABEL, uninstall
+
+    for c in _guard_clients(client, scope):
+        r = uninstall(c, scope, project_dir)
+        state = "removed" if r["removed"] else "not installed"
+        console.print(f"{CLIENT_LABEL[c]}: {state} ({escape(str(r['config']))})", highlight=False)
+
+
+@guard_group.command("status")
+@_GUARD_SCOPE
+@_GUARD_PROJECT
+def guard_status(scope: str, project_dir: str | None) -> None:
+    """Show which clients have the guard installed."""
+    from .client_guard import CLIENT_LABEL, CLIENTS, config_path, detect, installed
+
+    found = set(detect())
+    for c in CLIENTS:
+        mark = "[green]installed[/]" if installed(c, scope, project_dir) else "not installed"
+        seen = "" if scope == "project" or c in found else " [dim](client not found)[/]"
+        console.print(f"  {CLIENT_LABEL[c]:<26} {mark}{seen}  [dim]{escape(str(config_path(c, scope, project_dir)))}[/]",
+                      highlight=False)
+
+
+@guard_group.command("print")
+def guard_print() -> None:
+    """Print the guard script, for review or to install it by hand (`--client <name>` selects the client)."""
+    from .client_guard import render_guard
+
+    click.echo(render_guard(), nl=False)
+
+
 @main.group("hook")
 def hook_group() -> None:
     """Export a fail-closed Claude Code PreToolUse hook for findings from `raivana scan`."""
@@ -1287,6 +1435,59 @@ def hook_sync(project_dirs: tuple[str, ...], no_home: bool, out_path: str | None
         legs = sorted({leg for v in entry["tools"].values() for leg in v} | set(entry["default"]))
         console.print(f"  {escape(name)}  [dim]{'/'.join(legs) or '-'}  ({escape(entry['finding'])})[/]",
                       highlight=False)
+
+
+@hook_group.command("ai-sdk")
+@click.option("--project-dir", "project_dirs", multiple=True, type=click.Path(exists=True, file_okay=False),
+              help="Project scanned for MCP configs (repeatable; default: cwd).")
+@click.option("--no-home", is_flag=True, help="Skip user-level MCP configs.")
+@click.option("-o", "--out", "out_path", default="raivana-ai-sdk.rego", show_default=True,
+              type=click.Path(dir_okay=False), help="Rego module to write; a _test.rego is written next to it.")
+@click.option("--package", default="agent.call", show_default=True,
+              help="Rego package. The opaPolicy path is this with dots as slashes, plus /decision.")
+@click.option("--name-format", default="{tool}", show_default=True,
+              help="AI SDK tool name for an MCP tool, from {server} and {tool}, e.g. '{server}_{tool}' if you "
+                   "prefix tools when merging several MCP clients.")
+def hook_ai_sdk(project_dirs: tuple[str, ...], no_home: bool, out_path: str, package: str, name_format: str) -> None:
+    """Write a Rego policy for the Vercel AI SDK's @ai-sdk/policy-opa.
+
+    The policy denies a tool call that sends data out once earlier tool calls in the conversation have read private
+    data and taken in untrusted input. Tool legs come from the MCP servers `raivana scan` recognizes by a bundled
+    manifest; other tools fall through as "not-applicable".
+
+    \b
+    raivana hook ai-sdk -o policy/raivana.rego
+    opa test policy/
+    opa build -t wasm -e agent/call/decision -o bundle.tar.gz policy/raivana.rego
+    """
+    from .ai_sdk_policy import render_policy, render_tests, tool_legs
+
+    if "{tool}" not in name_format:
+        raise click.UsageError("--name-format must contain {tool}")
+    _, _, analysis = _local_mcp(project_dirs, no_home)
+    try:
+        tools, covered, uncovered = tool_legs(analysis["servers"], name_format)
+        policy = render_policy(tools, package, covered)
+        tests = render_tests(tools, package)
+    except (KeyError, IndexError, ValueError) as e:
+        raise click.UsageError(str(e)) from e
+    if not tools:
+        console.print("No MCP server with a bundled manifest found: nothing to write.")
+        if uncovered:
+            console.print(f"[dim]Recognized only by heuristic (tool names unknown): {escape(', '.join(uncovered))}[/]")
+        return
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(policy, encoding="utf-8", newline="\n")  # LF: `opa fmt` flags CRLF
+    console.print(f"[green]wrote[/] {out}: {len(tools)} tool(s) from {escape(', '.join(covered))}")
+    if tests:
+        test_path = out.with_name(out.stem + "_test.rego")
+        test_path.write_text(tests, encoding="utf-8", newline="\n")
+        console.print(f"[green]wrote[/] {test_path}")
+    if uncovered:
+        console.print(f"[yellow]not covered[/] (no manifest, so their tool names are unknown): "
+                      f"{escape(', '.join(uncovered))}. Add their tools to the `tools` table by hand.")
+    console.print(f"[dim]opaPolicy({{ client, path: '{package.replace('.', '/')}/decision' }})[/]")
 
 
 @main.command()

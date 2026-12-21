@@ -92,14 +92,28 @@ def test_docker_native_and_lock_install_the_same_released_version(linter):
     assert "--hash=sha256:" in requirements
 
 
+# Project files that hold other settings too. MegaLinter's "file:key" form reads the file with json.load, so it is
+# used only for plain JSON; JSONC (Zed, opencode.jsonc) and YAML files activate on their name alone.
+ACTIVATE_ON_KEY = {".gemini/settings.json", ".qwen/settings.json", "opencode.json", ".opencode/opencode.json",
+                   "crush.json", ".crush.json"}
+# Project files the scan reads that no released raivana reads yet: the plugin pins a released version, so they join
+# the activation list in the same change that moves the pin past them.
+UNRELEASED = {"0.3.5": {"opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc",
+                        ".kilocode/mcp.json", ".kilo/mcp.json", ".kiro/settings/mcp.json", ".amazonq/mcp.json",
+                        ".junie/mcp/mcp.json", ".qwen/settings.json", ".zed/settings.json", "crush.json",
+                        ".crush.json", "librechat.yaml"}}
+
+
 def test_activates_on_exactly_the_project_configs_the_scan_reads(linter, tmp_path):
     proj = tmp_path / "repo"
+    pinned = version_tuple(linter["native_install"]["packages"][0].split("==")[1])
+    later = set().union(*(files for v, files in UNRELEASED.items() if version_tuple(v) > pinned))
     expected = set()
     for loc in config_locations(home=tmp_path / "home", project_dirs=(proj,), appdata=None):
         if loc.scope == "project":
             rel = loc.path.relative_to(proj).as_posix()
-            # Gemini CLI's settings.json holds unrelated settings too: only one with MCP servers counts.
-            expected.add(f"{rel}:{loc.key}" if rel == ".gemini/settings.json" else rel)
+            if rel not in later:
+                expected.add(f"{rel}:{loc.key}" if rel in ACTIVATE_ON_KEY else rel)
     assert set(linter["active_only_if_file_found"]) == expected
 
 

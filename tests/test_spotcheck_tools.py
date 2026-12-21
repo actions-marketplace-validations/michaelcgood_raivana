@@ -84,11 +84,25 @@ def test_precision_counts_only_stamps(pr):
     assert "not measured" in pr.render("x", pr.summarize([{"check": "a", "label": ""}]))
 
 
-def test_committed_packets_carry_only_the_human_reviewed_stamps():
-    """Exactly the 1 row and 6 hits reviewed on 2026-12-17 are stamped; everything else is explicitly pending."""
+def test_current_packets_are_unstamped_until_a_human_reviews_them():
+    """The scanner 1.4.0 packets start with every row and hit pending: no stamp is carried over or pre-filled."""
     import json
 
     p = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text(encoding="utf-8"))
+    s = json.loads((BENCH / "spotcheck-packets" / "sample.json").read_text(encoding="utf-8"))
+    assert p["scanner_version"] == "1.4.0"
+    ids = {r["id"] for r in p["rows"]}
+    assert len(s["ids"]) == 65 and set(s["ids"]) <= ids
+    for r in p["rows"]:
+        assert r["review_status"] == "PENDING_HUMAN_REVIEW" and not r["human_label"] and not r["human_reviewer"]
+        assert all(h["review_status"] == "PENDING_HUMAN_REVIEW" for h in r["hits"])
+
+
+def test_archived_v1_packets_carry_only_the_human_reviewed_stamps():
+    """Exactly the 1 row and 6 hits reviewed on 2026-12-17 are stamped; everything else is explicitly pending."""
+    import json
+
+    p = json.loads((BENCH / "spotcheck-packets" / "v1" / "packets.json").read_text(encoding="utf-8"))
     assert p["scanner_version"] == "1.2.0" and len(p["rows"]) == 331
     rows = {r["id"]: r for r in p["rows"] if r["human_label"]}
     assert set(rows) == {"faf47ff963f3"} and rows["faf47ff963f3"]["human_label"] == "FP"

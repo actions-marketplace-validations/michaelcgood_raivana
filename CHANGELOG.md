@@ -1,7 +1,61 @@
 # Changelog
 
-## Unreleased
+## 0.3.5 - 2026-12-20
 
+- **Five more capability manifests: git, Brave Search, Firecrawl, Tavily and Desktop Commander.** Each one was checked
+  against the server's source at a pinned commit. The runtime guard, the Claude Code plugin and the scan now classify
+  these servers exactly instead of guessing, so the guard protects them with no `hook sync` step.
+- **`raivana guard`: the runtime check for every coding client.** `raivana guard install` adds one hook entry to
+  Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot and Devin Desktop (Windsurf), for every client found
+  in the home folder or one picked with `--client`; `--scope project` writes config files meant to be committed.
+  The guard is one standard-library script (`integrations/guard/raivana_guard.py`, also `raivana guard print`) that
+  reads each client's hook payload, recognizes servers by the bundled manifests or the `raivana hook sync` table,
+  and answers in the client's deny format. It fails closed on its own errors. `raivana guard status` and
+  `raivana guard uninstall` complete it; configs are backed up and other hooks are left alone.
+- **14 more MCP clients.** `raivana scan` reads the configs of opencode, Goose, Cline, Kilo Code, Continue, Zed,
+  Kiro, Amazon Q Developer, JetBrains Junie, Qwen Code, Crush, Amp, LM Studio and LibreChat, user-level and per
+  repository, each in its own shape (opencode's command list, Goose extensions, Continue's server list and block
+  files, Zed `context_servers`). The pre-commit hook runs when any of their project files change.
+- **Findings point to the guard.** For Cursor, Codex, Gemini CLI, Copilot (CLI and VS Code) and Windsurf, a
+  finding's `fix:` is now the `raivana guard install` command for that client and scope.
+- **Gemini CLI extension.** `gemini extensions install https://github.com/michaelcgood/raivana` adds the guard as a
+  `BeforeTool` hook and a `/raivana:scan` command.
+- **Ignore file (`.raivana-ignore.yml`).** Accept a reviewed finding by rule, servers and optionally client, with a
+  required reason and an optional `expires` date. Accepted findings stop counting for `--fail-on`, leave the text
+  output, and stay in SARIF with a `suppressions` entry (external, accepted, the reason as justification). Expired
+  entries and entries that match nothing are reported as warnings; a malformed file is a usage error. `--ignore-file`
+  picks another file, `raivana scan --help-ignore` prints the format. The GitHub Action's `findings-count` leaves
+  accepted findings out, the pre-commit hook runs when the file changes, and the MegaLinter plugin reads it.
+- **Strands Agents intervention handler (`raivana.strands_intervention.RaivanaIntervention`).** For
+  `Agent(interventions=[...])`: `before_tool_call` decides every tool call, MCP tools included, and returns `Deny` with
+  the policy's reasons. One session per agent, kept across invocations, or one for a whole swarm or graph with
+  `shared_session=True`. The tools of one response, which Strands runs concurrently, are decided one at a time in the
+  model's order. Fails closed, including when the handler itself errors. `subject_id` can be read from the invocation
+  state. Install with `pip install "raivana[strands]"`; tested with strands-agents 1.70.0.
+- **Vercel AI SDK policy (`raivana hook ai-sdk`).** Writes a Rego module, with tests, for `@ai-sdk/policy-opa`.
+  It rebuilds the session from the tool calls in `input.messages` and denies a tool that sends data out once earlier
+  calls read private data and took in untrusted input. Calls with an `execution-denied` result don't count. Tool legs
+  come from the bundled manifests of the MCP servers in your configs; other tools are `not-applicable`. Tested through
+  `generateText` with `ai` 7.1.15 and `@ai-sdk/policy-opa` 2.0.15, the policy compiled to Wasm. See
+  `docs/vercel-ai-sdk.md`.
+- **SARIF `helpUri` points at a README section that exists** (`#running-in-ci`).
+- **Claude Code plugin manifest drops the `network` field**, which the plugin directory's submission check flagged.
+- **Agno tool hook (`raivana.agno_hook.raivana_tool_hook`).** For `Agent(tool_hooks=[...])` or `Team(tool_hooks=[...])`;
+  it covers every tool, toolkit functions such as `MCPTools` included, in `run` and `arun`. The session comes from
+  the tool calls earlier in the run's messages (Raivana's own refusals skipped) and from calls the hook permitted,
+  remembered per Agno `session_id`. `pip install "raivana[agno]"`; tested with agno 3.3.5.
+- **smolagents guard (`raivana.smolagents_tools.RaivanaGuard`).** smolagents has no pre-tool hook, so
+  `guard.wrap(tools)` returns wrapped tools with the same name, description and inputs, for `ToolCallingAgent` and
+  `CodeAgent` (positional arguments in generated code included) and MCP tools from `ToolCollection.from_mcp`.
+  `pip install "raivana[smolagents]"`; tested with smolagents 1.26.1.
+- **LlamaIndex guard (`raivana.llama_index_tools.RaivanaGuard`).** `guard.wrap(tools)` for `FunctionAgent` and the
+  other workflow agents; plain functions become `FunctionTool`s, and tools that take the workflow `Context` still get
+  it. `pip install "raivana[llama-index]"` (Python 3.11+); tested with llama-index-core 0.14.26.
+- **`raivana.session_guard.SessionGuard`** holds the shared logic of the wrapped-tool guards. It decides one call at a
+  time, so tool calls a framework runs in parallel each see the legs of every call permitted before them.
+- **`uv sync` works again.** uv resolves every extra together, for every supported Python. The `fastmcp` and
+  `pydantic-ai` extras now apply only on Python 3.11+, and there is no `crewai` extra (it needs `mcp<2`). Before
+  this, `uv sync --extra mcp`, which Glama uses to build the MCP server, failed. CI now checks it.
 - **MegaLinter plugin.** `integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml` adds
   the `REPOSITORY_RAIVANA` linter to MegaLinter 9 and 10, Docker and native mode. It runs `raivana scan . --fail-on low`
   only when the repository has `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` or a `.gemini/settings.json` with
@@ -13,7 +67,8 @@
   checks every tool call of every crew in the process, MCP tools included, and an after-tool-call hook that
   replaces CrewAI's generic "blocked by hook" text with the policy's reason. Taint is kept per crew, across kickoffs,
   until `reset()`. MCP tools are checked under the server's own tool name, not CrewAI's prefixed one. Install with
-  `pip install "raivana[crewai]"`; tested with crewai 1.15.30 and 1.15.54.
+  `pip install raivana "crewai>=1.15.30"` (there is no extra: crewai needs
+  `mcp<2`, which conflicts with raivana's `mcp` extra); tested with crewai 1.15.30 and 1.15.54.
 - **pre-commit hook.** `id: raivana-scan` runs `raivana scan . --fail-on high` when a commit changes an MCP config
   (`.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json`, `.gemini/settings.json`).
 - **Google ADK plugin (`raivana.adk_plugin.RaivanaPlugin`).** Add it with `App(..., plugins=[...])` to check every

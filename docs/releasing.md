@@ -26,6 +26,22 @@ uploaded with a signed **digital attestation** (PEP 740), shown on PyPI next to 
 A manual run (*Actions > Release to PyPI > Run workflow*) publishes to TestPyPI by default. That is a dry run of the
 whole path.
 
+## Version bump checklist
+
+Every file that names the version, checked by the tests or by the release workflow:
+
+- `pyproject.toml`, `src/raivana/__init__.py`, `server.json` (twice)
+- `integrations/claude-code/.claude-plugin/plugin.json` and the `uvx raivana==X` pins in `integrations/claude-code/commands/`
+- `gemini-extension.json` and the pin in `commands/raivana/scan.toml`
+- the guard script: `raivana guard print > integrations/guard/raivana_guard.py`
+
+After the release is on PyPI: bump the MegaLinter plugin's pin and regenerate its lock
+(`integrations/megalinter/README.md`, "Maintaining"), and add the project files listed under that version in
+`UNRELEASED` (`tests/test_megalinter_plugin.py`) to the plugin's `active_only_if_file_found`.
+
+`gemini extensions install <repo>` installs the latest GitHub release, so publish the GitHub release
+(`gh release create vX.Y.Z --notes-file <changelog section>`) right after the tag.
+
 ## After the first release
 
 `uvx raivana scan` works for anyone with uv installed: uv downloads the wheel into a cached environment and runs it.
