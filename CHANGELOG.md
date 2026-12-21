@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.5 - 2026-12-20
 
+- **SARIF `helpUri` points at a README section that exists** (`#running-in-ci`).
+- **Claude Code plugin manifest drops the `network` field**, which the plugin directory's submission check flagged.
 - **Agno tool hook (`raivana.agno_hook.raivana_tool_hook`).** For `Agent(tool_hooks=[...])` or `Team(tool_hooks=[...])`;
   it covers every tool, toolkit functions such as `MCPTools` included, in `run` and `arun`. The session comes from
   the tool calls earlier in the run's messages (Raivana's own refusals skipped) and from calls the hook permitted,

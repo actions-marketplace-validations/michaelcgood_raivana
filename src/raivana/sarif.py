@@ -26,7 +26,7 @@ from . import __version__
 
 SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 INFO_URI = "https://github.com/michaelcgood/raivana"
-HELP_URI = INFO_URI + "#github-actions-ci--code-scanning"
+HELP_URI = INFO_URI + "#running-in-ci"
 SEVERITIES = ("none", "low", "medium", "high", "critical")
 
 
