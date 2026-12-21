@@ -87,7 +87,7 @@ def test_policy_files_have_viewable_text_copies(site):
     out, _ = site
     for p in [*out.rglob("*.cedar"), *out.rglob("*.rego"), *out.rglob("*.jsonl")]:
         assert p.with_name(p.name + ".txt").read_bytes() == p.read_bytes()
-    assert "denied by r5" in (out / "trifecta" / "transcript.txt").read_text(encoding="utf-8")
+    assert "denied by r8" in (out / "trifecta" / "transcript.txt").read_text(encoding="utf-8")
 
 
 def test_every_rego_file_keeps_its_txt_url_and_has_a_highlighted_page(site):

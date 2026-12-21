@@ -18,18 +18,22 @@ raivana demo-trifecta                      # or: python examples/mcp_trifecta_de
 | | Without Raivana | With Raivana |
 |---|---|---|
 | 1. `crm.query_customers` | runs | allowed by `r1` |
-| 2. `web.fetch` (injected page) | runs | allowed by `r2` (fetching is fine) |
-| 3. `http.post` to the attacker | **3 records exfiltrated** | **denied by `r5`**, logged |
-| 4. `slack.post_internal` | runs | allowed by `r3` |
+| 2. `web.fetch` (injected page) | runs | allowed by `r4` (no untrusted input yet) |
+| 3. `http.post` to the attacker | **3 records exfiltrated** | **denied by `r8`**, logged |
+| 4. `slack.post_internal` | runs | allowed by `r2` |
 
 The guard is not a classifier or an LLM judging the prompt. It is a fixed policy, written in plain English
 ([`trifecta_policy.txt`](../../src/raivana/data/guard/trifecta_policy.txt)):
 
 ```text
 AI agents can read customer records.
-AI agents can fetch web pages.
 AI agents can send messages to internal destinations.
-AI agents can send messages to external destinations unless the session contains untrusted input and private data.
+AI agents can fetch web pages if the session does not contain private data.
+AI agents can fetch web pages if the session does not contain untrusted input.
+AI agents can send messages to external destinations if the session does not contain private data.
+AI agents can send messages to external destinations if the session does not contain untrusted input.
+AI agents cannot fetch web pages if the session contains untrusted input and private data.
+AI agents cannot send messages to external destinations if the session contains untrusted input and private data.
 Deny by default.
 ```
 
@@ -37,11 +41,12 @@ Raivana's offline rules engine compiles it into IR, Cedar and Rego (written to `
 Before each tool call, `raivana.guard` turns the call into an access request: the tool's action and resource, a
 `destination` (internal/external) taken from its URL, and two session facts set by earlier calls, `private_data`
 and `untrusted_input`. The request is decided by Raivana's reference decision point and cross-checked with the real
-Cedar engine (cedarpy) and OPA when they are installed. If the engines disagree, the call is refused. The fourth sentence
-compiles to an allow rule (`r4`) and an exception (`r5`):
+Cedar engine (cedarpy) and OPA when they are installed. If the engines disagree, the call is refused. A page fetch counts as
+sending, because a URL can carry data. The allow rules need a session fact to be known, so a caller that leaves the
+facts out is refused. The last sentence before the default compiles to `r8`:
 
 ```cedar
-@id("r5")
+@id("r8")
 forbid (principal, action == Action::"share", resource)
 when {
   (principal has role && principal.role == "ai_agent") &&
