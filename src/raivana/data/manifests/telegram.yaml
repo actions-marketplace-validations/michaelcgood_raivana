@@ -5,7 +5,7 @@ source: https://github.com/chigwell/telegram-mcp
 reviewed_against: "telegram-mcp 3.5.33, chigwell/telegram-mcp@36a598f5abd1 (every @mcp.tool in telegram_mcp/ and its readOnlyHint)"
 match: ['telegram-mcp']
 names: [telegram, telegram-mcp]
-read_only_switches: ['TELEGRAM_EXPOSED_TOOLS\W{0,4}read-only']
+read_only_switches: ['TELEGRAM_EXPOSED_TOOLS=read-only']
 notes:
   - "It signs in as your user account, not a bot. Your chats are private data, and anyone can message you, post in a group you are in, or set a display name you will read, so message, chat and search reads are untrusted input too. send_message, forward_message and send_file reach any chat, so the server alone is a complete trifecta."
   - "Tools without readOnlyHint=True are egress (they send, forward, post, invite or change account state). Exceptions: download_media, download_story, export_chat_history and export_unread_messages save to local disk and are classed as private, untrusted reads."

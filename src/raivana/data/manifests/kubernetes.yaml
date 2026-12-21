@@ -5,7 +5,7 @@ source: https://github.com/containers/kubernetes-mcp-server
 reviewed_against: "containers/kubernetes-mcp-server@5a082f619c1a (README tool reference, all toolsets; config and core are on by default)"
 match: ['kubernetes-mcp-server', 'openshift-mcp-server']
 names: [kubernetes, k8s]
-read_only_switches: ['--read-only(?!=false)', 'read_only\s*=\s*true']
+read_only_switches: ['--read-only(=(1|t|true))?']
 notes:
   - "Cluster state, resources (Secrets included), kubeconfig contents, metrics and traces are private data. Container logs, events, VM consoles and pipeline logs are written by the workloads, so they are untrusted input too, as the server's own tool descriptions warn."
   - "pods_exec, pods_run, resources_create_or_update, helm_install and the VM and Tekton start tools run code or change the cluster: egress. pods_exec output is also workload output (untrusted). helm_install pulls a chart from a caller-chosen repository."

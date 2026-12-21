@@ -5,7 +5,7 @@ source: https://github.com/grafana/mcp-grafana
 reviewed_against: "grafana/mcp-grafana@7aeeade7f626 (every MustTool in tools/ and its ReadOnlyHint)"
 match: ['mcp-grafana']
 names: [grafana]
-read_only_switches: ['--disable-write']
+read_only_switches: ['--disable-write(=(1|t|true))?']
 notes:
   - "Dashboards, metrics, users and data-source settings are private data. Logs, traces, error-tracking events, incidents, alert groups and annotations carry text that applications and their users wrote, so they are untrusted input too."
   - "Tools whose ReadOnlyHint is false are egress: they change Grafana (dashboards, alert rules, incidents, data sources, plugins) or reach a data source in a way that can write (query_sql, query_influxdb, query_datasource, grafana_api_request). ask_assistant sends text to the Grafana Assistant."

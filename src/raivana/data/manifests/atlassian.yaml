@@ -5,7 +5,7 @@ source: https://github.com/sooperset/mcp-atlassian
 reviewed_against: "sooperset/mcp-atlassian@e6a11a5ef454 (jira_* and confluence_* namespaces)"
 match: ['mcp-atlassian']
 names: [atlassian, mcp-atlassian]
-read_only_switches: ['--read-only', 'READ_ONLY_MODE\W{0,4}(true|1|yes)']
+read_only_switches: ['--read-only(=(1|t|true|yes))?', 'READ_ONLY_MODE=(true|1|yes)']
 notes:
   - "Issues, comments, attachments and pages are private data, and anyone who can file a ticket or edit a page writes them: service-desk customers, contractors, integrations. They are untrusted input too, so the server alone is a trifecta when its write tools are on."
   - "Project, field, version and permission metadata count as private data only."

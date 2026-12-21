@@ -7,9 +7,9 @@ match: ['figma-developer-mcp', 'Figma-Context-MCP']
 names: [figma, framelink-figma-mcp]
 read_only_switches: []
 notes:
-  - "Design files the token can open are private data. Text layers in files shared from outside your team (community files, client drafts) were written by others; add ingests_untrusted to get_figma_data if your agents open those."
+  - "Design files the token can open are private data. Their text layers and comments can be written by people outside your team (shared files, community files, client drafts), so get_figma_data is untrusted input too."
   - "download_figma_images writes image files under the server's image directory on local disk and nothing leaves the machine, so it is not counted as egress. --skip-image-downloads (SKIP_IMAGE_DOWNLOADS) removes it."
 tools:
-  get_figma_data: {action: read, resource_type: design_file, reads_private: true}
+  get_figma_data: {action: read, resource_type: design_file, reads_private: true, ingests_untrusted: true}
   download_figma_images: {action: write, resource_type: file, reads_private: true, egress: false}
 unknown_tool: {action: read, resource_type: design_file, reads_private: true, note: "unlisted tools are assumed to read design files"}

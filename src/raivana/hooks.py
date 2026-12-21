@@ -337,10 +337,7 @@ def resolve_table(data):
         m = pick_manifest(name, cfg, CATALOG)
         if m is None:
             continue
-        settings = [*(cfg.get("env") or {}).items(), *(cfg.get("headers") or {}).items()]
-        switches = " ".join([*map(str, cfg.get("args") or []), *(str(k) + "=" + str(v) for k, v in settings),
-                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
-        read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
+        read_only = read_only_on(cfg, m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}
     return table

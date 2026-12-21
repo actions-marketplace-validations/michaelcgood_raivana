@@ -2,6 +2,21 @@
 
 ## 0.3.8 - 2026-12-21
 
+- **Runtime guard: twelve fixes from the second GitHub Copilot review. Upgrade and rerun `raivana guard install`.**
+  - Read-only switches must match a whole setting: `--disable-write=false`, or an environment value that only
+    contains a switch, no longer counts as read-only. This also applies to `raivana scan`.
+  - Only the client's own MCP configs are read. Another client's server names and settings can no longer change
+    how a call is split or classified. A server defined in several of the client's own configs gets every leg any
+    of them gives it.
+  - Copilot: `.github/mcp-config.json` is read, the longest server name wins when splitting a tool name, and
+    tools of Copilot's own GitHub server that the manifest does not list fall to its conservative default.
+  - `python -m mcp_server_fetch` (and other module names) and mixed-case aliases such as `azureDevOps` are
+    recognized.
+  - If the state folder cannot be written, MCP calls are refused instead of starting over in a temporary folder.
+    Session records are no longer dropped for age. A client that sends no session id keeps one record per folder
+    until `python3 raivana_guard.py --reset` is run there.
+  - Manifests: Figma `get_figma_data` and Playwright `browser_evaluate` count as untrusted input; GitHub commit,
+    branch, tag, release, team, user and Copilot Spaces reads are listed, so they are no longer treated as writes.
 - **Security: negated conditions no longer compile to the opposite rule.** The offline translator ignored "not" and
   "no" inside a condition, so "users who are not managers cannot approve invoices" denied managers, and "if the session
   does not contain private data" permitted the call when it did. A negation is now applied to the one condition it

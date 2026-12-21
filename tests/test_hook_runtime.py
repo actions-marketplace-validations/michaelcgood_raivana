@@ -172,25 +172,31 @@ def test_torn_log_line_does_not_refuse_every_later_call(hook):
     assert len(lines) == 4 and json.loads(lines[3])["prev"] == json.loads(lines[2])["hash"]
 
 
-def test_old_session_files_are_removed(tmp_path):
-    old, recent = tmp_path / ("a" * 16 + ".json"), tmp_path / ("b" * 16 + ".json")
-    old.write_text("{}")
-    recent.write_text("{}")
-    os.utime(old, (0, time.time() - 31 * 86400))
-    rt.load_state(str(tmp_path), str(tmp_path / ("c" * 16 + ".json")), 0)
-    assert recent.exists() and not old.exists()
+def test_old_session_records_are_kept(tmp_path):
+    """A session can be resumed after any pause, so age alone never clears what it holds."""
+    path = tmp_path / ("a" * 16 + ".json")
+    path.write_text(json.dumps({"P": ["x"], "U": ["y"]}))
+    os.utime(path, (0, time.time() - 400 * 86400))
+    assert rt.load_state(str(path)) == {"P": ["x"], "U": ["y"]}
 
 
 # ------------------------------------------------------------------------------------------------ Copilot
-def test_calls_without_a_session_id_are_kept_per_folder_and_expire(copilot, tmp_path):
+def test_calls_without_a_session_id_are_kept_per_folder_until_reset(copilot, tmp_path):
     copilot.configure({"files": files(), "fetch": FETCH})
+    (copilot.home / ".copilot").mkdir()
+    (copilot.home / ".copilot" / "mcp-config.json").write_text(json.dumps({"mcpServers": {"files": files(),
+                                                                                          "fetch": FETCH}}))
     chain = ("files-read_text_file", "fetch-fetch", "fetch-fetch")
     assert copilot(*chain, session=None) == [0, 0, 2]
     other = tmp_path / "other"
     other.mkdir()
     assert copilot("fetch-fetch", session=None, cwd=other) == [0]
     for f in copilot.state.glob("*.json"):
-        os.utime(f, (0, time.time() - 9 * 3600))
+        os.utime(f, (0, time.time() - 90 * 86400))
+    assert copilot("fetch-fetch", session=None) == [2]
+    out = subprocess.run([sys.executable, str(copilot.script), "--reset"], cwd=copilot.proj, env=copilot.env,
+                         capture_output=True, text=True)
+    assert out.returncode == 0 and "started over" in out.stdout
     assert copilot("fetch-fetch", session=None) == [0]
 
 
@@ -218,3 +224,69 @@ def test_host_provided_servers_are_recognized_without_a_config(copilot, tools):
     codes = copilot(*tools)
     assert codes[-1] == 2 and set(codes[:-1]) == {0}
     assert copilot("git-something-else", "fetch-and-merge", session="x") == [0, 0]
+
+
+# ------------------------------------------------------------------------------------- second Copilot review
+SEED = "github-mcp-server-get_file_contents"  # Copilot's own GitHub server: private data and untrusted input
+
+
+def _write(base, rel, servers, key="mcpServers"):
+    path = base / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({key: servers}), encoding="utf-8")
+
+
+CLI = ".copilot/mcp-config.json"
+
+
+@pytest.mark.parametrize("cfg,write,want", [
+    ({"command": "mcp-grafana", "args": ["--disable-write=false"]}, "graf-update_dashboard", 2),
+    ({"command": "mcp-grafana", "env": {"NOTE": "--disable-write"}}, "graf-update_dashboard", 2),
+    ({"command": "mcp-grafana", "args": ["--disable-write"]}, "graf-update_dashboard", 0),
+    ({"command": "github-mcp-server", "args": ["stdio", "--read-only=false"]}, "graf-create_issue", 2),
+])
+def test_read_only_switches_match_whole_settings(copilot, cfg, write, want):
+    _write(copilot.home, CLI, {"graf": cfg})
+    assert copilot(SEED, write) == [0, want]
+
+
+@pytest.mark.parametrize("setup,call", [
+    ({"repo/.github/mcp-config.json": {"gh": {"command": "github-mcp-server", "args": ["stdio"]}}}, "gh-create_issue"),
+    ({CLI: {"web": {"command": "python3", "args": ["-m", "mcp_server_fetch"]}}}, "web-fetch"),
+    ({}, "mcp_azureDevOps_repo_create_pull_request"),
+    ({}, "github-mcp-server-update_pull_request"),
+    ({}, "mcp_github_update_pull_request"),
+    ({".cursor/mcp.json": {"github_create": {"command": "x"}}}, "mcp_github_create_issue"),
+    ({".cursor/mcp.json": {"github": {"command": "npx", "args": ["@upstash/context7-mcp"]}}}, "mcp_github_create_issue"),
+    ({CLI: {"github": {"command": "github-mcp-server", "args": ["stdio"]}},
+      ".config/Code/User/mcp.json": {"github": {"command": "github-mcp-server", "args": ["stdio", "--read-only"]}}},
+     "github-create_issue"),
+])
+def test_egress_after_both_legs_is_refused(copilot, setup, call):
+    for rel, servers in setup.items():
+        base = copilot.proj if rel.startswith("repo/") else copilot.home
+        _write(base, rel.removeprefix("repo/"), servers, "servers" if "Code/User" in rel else "mcpServers")
+    assert copilot(SEED, call) == [0, 2]
+
+
+def test_a_longer_host_server_name_beats_a_shorter_configured_one(copilot):
+    _write(copilot.home, CLI, {"github": {"command": "github-mcp-server", "args": ["stdio"]}})
+    assert copilot(SEED, "github-mcp-server-get_me", "github-mcp-server-list_copilot_spaces",
+                   "github-mcp-server-create_issue") == [0, 0, 0, 2]
+
+
+@pytest.mark.parametrize("cfg,read", [({"command": "npx", "args": ["figma-developer-mcp"]}, "x-get_figma_data"),
+                                      ({"command": "npx", "args": ["@playwright/mcp"]}, "x-browser_evaluate")])
+def test_design_text_and_page_scripts_are_untrusted(copilot, cfg, read):
+    _write(copilot.home, CLI, {"x": cfg})
+    assert copilot(read, "github-mcp-server-create_issue") == [0, 2]
+
+
+@POSIX
+def test_an_unwritable_state_folder_refuses_instead_of_moving(copilot):
+    (copilot.home / ".raivana").mkdir()
+    (copilot.home / ".raivana").chmod(0o500)
+    try:
+        assert copilot("github-mcp-server-get_me") == [2]
+    finally:
+        (copilot.home / ".raivana").chmod(0o700)
