@@ -575,8 +575,10 @@ CATALOG = [
    "github"
   ],
   "read_only_switches": [
-   "--read-only",
-   "GITHUB_READ_ONLY"
+   "--read-only(?![=\\w-])",
+   "--read-only=(1|t|true)\\b",
+   "GITHUB_READ_ONLY=(1|t|true)\\b",
+   "api\\.githubcopilot\\.com/mcp/(x/[\\w-]+/)?readonly\\b"
   ],
   "ro_tools": {
    "add_issue_comment": [],
