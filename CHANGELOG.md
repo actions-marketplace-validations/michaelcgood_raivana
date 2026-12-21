@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.8 - 2026-12-21
 
 - **Security: negated conditions no longer compile to the opposite rule.** The offline translator ignored "not" and
   "no" inside a condition, so "users who are not managers cannot approve invoices" denied managers, and "if the session
