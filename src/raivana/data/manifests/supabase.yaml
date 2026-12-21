@@ -1,0 +1,60 @@
+schema: raivana.capability-manifest/v1
+id: supabase
+title: Supabase MCP server
+source: https://github.com/supabase-community/supabase-mcp
+reviewed_against: "supabase-community/supabase-mcp@33e00c9091d9 (packages/mcp-server-supabase/src/tools)"
+match: ['mcp-server-supabase', 'mcp\.supabase\.com']
+names: [supabase]
+read_only_switches: ['--read-only(?!=false)', 'read_only=true']
+notes:
+  - "execute_sql and run_notebook return table rows. In most Supabase apps, end users write some of those rows (support tickets, profiles, comments), and the server's own tool descriptions say results 'may contain untrusted user data'. So they count as leg U as well as leg P."
+  - "execute_sql can also INSERT or UPDATE. A row written to a table an outsider can read (a ticket thread, a public profile) leaves the project, so it counts as leg E. One tool with all three legs: this is the published Supabase MCP support-ticket exfiltration."
+  - "--read-only (or read_only=true on the hosted URL) runs SQL in a read-only transaction and removes the mutating tools. execute_sql then still supplies P and U, but no E."
+  - "get_logs and query_logs return request logs that include outsider-controlled values (paths, headers, bodies), so they count as leg U."
+tools:
+  list_organizations: {action: list, resource_type: organization}
+  get_organization: {action: read, resource_type: organization}
+  list_projects: {action: list, resource_type: project, reads_private: true}
+  get_project: {action: read, resource_type: project, reads_private: true}
+  get_cost: {action: read, resource_type: project}
+  confirm_cost: {action: read, resource_type: project}
+  create_project: {action: create, resource_type: project}
+  pause_project: {action: update, resource_type: project}
+  restore_project: {action: update, resource_type: project}
+  list_tables: {action: list, resource_type: database, reads_private: true}
+  list_extensions: {action: list, resource_type: database, reads_private: true}
+  list_migrations: {action: list, resource_type: database, reads_private: true}
+  apply_migration: {action: write, resource_type: database}
+  execute_sql: {action: write, resource_type: database, reads_private: true, ingests_untrusted: true, note: "reads and writes rows; read-only mode keeps the reads"}
+  get_issues: {action: read, resource_type: project, reads_private: true}
+  show_issues: {action: read, resource_type: project, reads_private: true}
+  app_paginate_issues: {action: read, resource_type: project, reads_private: true}
+  app_get_issue: {action: read, resource_type: project, reads_private: true}
+  get_logs: {action: read, resource_type: log, reads_private: true, ingests_untrusted: true}
+  query_logs: {action: read, resource_type: log, reads_private: true, ingests_untrusted: true}
+  get_advisors: {action: read, resource_type: project, reads_private: true}
+  get_project_url: {action: read, resource_type: project}
+  get_publishable_keys: {action: read, resource_type: project}
+  generate_typescript_types: {action: read, resource_type: database, reads_private: true}
+  search_docs: {action: read, resource_type: documentation}
+  list_edge_functions: {action: list, resource_type: function, reads_private: true}
+  get_edge_function: {action: read, resource_type: function, reads_private: true}
+  deploy_edge_function: {action: write, resource_type: function}
+  create_edge_function_secret: {action: create, resource_type: secret}
+  list_branches: {action: list, resource_type: branch, reads_private: true}
+  create_branch: {action: create, resource_type: branch}
+  delete_branch: {action: delete, resource_type: branch}
+  merge_branch: {action: write, resource_type: branch}
+  reset_branch: {action: write, resource_type: branch}
+  rebase_branch: {action: write, resource_type: branch}
+  list_storage_buckets: {action: list, resource_type: storage, reads_private: true}
+  get_storage_config: {action: read, resource_type: storage, reads_private: true}
+  update_storage_config: {action: update, resource_type: storage}
+  create_notebook: {action: create, resource_type: notebook}
+  list_notebooks: {action: list, resource_type: notebook, reads_private: true}
+  get_notebook: {action: read, resource_type: notebook, reads_private: true}
+  run_notebook: {action: execute, resource_type: database, reads_private: true, ingests_untrusted: true, note: "runs SQL cells; read-only mode keeps the reads"}
+  delete_notebook: {action: delete, resource_type: notebook}
+  submit_feedback: {action: send, resource_type: feedback}
+  delete_feedback: {action: delete, resource_type: feedback}
+unknown_tool: {action: write, resource_type: database, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Exploit gallery (`examples/exploit_gallery/`).** Replays three published MCP attacks (GitHub MCP issue to
+  public PR, Supabase MCP support ticket, the mcp-server-git CVE chain) through the shipped guard script and records
+  each decision, including the variant raivana does not block. CI fails if a decision changes.
+- **Supabase manifest.** `execute_sql` and `run_notebook` count as private data, untrusted input and egress;
+  `--read-only` and the hosted `read_only=true` URL are recognized.
+- **Read-only switches keep a tool's reads.** With a server's read-only switch on, a write tool now loses only its
+  egress leg. Before, it lost every leg, and the AuthZEN catalog dropped it, so the PDP refused it as unknown. This
+  matters for tools that stay available in read-only mode and still read, such as Supabase `execute_sql`. The
+  switch is now also looked for in the server URL.
+
 ## 0.3.5 - 2026-12-20
 
 - **Five more capability manifests: git, Brave Search, Firecrawl, Tavily and Desktop Commander.** Each one was checked

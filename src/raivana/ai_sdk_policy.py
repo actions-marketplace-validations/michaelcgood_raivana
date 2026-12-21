@@ -154,7 +154,7 @@ def tool_legs(servers: list[Any], name_format: str = "{tool}") -> tuple[dict[str
         m = manifests[s.basis.split(":", 1)[1]]
         covered.append(s.name)
         for tool, cap in m.tools.items():
-            legs = set() if s.read_only and cap.is_write else set(cap.legs)
+            legs = cap.legs_for(s.read_only)
             name = name_format.format(server=s.name, tool=tool)
             tools.setdefault(name, set()).update(legs)
     return ({k: sorted(v) for k, v in sorted(tools.items()) if v}, sorted(set(covered)), sorted(set(uncovered)))

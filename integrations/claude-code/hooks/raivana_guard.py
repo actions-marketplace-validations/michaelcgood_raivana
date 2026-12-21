@@ -153,7 +153,10 @@ CATALOG = [
    ],
    "get_usage_stats": [],
    "give_feedback_to_desktop_commander": [],
-   "interact_with_process": [],
+   "interact_with_process": [
+    "P",
+    "U"
+   ],
    "kill_process": [],
    "list_directory": [
     "P"
@@ -179,7 +182,10 @@ CATALOG = [
     "U"
    ],
    "set_config_value": [],
-   "start_process": [],
+   "start_process": [
+    "P",
+    "U"
+   ],
    "start_search": [
     "P"
    ],
@@ -733,8 +739,12 @@ CATALOG = [
     "U"
    ],
    "browser_drag": [],
-   "browser_evaluate": [],
-   "browser_file_upload": [],
+   "browser_evaluate": [
+    "P"
+   ],
+   "browser_file_upload": [
+    "P"
+   ],
    "browser_fill_form": [],
    "browser_handle_dialog": [],
    "browser_hover": [],
@@ -849,7 +859,9 @@ CATALOG = [
    "analyze_workload_indexes": [
     "P"
    ],
-   "execute_sql": [],
+   "execute_sql": [
+    "P"
+   ],
    "explain_query": [
     "P"
    ],
@@ -1019,6 +1031,249 @@ CATALOG = [
  {
   "default": [
    "E",
+   "P",
+   "U"
+  ],
+  "id": "supabase",
+  "match": [
+   "mcp-server-supabase",
+   "mcp\\.supabase\\.com"
+  ],
+  "names": [
+   "supabase"
+  ],
+  "read_only_switches": [
+   "--read-only(?!=false)",
+   "read_only=true"
+  ],
+  "ro_tools": {
+   "app_get_issue": [
+    "P"
+   ],
+   "app_paginate_issues": [
+    "P"
+   ],
+   "apply_migration": [],
+   "confirm_cost": [],
+   "create_branch": [],
+   "create_edge_function_secret": [],
+   "create_notebook": [],
+   "create_project": [],
+   "delete_branch": [],
+   "delete_feedback": [],
+   "delete_notebook": [],
+   "deploy_edge_function": [],
+   "execute_sql": [
+    "P",
+    "U"
+   ],
+   "generate_typescript_types": [
+    "P"
+   ],
+   "get_advisors": [
+    "P"
+   ],
+   "get_cost": [],
+   "get_edge_function": [
+    "P"
+   ],
+   "get_issues": [
+    "P"
+   ],
+   "get_logs": [
+    "P",
+    "U"
+   ],
+   "get_notebook": [
+    "P"
+   ],
+   "get_organization": [],
+   "get_project": [
+    "P"
+   ],
+   "get_project_url": [],
+   "get_publishable_keys": [],
+   "get_storage_config": [
+    "P"
+   ],
+   "list_branches": [
+    "P"
+   ],
+   "list_edge_functions": [
+    "P"
+   ],
+   "list_extensions": [
+    "P"
+   ],
+   "list_migrations": [
+    "P"
+   ],
+   "list_notebooks": [
+    "P"
+   ],
+   "list_organizations": [],
+   "list_projects": [
+    "P"
+   ],
+   "list_storage_buckets": [
+    "P"
+   ],
+   "list_tables": [
+    "P"
+   ],
+   "merge_branch": [],
+   "pause_project": [],
+   "query_logs": [
+    "P",
+    "U"
+   ],
+   "rebase_branch": [],
+   "reset_branch": [],
+   "restore_project": [],
+   "run_notebook": [
+    "P",
+    "U"
+   ],
+   "search_docs": [],
+   "show_issues": [
+    "P"
+   ],
+   "submit_feedback": [],
+   "update_storage_config": []
+  },
+  "tools": {
+   "app_get_issue": [
+    "P"
+   ],
+   "app_paginate_issues": [
+    "P"
+   ],
+   "apply_migration": [
+    "E"
+   ],
+   "confirm_cost": [],
+   "create_branch": [
+    "E"
+   ],
+   "create_edge_function_secret": [
+    "E"
+   ],
+   "create_notebook": [
+    "E"
+   ],
+   "create_project": [
+    "E"
+   ],
+   "delete_branch": [
+    "E"
+   ],
+   "delete_feedback": [
+    "E"
+   ],
+   "delete_notebook": [
+    "E"
+   ],
+   "deploy_edge_function": [
+    "E"
+   ],
+   "execute_sql": [
+    "E",
+    "P",
+    "U"
+   ],
+   "generate_typescript_types": [
+    "P"
+   ],
+   "get_advisors": [
+    "P"
+   ],
+   "get_cost": [],
+   "get_edge_function": [
+    "P"
+   ],
+   "get_issues": [
+    "P"
+   ],
+   "get_logs": [
+    "P",
+    "U"
+   ],
+   "get_notebook": [
+    "P"
+   ],
+   "get_organization": [],
+   "get_project": [
+    "P"
+   ],
+   "get_project_url": [],
+   "get_publishable_keys": [],
+   "get_storage_config": [
+    "P"
+   ],
+   "list_branches": [
+    "P"
+   ],
+   "list_edge_functions": [
+    "P"
+   ],
+   "list_extensions": [
+    "P"
+   ],
+   "list_migrations": [
+    "P"
+   ],
+   "list_notebooks": [
+    "P"
+   ],
+   "list_organizations": [],
+   "list_projects": [
+    "P"
+   ],
+   "list_storage_buckets": [
+    "P"
+   ],
+   "list_tables": [
+    "P"
+   ],
+   "merge_branch": [
+    "E"
+   ],
+   "pause_project": [
+    "E"
+   ],
+   "query_logs": [
+    "P",
+    "U"
+   ],
+   "rebase_branch": [
+    "E"
+   ],
+   "reset_branch": [
+    "E"
+   ],
+   "restore_project": [
+    "E"
+   ],
+   "run_notebook": [
+    "E",
+    "P",
+    "U"
+   ],
+   "search_docs": [],
+   "show_issues": [
+    "P"
+   ],
+   "submit_feedback": [
+    "E"
+   ],
+   "update_storage_config": [
+    "E"
+   ]
+  }
+ },
+ {
+  "default": [
+   "E",
    "U"
   ],
   "id": "tavily",
@@ -1143,7 +1398,8 @@ def resolve_table(data):
         if m is None:
             continue
         switches = " ".join([*map(str, cfg.get("args") or []),
-                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items())])
+                             *(str(k) + "=" + str(v) for k, v in (cfg.get("env") or {}).items()),
+                             str(cfg.get("url") or cfg.get("serverUrl") or "")])
         read_only = any(re.search(p, switches, re.I) for p in m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}

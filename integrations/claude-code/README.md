@@ -30,7 +30,7 @@ The hook needs `python3` on your `PATH`.
 Out of the box, the plugin covers every MCP server that has a bundled capability manifest. It matches each server by its configured command, package or URL, not just its name:
 
 `brave-search`, `context7`, `desktop-commander`, `fetch`, `filesystem`, `firecrawl`, `git`, `github`, `playwright`,
-`postgres`, `postgres-mcp`, `slack`, `tavily`.
+`postgres`, `postgres-mcp`, `slack`, `supabase`, `tavily`.
 
 To cover your other servers, install Raivana and sync once:
 

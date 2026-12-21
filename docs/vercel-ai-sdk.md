@@ -39,7 +39,7 @@ const result = await generateText({
 
 Each tool gets the legs it supplies: `P` reads private data, `U` takes in untrusted input, `E` sends data out. They
 come from the capability manifests raivana ships for well-known MCP servers (filesystem, git, GitHub, fetch, Postgres,
-Slack, Playwright, Context7, Brave Search, Firecrawl, Tavily and Desktop Commander, in [src/raivana/data/manifests](../src/raivana/data/manifests/)), keyed by the MCP
+Slack, Supabase, Playwright, Context7, Brave Search, Firecrawl, Tavily and Desktop Commander, in [src/raivana/data/manifests](../src/raivana/data/manifests/)), keyed by the MCP
 tool name, which is the name `createMCPClient(...).tools()` gives the AI SDK.
 
 - A server raivana recognizes only by heuristic is listed as "not covered": its tool names are unknown, so add its

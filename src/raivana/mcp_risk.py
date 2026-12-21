@@ -91,7 +91,7 @@ def _blob(md: dict[str, Any], name: str) -> str:
 
 def _switch_blob(md: dict[str, Any]) -> str:
     env = md.get("env") or {}
-    return " ".join([*map(str, md.get("args") or []), *(f"{k}={v}" for k, v in env.items())])
+    return " ".join([*map(str, md.get("args") or []), *(f"{k}={v}" for k, v in env.items()), str(md.get("url") or "")])
 
 
 def server_legs(entity: Any, manifests: tuple[CapabilityManifest, ...] | None = None) -> ServerLegs:
