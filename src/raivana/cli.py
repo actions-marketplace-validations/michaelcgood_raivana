@@ -942,13 +942,22 @@ def _print_trifectas(entities: list[Any], res: Any, analysis: dict[str, Any], of
                   + (", offline" if offline else "") + "[/]\n"
                   f"  {len(servers)} MCP server(s) in {len(files)} config file(s)"
                   + (f" ({', '.join(clients)})" if clients else ""), highlight=False)
+    broken = getattr(res, "unreadable", [])
+    shown = {f"could not parse {u['path']}: {u['error']}" for u in broken}
     for w in res.warnings:
-        console.print(f"  [dim]{escape(w)}[/]")
+        if w not in shown:  # unreadable configs are reported as RVN007 findings instead
+            console.print(f"  [dim]{escape(w)}[/]")
+    if broken:
+        console.print(f"  [bold red]{len(broken)}[/] config file(s) cannot be parsed, so their servers were not "
+                      "checked: see RVN007 below.", highlight=False)
     n_secret = sum(e.has_plaintext_secret for e in entities)
     if n_secret:
         console.print(f"  [bold red]{n_secret}[/] config entr(ies) hold a plaintext secret: redacted here, never "
                       "stored or printed.")
     findings = analysis["findings"]
+    if not servers and broken:
+        console.print("")
+        return
     if not servers:
         console.print("\n  Nothing to check. Point at a repository with [bold]--project-dir PATH[/], or add MCP "
                       "servers to Claude Code, Cursor or VS Code.")
@@ -1060,8 +1069,9 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
             from . import package_check
             res.warnings.extend(package_check.check(entities))
         entries, ignore_path = _load_ignore(ignore_file)
-        log = sarif.report(entities, analysis, Path.cwd(), res.warnings) \
-            if fmt == "sarif" or sarif_out or fail_on != "none" or entries or check_packages else None
+        log = sarif.report(entities, analysis, Path.cwd(), res.warnings, res.unreadable) \
+            if fmt == "sarif" or sarif_out or fail_on != "none" or entries or check_packages or res.unreadable \
+            else None
         outcome = None
         if entries:
             from . import ignore
@@ -1079,6 +1089,7 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
                                                   (outcome.suppressed if outcome else [])],
                                    "missing_packages": [{"server": e.name, "package": e.metadata["missing_package"]}
                                                         for e in entities if "missing_package" in e.metadata],
+                                   "unreadable_configs": res.unreadable,
                                    "warnings": res.warnings}, indent=2))
         elif fmt == "sarif":
             click.echo(json.dumps(log, indent=2))
@@ -1175,7 +1186,7 @@ def _print_suppressed(outcome: Any, path: str) -> None:
 
 
 def _print_other_results(log: dict[str, Any]) -> None:
-    """The SARIF results that are not trifectas (those are printed above): secrets, transport, pinning."""
+    """The SARIF results that are not trifectas (those are printed above): secrets, transport, pinning, configs."""
     other = [r for r in log["runs"][0]["results"] if r["ruleId"] not in ("RVN001", "RVN002")
              and not r.get("suppressions")]
     if not other:

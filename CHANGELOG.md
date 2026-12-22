@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **A config that can't be parsed is now a finding, `RVN007` (medium).** Before, a broken `.mcp.json` gave a warning,
+  "0 servers" and exit code 0, so it looked clean. It now counts for `--fail-on`, appears in SARIF with the file and
+  line, and the text output no longer says "Nothing to check". Comments and trailing commas are still accepted.
+- **MegaLinter plugin:** every config file activates the linter on its name alone. The `file:key` form made
+  MegaLinter parse files such as `.gemini/settings.json` as strict JSON, so a comment there could stop the whole run.
+  The catalog text no longer lists every file; the plugin README does.
+
 - **In-browser checker** at https://michaelcgood.github.io/raivana/check/: paste an MCP config from any of the
   supported clients and see the same findings as `raivana scan`. It runs in the browser with Pyodide, using a wheel
   built from the published commit, and nothing pasted is uploaded.

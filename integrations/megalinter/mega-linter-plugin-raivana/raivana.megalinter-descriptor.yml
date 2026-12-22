@@ -26,27 +26,27 @@ linters:
     can_output_sarif: true
     linter_speed: 5
     linter_text: |
-      **raivana** checks the MCP server configs committed to a repository for sets of servers that, loaded into one
-      AI agent session, can together read private data, take in untrusted input and send data out: the "lethal
-      trifecta" for prompt injection.
+      **raivana** checks the MCP server configs that AI coding agents read from a repository for sets of servers that,
+      loaded into one agent session, can together read private data, take in untrusted input and send data out: the
+      "lethal trifecta" for prompt injection.
 
       **Key Features:**
 
       - **Cross-server analysis**: a filesystem server, a fetch server and a browser server are each fine alone. Loaded
         together they let a planted instruction read a file and send it out. raivana reports the set, with the tools
         that give each leg
-      - **Config files**: `.mcp.json` (Claude Code), `.cursor/mcp.json`, `.vscode/mcp.json` (JSONC) and
-        `.gemini/settings.json` at the repository root
+      - **Config files**: the project-level MCP configs of Claude Code, Cursor, VS Code, Gemini CLI and other agents,
+        at their usual paths in the repository; the plugin's README lists them
       - **Rules**: `RVN001` trifecta where every server is described by a reviewed capability manifest (critical),
         `RVN002` trifecta where a server was classified from its name and arguments (high), `RVN003` plaintext secret
         (high, only the location and kind are reported), `RVN004` remote server over plain `http://` (medium),
-        `RVN005` server package without a pinned version (low)
+        `RVN005` server package without a pinned version (low), and from raivana 0.3.9 `RVN007` a config file that
+        cannot be parsed, so its servers were not checked (medium)
       - **Offline and read-only**: it reads the files only. It does not start or connect to any MCP server, and needs
         no network access or API key
       - **SARIF**: severities map to SARIF levels, with the config file and line of each finding
 
-      The linter runs only when one of those files exists (`.gemini/settings.json` only when it has `mcpServers`).
-      It fails on any finding by default. To fail only at high severity or above, set
+      The linter runs only when one of those files exists. It fails on any finding by default. To fail only at high severity or above, set
       `REPOSITORY_RAIVANA_ARGUMENTS: "--fail-on high"`.
 
       To accept a reviewed finding, list it in `.raivana-ignore.yml` at the repository root with a reason (raivana
@@ -65,11 +65,11 @@ linters:
       - ".mcp.json"
       - ".cursor/mcp.json"
       - ".vscode/mcp.json"
-      - ".gemini/settings.json:mcpServers"
-      - ".qwen/settings.json:mcpServers"
-      - "opencode.json:mcp"
+      - ".gemini/settings.json"
+      - ".qwen/settings.json"
+      - "opencode.json"
       - "opencode.jsonc"
-      - ".opencode/opencode.json:mcp"
+      - ".opencode/opencode.json"
       - ".opencode/opencode.jsonc"
       - ".kilocode/mcp.json"
       - ".kilo/mcp.json"
@@ -77,8 +77,8 @@ linters:
       - ".amazonq/mcp.json"
       - ".junie/mcp/mcp.json"
       - ".zed/settings.json"
-      - "crush.json:mcp"
-      - ".crush.json:mcp"
+      - "crush.json"
+      - ".crush.json"
       - "librechat.yaml"
     cli_lint_mode: project
     supported_cli_lint_modes:
@@ -94,7 +94,7 @@ linters:
       - --sarif
       - "{{SARIF_OUTPUT_FILE}}"
     cli_lint_errors_count: regex_count
-    cli_lint_errors_regex: "(?m)^\\s+(RVN-[0-9A-F]{8}|RVN00[1-5])\\s"
+    cli_lint_errors_regex: "(?m)^\\s+(RVN-[0-9A-F]{8}|RVN00[1-7])\\s"
     cli_help_extra_args:
       - scan
     cli_help_arg_name: --help

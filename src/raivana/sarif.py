@@ -8,6 +8,8 @@ One result per finding:
 * RVN003 - a plaintext secret in an MCP config (the value is never read into the report).
 * RVN004 - a remote MCP server reached over unencrypted http://.
 * RVN005 - an MCP server package run without a pinned version.
+* RVN006 - an MCP server package that does not exist in npm or PyPI (only with --check-packages).
+* RVN007 - an MCP config file that exists but cannot be parsed, so its servers were not checked.
 
 Locations point at the server's entry in its config file, relative to the scan root when the file is inside it, so
 GitHub can annotate the line. Rule ids are stable; each result's partial fingerprint is too, so GitHub tracks a
@@ -90,6 +92,11 @@ RULES = (
          "Check the server's own documentation for the right package name, or remove the entry. If the package is "
          "private, launch it with its registry set, so the public one is never asked.",
          7.0, "medium", ("security", "mcp", "supply-chain")),
+    Rule("RVN007", "UnreadableMcpConfig", "MCP config cannot be parsed",
+         "An MCP config file exists but is not valid JSON, JSONC, YAML or TOML, so none of its servers were checked. "
+         "The client that reads it may also fail to load it, or read it differently.",
+         "Fix the syntax error at the reported line and run the scan again.", 5.0, "very-high",
+         ("security", "mcp", "configuration")),
 )
 RULE_INDEX = {r.id: i for i, r in enumerate(RULES)}
 BY_ID = {r.id: r for r in RULES}
@@ -227,6 +234,22 @@ def results(entities: list[Any], analysis: dict[str, Any], root: Path) -> list[d
     return out
 
 
+def unreadable_results(unreadable: list[dict[str, Any]], root: Path) -> list[dict[str, Any]]:
+    """RVN007, one per config file that exists but cannot be parsed."""
+    loc, rule, out = _Locator(root), BY_ID["RVN007"], []
+    for u in unreadable:
+        path = _real_path(u["path"])
+        phys: dict[str, Any] = {"artifactLocation": loc.uri(path)}
+        if u.get("line"):
+            phys["region"] = {"startLine": u["line"]}
+        where = f" (line {u['line']})" if u.get("line") else ""
+        name = phys["artifactLocation"]["uri"] if "uriBaseId" in phys["artifactLocation"] else u["path"]
+        out.append(_result(rule, f"{name} cannot be parsed{where}: {u['error']}. Its MCP servers were not checked.",
+                           [{"physicalLocation": phys}], {"raivanaFinding/v1": _fingerprint("RVN007", u["path"])},
+                           {"config": u["path"], "error": u["error"]}))
+    return out
+
+
 def _result(rule: Rule, text: str, locations: list[dict[str, Any]], fingerprints: dict[str, str],
             props: dict[str, Any]) -> dict[str, Any]:
     return {"ruleId": rule.id, "ruleIndex": RULE_INDEX[rule.id], "level": rule.level, "message": {"text": text},
@@ -235,7 +258,7 @@ def _result(rule: Rule, text: str, locations: list[dict[str, Any]], fingerprints
 
 
 def report(entities: list[Any], analysis: dict[str, Any], root: Path | None = None,
-           warnings: list[str] | None = None) -> dict[str, Any]:
+           warnings: list[str] | None = None, unreadable: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     """A SARIF 2.1.0 log for one scan. `root` is the folder result paths are relative to (default: cwd)."""
     rules = [{
         "id": r.id, "name": r.name,
@@ -253,7 +276,8 @@ def report(entities: list[Any], analysis: dict[str, Any], root: Path | None = No
             "tool": {"driver": {"name": "Raivana", "version": __version__, "semanticVersion": __version__,
                                 "informationUri": INFO_URI, "rules": rules}},
             "invocations": [invocation],
-            "results": results(entities, analysis, root or Path.cwd()),
+            "results": results(entities, analysis, root or Path.cwd()) +
+                       unreadable_results(unreadable or [], root or Path.cwd()),
         }],
     }
 
