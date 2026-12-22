@@ -31,8 +31,21 @@ The plugin works with every MegaLinter flavor (MegaLinter 9 or later). If you se
 |---|---|
 | `.mcp.json` | Claude Code |
 | `.cursor/mcp.json` | Cursor |
-| `.vscode/mcp.json` | VS Code (JSONC: comments and trailing commas are fine) |
-| `.gemini/settings.json` | Gemini CLI, only when it has `mcpServers` |
+| `.vscode/mcp.json` | VS Code |
+| `.gemini/settings.json` | Gemini CLI |
+| `opencode.json`, `opencode.jsonc`, `.opencode/opencode.json`, `.opencode/opencode.jsonc` | opencode |
+| `.kilocode/mcp.json`, `.kilo/mcp.json` | Kilo Code |
+| `.kiro/settings/mcp.json` | Kiro |
+| `.amazonq/mcp.json` | Amazon Q Developer |
+| `.junie/mcp/mcp.json` | JetBrains Junie |
+| `.qwen/settings.json` | Qwen Code |
+| `.zed/settings.json` | Zed |
+| `crush.json`, `.crush.json` | Crush |
+| `librechat.yaml` | LibreChat |
+
+JSON files may contain comments and trailing commas. A file that exists but can't be parsed is reported as `RVN007`
+(raivana 0.3.9 or later), because its servers could not be checked. Files with other settings and no MCP servers
+are read and pass.
 
 The linter is inactive when none of them exists, so adding the plugin costs nothing in repositories without MCP
 configs. raivana reads these fixed paths at the repository root and doesn't walk the tree, so `EXCLUDED_DIRECTORIES`
@@ -46,6 +59,7 @@ does not apply to it.
 | `RVN004` | medium | warning | Remote MCP server over plain `http://`. |
 | `RVN005` | low | note | MCP server package with no pinned version. |
 | `RVN006` | high | error | MCP server package that does not exist on npm or PyPI. Only with `raivana scan --check-packages`. |
+| `RVN007` | medium | warning | Config file that can't be parsed, so its servers were not checked (raivana 0.3.9 or later). |
 
 In the text log, trifecta findings are shown with an ID such as `RVN-BE392213`, the tools that give each leg, and the
 command that generates a hook blocking that combination at runtime.

@@ -92,10 +92,8 @@ def test_docker_native_and_lock_install_the_same_released_version(linter):
     assert "--hash=sha256:" in requirements
 
 
-# Project files that hold other settings too. MegaLinter's "file:key" form reads the file with json.load, so it is
-# used only for plain JSON; JSONC (Zed, opencode.jsonc) and YAML files activate on their name alone.
-ACTIVATE_ON_KEY = {".gemini/settings.json", ".qwen/settings.json", "opencode.json", ".opencode/opencode.json",
-                   "crush.json", ".crush.json"}
+# Every file activates on its name alone. MegaLinter's "file:key" form reads the file as strict JSON, so a comment
+# or trailing comma in it could stop the whole run; raivana reads files without servers and passes them.
 # Project files the scan reads that no released raivana reads yet: the plugin pins a released version, so they join
 # the activation list in the same change that moves the pin past them.
 UNRELEASED = {"0.3.5": {"opencode.json", "opencode.jsonc", ".opencode/opencode.json", ".opencode/opencode.jsonc",
@@ -113,7 +111,7 @@ def test_activates_on_exactly_the_project_configs_the_scan_reads(linter, tmp_pat
         if loc.scope == "project":
             rel = loc.path.relative_to(proj).as_posix()
             if rel not in later:
-                expected.add(f"{rel}:{loc.key}" if rel in ACTIVATE_ON_KEY else rel)
+                expected.add(rel)
     assert set(linter["active_only_if_file_found"]) == expected
 
 
@@ -143,6 +141,16 @@ def test_every_rule_is_counted(linter, isolated, monkeypatch):
     assert {"RVN003", "RVN004", "RVN005"} <= found, result.output
     assert error_count(linter, result.output) == 3
     assert GH_TOKEN not in result.output
+
+
+def test_unreadable_config_fails_the_linter(linter, isolated, monkeypatch):
+    """A config the scan cannot parse is a counted finding (RVN007), not a clean run."""
+    repo = isolated / "repo"
+    repo.mkdir()
+    (repo / ".mcp.json").write_text('{"mcpServers": {"a": {"command": "npx",, }}', encoding="utf-8")
+    result = megalinter_scan(linter, repo, monkeypatch)
+    assert result.exit_code == 1, result.output
+    assert re.findall(linter["cli_lint_errors_regex"], result.output) == ["RVN007"]
 
 
 def test_fail_on_can_be_raised_with_arguments(linter, isolated, monkeypatch):

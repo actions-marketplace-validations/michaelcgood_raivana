@@ -176,6 +176,7 @@ Outputs: `findings-count`, `sarif-file` and `trifecta-found`.
 | `RVN004` | medium | Remote MCP server over plain `http://`. |
 | `RVN005` | low | MCP server package with no pinned version. |
 | `RVN006` | high | MCP server package that does not exist on npm or PyPI. Only with `--check-packages`, which sends the package names to those registries. |
+| `RVN007` | medium | MCP config file that exists but can't be parsed, so its servers were not checked. |
 
 To accept a finding you have reviewed, add it to `.raivana-ignore.yml` at the repository root, with the reason:
 

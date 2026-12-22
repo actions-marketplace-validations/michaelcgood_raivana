@@ -162,12 +162,29 @@ def test_zero_flag_scan_with_no_configs_does_not_crash(tmp_path, monkeypatch):
     assert r.exit_code == 0 and "Nothing to check" in r.output
 
 
-def test_malformed_config_is_a_warning_not_a_crash(home):
+def test_malformed_config_is_a_finding_not_a_crash(home):
+    """A config that exists but cannot be parsed is reported as RVN007, so a broken file never looks clean. It counts
+    for --fail-on; without --fail-on the exit code stays 0, as for every other finding."""
     h, _ = home
     (h / ".cursor").mkdir()
     (h / ".cursor" / "mcp.json").write_text("{ this is not json", encoding="utf-8")
     r = CliRunner().invoke(main, ["scan"])
-    assert r.exit_code == 0 and "could not parse" in r.output
+    assert r.exit_code == 0 and "RVN007" in r.output and "cannot be parsed" in r.output
+    assert "Nothing to check" not in r.output
+    r = CliRunner().invoke(main, ["scan", "--fail-on", "low"])
+    assert r.exit_code == 1
+    r = CliRunner().invoke(main, ["scan", "--format", "sarif"])
+    [hit] = [x for x in json.loads(r.output)["runs"][0]["results"] if x["ruleId"] == "RVN007"]
+    assert hit["properties"]["severity"] == "medium" and hit["locations"][0]["physicalLocation"]["region"]["startLine"] == 1
+
+
+def test_jsonc_comments_and_trailing_commas_are_not_unreadable(home):
+    h, _ = home
+    (h / ".cursor").mkdir()
+    (h / ".cursor" / "mcp.json").write_text('// note\n{"mcpServers": {"a": {"command": "node", "args": ["x.js"],},},}\n',
+                                            encoding="utf-8")
+    r = CliRunner().invoke(main, ["scan", "--fail-on", "low", "--format", "sarif"])
+    assert not [x for x in json.loads(r.output)["runs"][0]["results"] if x["ruleId"] == "RVN007"]
 
 
 def test_collector_flags_keep_their_original_behaviour(home):
