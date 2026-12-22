@@ -190,6 +190,6 @@ Nothing is extrapolated.
   `packets.json`. With nothing stamped it prints "not measured".
 - Scanner false positives become permanent regressions in `tests/fixtures/scanner_false_positives.yaml`
   (`tests/test_scanner_fp_regressions.py`).
-- Scanner 1.4.0 is the candidate (`v2-candidate/`); `spotcheck-packets/` and its sample are built from it, and the
+- Scanner 1.5.0 is the candidate (`v2-candidate/`); `spotcheck-packets/` and its sample were built from 1.4.0, and the
   1.2.0 packets with their 2026-12-17 stamps are archived in `spotcheck-packets/v1/`. The committed results above stay the locked 1.2.0 run until a
   human re-locks them. `run_benchmark.py --out-dir DIR` writes a run anywhere else, without touching them.

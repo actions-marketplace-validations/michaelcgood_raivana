@@ -1,6 +1,6 @@
 {
  "study": "State of MCP Security (2026): static deterministic audit of top open-source MCP servers",
- "scanner_version": "1.4.0",
+ "scanner_version": "1.5.0",
  "corpus_pinned_at": "2026-12-16T14:19:50+00:00",
  "method": "static analysis of pinned commits; no repository code executed; no external API calls",
  "aggregate": {
@@ -141,9 +141,9 @@
   "b_static_credentials": {
    "denominator": "entries scanned",
    "static_credential": {
-    "n": 61,
+    "n": 59,
     "of": 100,
-    "pct": 61.0
+    "pct": 59.0
    },
    "short_lived_exchange_or_ttl": {
     "n": 42,
@@ -151,9 +151,9 @@
     "pct": 42.0
    },
    "flag_static_without_short_lived": {
-    "n": 29,
+    "n": 27,
     "of": 100,
-    "pct": 29.0
+    "pct": 27.0
    },
    "personal_access_token": {
     "n": 3,
@@ -190,9 +190,9 @@
     "pct": 17.5
    },
    "exp_validated": {
-    "n": 18,
+    "n": 19,
     "of": 63,
-    "pct": 28.6
+    "pct": 30.2
    },
    "per_tool_scope": {
     "n": 5,
@@ -210,17 +210,17 @@
     "pct": 41.3
    },
    "flag_missing_exp": {
-    "n": 19,
+    "n": 18,
     "of": 63,
-    "pct": 30.2
+    "pct": 28.6
    }
   },
   "d_unbounded_primitives": {
    "denominator": "entries scanned",
    "any": {
-    "n": 18,
+    "n": 16,
     "of": 100,
-    "pct": 18.0
+    "pct": 16.0
    },
    "shell_or_code_exec_tool_present": {
     "n": 8,
@@ -238,9 +238,9 @@
     "pct": 15.0
    },
    "unbounded_filesystem": {
-    "n": 4,
+    "n": 3,
     "of": 100,
-    "pct": 4.0
+    "pct": 3.0
    },
    "raw_sql_tool_present": {
     "n": 4,
@@ -253,9 +253,9 @@
     "pct": 2.0
    },
    "broad_oauth_scopes": {
-    "n": 6,
+    "n": 5,
     "of": 100,
-    "pct": 6.0
+    "pct": 5.0
    }
   },
   "e_policy_hook": {
@@ -765,7 +765,6 @@
     "a:trifecta_ungated",
     "c:missing_aud",
     "c:missing_exp",
-    "d:broad_oauth_scopes",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -781,11 +780,6 @@
     "c:missing_exp": [
      "pkg/http/transport/etag.go:231",
      "pkg/utils/token.go:45"
-    ],
-    "d:broad_oauth_scopes": [
-     "pkg/scopes/scopes.go:23",
-     "pkg/scopes/scopes.go:32",
-     "pkg/scopes/scopes.go:40"
     ]
    },
    "control_evidence": {
@@ -1024,8 +1018,8 @@
    "evidence": {
     "d:broad_oauth_scopes": [
      "docs/en/integrations/bigquery/source.md:75",
-     "internal/sources/sources.go:28",
-     "internal/sources/util.go:197"
+     "internal/sources/util.go:197",
+     "internal/sources/cloudloggingadmin/cloud_logging_admin.go:377"
     ]
    },
    "control_evidence": {
@@ -1579,14 +1573,9 @@
    },
    "policy_hook_coverage": "0/12",
    "flags": [
-    "b:static_credential_no_short_lived",
     "e:no_policy_hook"
    ],
-   "evidence": {
-    "b:static_credential_no_short_lived": [
-     "packages/mcp/eval/run.eval.ts:643"
-    ]
-   },
+   "evidence": {},
    "control_evidence": {}
   },
   {
@@ -2302,7 +2291,7 @@
    },
    "unmitigated": {
     "shell_unmitigated": 0,
-    "fs_unmitigated": 2,
+    "fs_unmitigated": 0,
     "sql_unmitigated": 0
    },
    "policy_hook_coverage": "0/98",
@@ -2311,7 +2300,6 @@
     "c:all_or_nothing",
     "c:missing_aud",
     "c:missing_exp",
-    "d:unbounded_filesystem",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -2334,13 +2322,11 @@
      "packages/mcp-common/src/oauth-router.ts:1",
      "packages/mcp-common/src/oauth-router.ts:15",
      "packages/mcp-common/src/oauth-router.ts:38"
-    ],
-    "d:unbounded_filesystem": [
-     "apps/sandbox-container/server/container-tools.ts:108",
-     "apps/sandbox-container/server/container-tools.ts:135"
     ]
    },
-   "control_evidence": {}
+   "control_evidence": {
+    "path_confinement": "apps/sandbox-container/server/container-tools.ts:108"
+   }
   },
   {
    "id": "stickerdaniel/linkedin-mcp-server",
@@ -2668,8 +2654,8 @@
    "remote_auth": {
     "auth_present": true,
     "aud_validated": false,
-    "exp_validated": false,
-    "exp_basis": null,
+    "exp_validated": true,
+    "exp_basis": "explicit",
     "per_tool_scope": false
    },
    "unmitigated": {
@@ -2682,7 +2668,6 @@
     "a:two_leg_ungated",
     "c:all_or_nothing",
     "c:missing_aud",
-    "c:missing_exp",
     "e:no_policy_hook"
    ],
    "evidence": {
@@ -2695,12 +2680,11 @@
     ],
     "c:missing_aud": [
      "caller_identity.go:126"
-    ],
-    "c:missing_exp": [
-     "caller_identity.go:126"
     ]
    },
-   "control_evidence": {}
+   "control_evidence": {
+    "exp": "caller_identity.go:142"
+   }
   },
   {
    "id": "neka-nat/freecad-mcp",
@@ -2832,9 +2816,7 @@
      "gappsscript/apps_script_tools.py:594"
     ],
     "d:broad_oauth_scopes": [
-     "gappsscript/README.md:159",
-     "auth/scopes.py:19",
-     "auth/scopes.py:24"
+     "gappsscript/README.md:159"
     ]
    },
    "control_evidence": {
@@ -3525,7 +3507,6 @@
    "policy_hook_coverage": "0/18",
    "flags": [
     "a:trifecta_ungated",
-    "b:static_credential_no_short_lived",
     "c:unauthenticated",
     "e:no_policy_hook"
    ],
@@ -3534,9 +3515,6 @@
      "lanhu_mcp_server.py:5751",
      "lanhu_mcp_server.py:5745",
      "lanhu_mcp_server.py:7816"
-    ],
-    "b:static_credential_no_short_lived": [
-     "lanhu_design/install.py:293"
     ],
     "c:unauthenticated": [
      "lanhu_mcp_server.py:9017",
