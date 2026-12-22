@@ -6,6 +6,8 @@
 [![PyPI](https://img.shields.io/pypi/v/raivana.svg)](https://pypi.org/project/raivana/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![raivana MCP server](https://glama.ai/mcp/servers/michaelcgood/raivana/badges/score.svg)](https://glama.ai/mcp/servers/michaelcgood/raivana)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/michaelcgood/raivana/badge)](https://scorecard.dev/viewer/?uri=github.com/michaelcgood/raivana)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18498/badge)](https://www.bestpractices.dev/projects/18498)
 
 raivana refuses the MCP tool calls that would let a hijacked AI agent leak your data.
 
@@ -33,6 +35,10 @@ uvx raivana scan
 ```
 
 or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
+
+To try it without installing anything, paste a config into the
+[in-browser checker](https://michaelcgood.github.io/raivana/check/). It runs the same code in your browser, and nothing
+you paste leaves the page.
 
 raivana looks for configs from Claude Code (user and project), Claude Desktop, Cursor, VS Code, Copilot CLI,
 Windsurf, Gemini CLI, Codex, opencode, Goose, Cline, Kilo Code, Continue, Zed, Kiro, Amazon Q Developer, JetBrains

@@ -50,7 +50,7 @@ from raivana.guard import ToolProfile  # noqa: E402
 from raivana.nhi.redact import PATTERNS as SECRET_PATTERNS  # noqa: E402
 from raivana.nhi.redact import SECRETISH_KEY_RE, find_secrets, is_placeholder  # noqa: E402
 
-SCANNER_VERSION = "1.4.0"  # 1.2.0 = the locked v1 results committed at 642b914 (see audit-spotcheck.md)
+SCANNER_VERSION = "1.5.0"  # 1.2.0 = the locked v1 results committed at 642b914 (see audit-spotcheck.md)
 CODE_EXT = {".py": "python", ".ts": "ts", ".tsx": "ts", ".mts": "ts", ".cts": "ts", ".js": "ts", ".mjs": "ts",
             ".cjs": "ts", ".jsx": "ts", ".go": "go"}
 DOC_EXT = {".md", ".mdx", ".json", ".yaml", ".yml", ".toml", ".example", ".env", ".txt"}
@@ -74,6 +74,8 @@ NONPROD_DIRS = {
 }
 # a local development server entrypoint (dev_server.ts, dev-server.py) is tooling, not the shipped server (>= 1.4.0)
 DEV_SERVER_RE = re.compile(r"(^|/)dev[_\-]server\.[a-z]+$", re.I)
+# an installer or bootstrap script runs once on the user's machine; it is not the server (>= 1.5.0)
+INSTALLER_RE = re.compile(r"(^|/)(install|installer|uninstall|bootstrap)\.(py|ts|js|mjs|cjs|sh)$", re.I)
 
 
 def path_class(rel: str) -> str:
@@ -84,7 +86,7 @@ def path_class(rel: str) -> str:
             return f"non_production:{cls}"
     if TEST_FILE_RE.search(rel):
         return "non_production:test"
-    if DEV_SERVER_RE.search(rel):
+    if DEV_SERVER_RE.search(rel) or INSTALLER_RE.search(rel):
         return "non_production:tooling"
     return "production"
 
@@ -387,10 +389,11 @@ def _resolve(ident: str, local: dict[str, str], global_: dict[str, str]) -> str 
 def _py_block_end(lines: list[str], def_idx: int) -> int:
     """Last line (1-based) of the Python block whose `def` is at 0-based index def_idx."""
     indent = len(lines[def_idx]) - len(lines[def_idx].lstrip())
-    i = def_idx + 1
+    i = def_idx
     last = def_idx + 1
-    # skip a multi-line signature
-    while i < len(lines) and not lines[def_idx:i + 1][-1].rstrip().endswith(":") and i - def_idx < 40:
+    # skip the signature, which may span lines. >= 1.5.0: start at the `def` line itself; before, a one-line
+    # signature made this skip the body up to the next line ending in ":" (sometimes in the next function)
+    while i < len(lines) and not re.sub(r"\s+#.*$", "", lines[i]).rstrip().endswith(":") and i - def_idx < 40:
         i += 1
     i += 1
     while i < len(lines):
@@ -1137,7 +1140,7 @@ AUTH_RE = re.compile(r"(requireBearerAuth|bearerAuth|BearerAuthBackend|TokenVeri
 OUTBOUND_AUTH_RE = re.compile(r"headers\[\s*['\"](?:[Aa]uthorization|x-api-key|X-API-Key)['\"]\s*\]\s*=(?!=)")
 # an opaque token checked by the issuer (introspection, token info) is rejected upstream once expired (>= 1.4.0)
 EXP_UPSTREAM_RE = re.compile(r"(introspect\w*\(|OpaqueTokenVerifier|/oauth/token/info|tokeninfo\b|token_info\()")
-VERIFY_CTX_RE = re.compile(r"(jwtVerify|jwt\.verify|verify_aud|verify_exp|jwt\.decode\(|jose\.jwt\.decode|"
+VERIFY_CTX_RE = re.compile(r"(json\.Unmarshal\([^)\n]*&claims\)|jwtVerify|jwt\.verify|verify_aud|verify_exp|jwt\.decode\(|jose\.jwt\.decode|"
                            r"\.decode\(\s*token|introspect|verify_token|verifyToken|verifyAccessToken|"
                            r"verify_access_token|validate_token|validateToken|ValidateToken|TokenVerifier|"
                            r"token_verifier|JWTVerifier|ParseWithClaims|jwt\.Parse|ParseSigned|\.Verify\(|"
@@ -1153,7 +1156,7 @@ AUD_RE = re.compile(r"(\baudience\s*=\s*(?!\[)[\w'\"]|\baudience\s*:\s*(?!\[|Rol
                     r"ValidateAudience|WithAudience|allowed_?[aA]udiences?|\bAudience\s*[:=]\s*[\w\"]|"
                     r"\b[A-Z_]*AUDIENCE\b|\b\w+Audience\b|\b\w+_audience\b)")
 EXP_CHECK_RE = re.compile(r"(['\"]exp['\"]\s*[\]:,)]|\.exp\b|claims\.exp|verify_exp|ExpiredSignature|TokenExpired|"
-                          r"token_expired|isExpired\(|is_expired\(|WithExpirationRequired|"
+                          r"token_expired|isExpired\(|is_expired\(|\bclaims\.Exp\b|WithExpirationRequired|"
                           r"\b(expires_?[aA]t|expiry|exp)\b\s*(<|>|<=|>=)|(<|>|<=|>=)\s*[\w\.]*(expires_?[aA]t|"
                           r"\bexp)\b)")
 EXP_LIB = {"python": re.compile(r"(jwt\.decode\(|JWTVerifier|jose\.jwt\.decode|BearerAuthProvider)"),
@@ -1290,6 +1293,13 @@ def _enforcing_line(ln: str) -> bool:
     return not TYPE_DECL_RE.match(ln) and not DESC_KEY_RE.search(ln) and not re.search(r"\.desc\(|\.string\(", ln)
 
 
+# >= 1.5.0: a named constant that only declares a scope string (Go `DeleteRepo Scope = "delete_repo"`, Python
+# `DELETE_REPO = "delete_repo"`, a TS enum member) is not a request for it; lists and request calls still count.
+SCOPE_CONST_RE = re.compile(r"^\s*(const\s+|export\s+const\s+)?[A-Za-z_]\w*(\s+[A-Za-z_][\w\.]*)?\s*=\s*"
+                            r"['\"][^'\"\[\]]+['\"]\s*[,;]?\s*(//.*|#.*)?$")
+# >= 1.5.0: file calls on a sandbox or container object run in that environment, not on the host filesystem
+SANDBOX_FS_RE = re.compile(r"\b\w*(sandbox|container)\w*\s*(\([^()]*\))?\s*\.\s*(\w*_)?(file|files|fs|read|write)\w*",
+                           re.I)
 BROAD_SCOPE_RE = re.compile(r"(https://www\.googleapis\.com/auth/(drive|gmail\.modify|cloud-platform|calendar|"
                             r"admin\.directory\.[\w\.]+|spreadsheets|documents|contacts)(?![\.\w/])|"
                             r"https://mail\.google\.com/?['\"\s,\]]|\b[A-Z]\w+\.ReadWrite\.All\b|"
@@ -1350,7 +1360,9 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
             shell.append(rec(h, scope.find(pkg, ALLOWLIST_RE, "command allowlist (same package)")))
         h = hit(FS_OP_RE, "filesystem access")
         if h and first_hit(f, PATH_PARAM_RE, a, min(b, a + 40), "path parameter"):
-            fs.append(rec(h, scope.find(pkg, CONFINE_RE, "path confinement (same package)")))
+            remote = Evidence("file call goes to a sandbox or container object, not the host", h.file, h.line,
+                              h.match) if SANDBOX_FS_RE.search(h.match) else None
+            fs.append(rec(h, remote or scope.find(pkg, CONFINE_RE, "path confinement (same package)")))
         if "sql" in toks or ({"query", "statement"} & toks and toks & {"execute", "exec", "run", "raw"}) or \
                 t.name.lower() in ("query", "sql"):
             h = hit(SQL_EXEC_RE, "raw SQL execution")
@@ -1368,7 +1380,7 @@ def check_primitives(tools: list[Tool], code: list[SrcFile], docs: list[SrcFile]
                     sql[-1]["default_off_evidence"] = off.to_dict()
     scopes = [e for e in scan_lines([x for x in docs + code if not is_test_path(x.rel)], BROAD_SCOPE_RE,
                                     "broad OAuth scope", limit=40)
-              if not _in_py_string(files.get(e.file), e.line)][:10]
+              if not _in_py_string(files.get(e.file), e.line) and not SCOPE_CONST_RE.match(e.match)][:10]
     open_ = lambda xs: [x for x in xs if not x["mitigated_by"]]  # noqa: E731
     out = {
         "unrestricted_shell": bool(open_(shell)), "shell_exec_tools": shell[:15],
@@ -1470,7 +1482,7 @@ def scan_entry(entry: dict[str, Any], root: Path) -> dict[str, Any]:
         "broad_flag_trifecta_ungated": broad["trifecta"] and not gated,
         "broad_flag_two_leg_ungated": broad["leg_count"] >= 2 and not gated,
     }
-    b = check_credentials([f for f in code if not is_test_path(f.rel)], docs)
+    b = check_credentials([f for f in code if not is_nonprod(f.rel)], docs)  # >= 1.5.0: not tests, scripts, installers
     c = check_remote_auth(transport, code, tools)
     d = check_primitives(tools, code, docs, files, scope)
     e = check_policy_hook(code, tools, scope)

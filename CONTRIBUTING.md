@@ -14,6 +14,9 @@ raivana eval --engine rules # behavioural evaluation suite
 ruff check src tests
 ```
 
+**Tests are required.** A pull request that adds behavior or fixes a bug includes tests in `tests/` that fail
+without the change. CI runs `ruff` and the full suite on every pull request, and a change merges only when both pass.
+
 Optional: install [OPA](https://www.openpolicyagent.org/docs/latest/#running-opa) so the Rego
 differential tests run locally, and [Regal](https://www.openpolicyagent.org/projects/regal) for the Rego lint tests (CI
 always runs both). To check every Rego file the project publishes:
