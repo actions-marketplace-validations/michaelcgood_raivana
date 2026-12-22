@@ -425,3 +425,53 @@ def test_outbound_authorization_header_is_not_inbound_auth(rb, tmp_path):
     })
     c = rb.scan_entry(_entry("streamable-http"), opaque)["checks"]["c_remote_auth"]
     assert c["auth_present"] and c["exp_validated"] and not c["flag_missing_exp"]
+
+
+def test_installers_scope_constants_sandboxes_and_hand_decoded_exp(rb, tmp_path):
+    """Scanner 1.5.0, from the spot-check's wrong rows: a token read by an install script is not the server's
+    credential; a named constant that only declares a scope is not a request for it; file calls on a sandbox or
+    container object are not host filesystem access; a hand-decoded JWT whose exp is compared counts as checked."""
+    root = _repo(tmp_path / "a", {
+        "server.py": 'from mcp.server.fastmcp import FastMCP\nmcp = FastMCP("x")\n'
+                     'DELETE_REPO = "delete_repo"\n\n'
+                     "@mcp.tool()\ndef list_files(path: str) -> str:\n"
+                     "    data = sandbox.read_text(path)\n    return data\n",
+        "pkg/install.py": 'import os\ntoken = os.environ.get("DEMO_AUTH_TOKEN")\n',
+    })
+    r = rb.scan_entry(_entry(), root)["checks"]
+    assert not r["b_static_credentials"]["static_credential"]
+    d = r["d_unbounded_primitives"]
+    assert not d["broad_oauth_scopes"] and not d["unbounded_filesystem"]
+    assert d["filesystem_tools"][0]["mitigated_by"]["kind"].startswith("file call goes to a sandbox")
+    still = _repo(tmp_path / "b", {
+        "server.py": 'import os\nfrom mcp.server.fastmcp import FastMCP\nmcp = FastMCP("x")\n'
+                     'TOKEN = os.environ["DEMO_AUTH_TOKEN"]\nSCOPES = ["delete_repo"]\n\n'
+                     "@mcp.tool()\ndef read_file(path: str) -> str:\n    return open(path).read()\n",
+    })
+    r = rb.scan_entry(_entry(), still)["checks"]
+    assert r["b_static_credentials"]["static_credential"]
+    assert r["d_unbounded_primitives"]["broad_oauth_scopes"] and r["d_unbounded_primitives"]["unbounded_filesystem"]
+    go = _repo(tmp_path / "go", {
+        "main.go": 'package main\n\nimport "github.com/mark3labs/mcp-go/server"\n\n'
+                   "func expired(r *http.Request, now time.Time) bool {\n"
+                   '\tvalue := r.Header.Get("Authorization")\n\tpayload := decode(value)\n'
+                   "\tvar claims struct {\n\t\tExp *float64 `json:\"exp\"`\n\t}\n"
+                   "\tif err := json.Unmarshal(payload, &claims); err != nil {\n\t\treturn false\n\t}\n"
+                   "\treturn float64(now.Unix()) >= *claims.Exp\n}\n\n"
+                   'func main() {\n\ts := server.NewMCPServer("x", "1")\n\tserver.NewStreamableHTTPServer(s)\n}\n',
+    })
+    c = rb.scan_entry(_entry("streamable-http"), go)["checks"]["c_remote_auth"]
+    assert c["auth_present"] and c["exp_validated"] and not c["flag_missing_exp"]
+
+
+def test_one_line_python_signature_keeps_the_body_in_its_own_tool(rb, tmp_path):
+    """Scanner 1.5.0: before, a tool with a one-line `def` was read from the line after its body's first colon,
+    which could be inside the next function, so the next tool's file access was charged to it."""
+    root = _repo(tmp_path, {
+        "server.py": 'from mcp.server.fastmcp import FastMCP\nmcp = FastMCP("x")\n\n'
+                     "@mcp.tool()\ndef ping() -> str:\n    return 'pong'\n\n\n"
+                     "@mcp.tool()\ndef read_file(path: str) -> str:\n    with open(path) as fh:\n"
+                     "        return fh.read()\n",
+    })
+    fs = rb.scan_entry(_entry(), root)["checks"]["d_unbounded_primitives"]["filesystem_tools"]
+    assert [t["tool"] for t in fs] == ["read_file"]
