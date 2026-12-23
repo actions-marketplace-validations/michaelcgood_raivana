@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Guard: read-only settings must reach the server.** For `docker run`/`podman run`, only arguments after the image
+  and variables passed in with `-e` count, so the container's own `--read-only` no longer selects a server's
+  read-only tool set. Headers count only for remote servers, environment variables only for local ones.
+- **Guard: the reset hint names the installed script** (`python3 /path/to/raivana_guard.py --reset`). It said
+  `raivana_guard.py`, which fails from the repository root, where Copilot runs hooks.
+- **Telegram manifest:** `send_file`, `send_voice` and `upload_file` read a local file before sending it, so they
+  count as private reads too, as WhatsApp's `send_file` already did.
 - **MegaLinter plugin** installs raivana 0.3.9, so `RVN007` now reaches plugin users. Native lock regenerated.
 
 ## 0.3.9 - 2026-12-22
