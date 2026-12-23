@@ -8,7 +8,27 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  quality:
+    # Lint once, fast, instead of inside every test matrix leg.
+    # ruff format --check joins this job after the one-time format-only PR
+    # (113 files would reformat today; kept separate to avoid blame noise).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install ruff
+        run: python -m pip install "ruff>=0.5"
+      - name: Lint
+        run: ruff check src tests
   test:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -26,14 +46,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install OPA (for Rego differential verification)
         uses: open-policy-agent/setup-opa@v2
         with:
           version: 1.23.0
       - name: Install
         run: python -m pip install -e ".[dev]"
-      - name: Lint
-        run: ruff check src tests
       - name: Test (offline - no API key needed)
         env:
           # GitHub-hosted runners ship Chrome: the demo-audit PDF tests must run, not skip.
@@ -78,6 +98,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - uses: open-policy-agent/setup-opa@v2
         with:
           version: 1.23.0
@@ -125,6 +147,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: All extras resolve together, and the MCP server starts from a uv sync
         run: |
           python -m pip install uv
@@ -144,6 +168,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Install
         run: python -m pip install -e . "crewai>=1.15.30" pytest
       - name: CrewAI hook tests (must not skip)
@@ -162,6 +188,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
       - name: Descriptor is valid against MegaLinter's schema
         run: |
           python -m pip install jsonschema pyyaml
