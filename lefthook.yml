@@ -2,26 +2,26 @@
 # then `lefthook install`. Optional for contributors; CI enforces the same
 # checks on every pull request either way.
 pre-commit:
- parallel: true
- commands:
-   ruff-format:
-     glob: "*.py"
-     run: ruff format {staged_files}
-     stage_fixed: true
-   ruff-check:
-     glob: "*.py"
+  parallel: true
+  commands:
+    # ruff format joins after the one-time format-only PR: until then it would
+    # rewrite whole files around a small change.
+    ruff-check:
+      glob: "*.py"
       run: ruff check --fix {staged_files}
-     stage_fixed: true
-   rego-fmt:
-     glob: "*.rego"
-     run: opa fmt -w {staged_files}
-     stage_fixed: true
-   raivana-scan:
-     glob: "{.mcp.json,**/mcp.json,**/settings.json}"
-     run: raivana scan . --fail-on high
+      stage_fixed: true
+    rego-fmt:
+      glob: "*.rego"
+      run: opa fmt -w {staged_files}
+      stage_fixed: true
+    raivana-scan:
+      # Only the project configs `raivana scan .` reads, not the test fixtures in subdirectories.
+      files: git diff --cached --name-only --diff-filter=ACMR -- .mcp.json .cursor/mcp.json .vscode/mcp.json .gemini/settings.json
+      run: raivana scan . --fail-on high
 pre-push:
- commands:
-   test:
-     run: pytest -q
-   eval:
-     run: raivana eval --engine rules
+  parallel: true
+  commands:
+    test:
+      run: pytest -q
+    eval:
+      run: raivana eval --engine rules

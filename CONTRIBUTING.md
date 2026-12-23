@@ -15,7 +15,7 @@ ruff check src tests
 ```
 
 Optional but recommended: install [Lefthook](https://lefthook.dev/installation/) and run
-`lefthook install` once. The hooks in `lefthook.yml` then run ruff format/check on staged
+`lefthook install` once. The hooks in `lefthook.yml` then run `ruff check` on staged
 Python, `opa fmt` on staged Rego, and a Raivana self-scan when MCP configs change, before
 each commit; `pytest -q` and the eval suite run before each push. CI enforces the same
 checks on every pull request whether or not you use the hooks.
