@@ -30,6 +30,8 @@ sufficient.
   covers. If the test looks wrong, stop and ask: it may have caught a real bug.
 - Say in the pull request when a change alters what the guard or a policy
   decides. A maintainer reviews those before they merge.
+- After changing dependencies or the version in `pyproject.toml`, run `uv lock`
+  and commit `uv.lock`.
 - Do not weaken an existing CI gate to make a change pass. Fix the change,
   or flag the gate for a maintainer decision.
 
