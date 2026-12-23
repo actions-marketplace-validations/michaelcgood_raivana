@@ -9,7 +9,7 @@ quoted anywhere as a result.
 `results-full.json` and `audit-spotcheck.md` are regenerated locally and not committed (see `../.gitignore`).
 What changed and why: `../REPORT-v2-DRAFT.md`, section "What our v1 static scanner got wrong".
 
-**1.5.0** (from the AI-drafted verdicts on the 65-row sample, which are not human labels). Five flags removed, none
+**1.5.0** (from the AI-drafted verdicts on the 65-row sample, which are not human labels). The human labels of 2026-12-22 mark all four sampled flags that 1.5.0 drops as FP, and none of the dropped flags as TP. Five flags removed, none
 added; the strict and broad trifecta counts are unchanged (47 and 55 of 94):
 
 | entry | flag removed | why |

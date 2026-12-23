@@ -84,18 +84,25 @@ def test_precision_counts_only_stamps(pr):
     assert "not measured" in pr.render("x", pr.summarize([{"check": "a", "label": ""}]))
 
 
-def test_current_packets_are_unstamped_until_a_human_reviews_them():
-    """The scanner 1.4.0 packets start with every row and hit pending: no stamp is carried over or pre-filled."""
+def test_current_packets_carry_only_the_human_labeled_sample():
+    """Exactly the 65 sampled rows carry a human label (2026-12-22); every other row and every hit is still pending."""
     import json
+    from collections import Counter
 
     p = json.loads((BENCH / "spotcheck-packets" / "packets.json").read_text(encoding="utf-8"))
     s = json.loads((BENCH / "spotcheck-packets" / "sample.json").read_text(encoding="utf-8"))
     assert p["scanner_version"] == "1.4.0"
-    ids = {r["id"] for r in p["rows"]}
-    assert len(s["ids"]) == 65 and set(s["ids"]) <= ids
+    sample = set(s["ids"])
+    assert len(sample) == 65 and sample <= {r["id"] for r in p["rows"]}
+    labels = Counter()
     for r in p["rows"]:
-        assert r["review_status"] == "PENDING_HUMAN_REVIEW" and not r["human_label"] and not r["human_reviewer"]
+        if r["id"] in sample:
+            assert r["review_status"] == "HUMAN_REVIEWED" and r["human_reviewer"] == "michaelcgood"
+            labels[r["human_label"]] += 1
+        else:
+            assert r["review_status"] == "PENDING_HUMAN_REVIEW" and not r["human_label"] and not r["human_reviewer"]
         assert all(h["review_status"] == "PENDING_HUMAN_REVIEW" for h in r["hits"])
+    assert labels == {"TP": 49, "FP": 13, "?": 3}
 
 
 def test_archived_v1_packets_carry_only_the_human_reviewed_stamps():
