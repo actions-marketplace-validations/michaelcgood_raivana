@@ -63,6 +63,9 @@ Then run `pytest tests/test_local_scan.py`. The suite checks every manifest agai
 that the compiled policy denies each of its egress tools once a session holds P and U. Cite the source and the
 version you reviewed. Mark a tool `egress` if it can carry data out through any channel, including a GET URL.
 
+Give the commit you read as `owner/repo@<commit>` in `reviewed_against`. A weekly job
+(`python scripts/check_manifest_upstream.py`) uses it to list the tools a server has added or removed since.
+
 ### 2. Add a scanner false-positive regression test
 
 If the MCP top-100 scanner (`benchmarks/mcp-top-100/`) flagged something that is not real, add an entry to

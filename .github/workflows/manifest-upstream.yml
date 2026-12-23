@@ -1,0 +1,28 @@
+name: Manifest upstream check
+
+# Weekly report, on the run's summary page: which built-in capability manifests are behind the MCP server they
+# describe. It opens no issue or pull request and changes nothing. No upstream code is run.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e .
+      - name: Compare each manifest with its upstream repository
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/check_manifest_upstream.py | tee -a "$GITHUB_STEP_SUMMARY"
