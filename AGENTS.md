@@ -26,5 +26,16 @@ sufficient.
   with rationale; never stamp them yourself.
 - Do not quote unverified download or benchmark figures in docs, listings,
   or outreach. Check the source report and carry its caveats.
+- Do not change an existing test in the same pull request as the code it
+  covers. If the test looks wrong, stop and ask: it may have caught a real bug.
+- Say in the pull request when a change alters what the guard or a policy
+  decides. A maintainer reviews those before they merge.
 - Do not weaken an existing CI gate to make a change pass. Fix the change,
   or flag the gate for a maintainer decision.
+
+## Picking up work
+
+Take issues labelled `agent-ready`: they name the test that proves the change
+and what is out of scope. Leave `good first issue` for people. Work in your own
+worktree (`git worktree add -b <branch> ../raivana-<name> origin/main`), and
+remove it once the pull request is merged.
