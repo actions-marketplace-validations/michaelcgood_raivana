@@ -40,7 +40,7 @@ linters:
       - **Rules**: `RVN001` trifecta where every server is described by a reviewed capability manifest (critical),
         `RVN002` trifecta where a server was classified from its name and arguments (high), `RVN003` plaintext secret
         (high, only the location and kind are reported), `RVN004` remote server over plain `http://` (medium),
-        `RVN005` server package without a pinned version (low), and from raivana 0.3.9 `RVN007` a config file that
+        `RVN005` server package without a pinned version (low), and `RVN007` a config file that
         cannot be parsed, so its servers were not checked (medium)
       - **Offline and read-only**: it reads the files only. It does not start or connect to any MCP server, and needs
         no network access or API key
@@ -105,11 +105,11 @@ linters:
       - "raivana scan . --fail-on low --sarif raivana.sarif"
     install:
       dockerfile:
-        - RUN pip install --no-cache-dir raivana==0.3.7
+        - RUN pip install --no-cache-dir raivana==0.3.9
     native_install:
       method: pip
       packages:
-        - raivana==0.3.7
+        - raivana==0.3.9
       requires:
         - runtime: python
           version: ">=3.10"

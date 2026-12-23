@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **MegaLinter plugin** installs raivana 0.3.9, so `RVN007` now reaches plugin users. Native lock regenerated.
+
 ## 0.3.9 - 2026-12-22
 
 - **A config that can't be parsed is now a finding, `RVN007` (medium).** Before, a broken `.mcp.json` gave a warning,
