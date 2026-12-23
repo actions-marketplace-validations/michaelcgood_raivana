@@ -12,6 +12,7 @@ pip install -e ".[dev]"
 pytest                      # offline; no API key needed
 raivana eval --engine rules # behavioural evaluation suite
 ruff check src tests
+mypy                        # types; settings in pyproject.toml
 ```
 
 Optional but recommended: install [Lefthook](https://lefthook.dev/installation/) and run
