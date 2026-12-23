@@ -9,6 +9,7 @@ read_only_switches: ['TELEGRAM_EXPOSED_TOOLS=read-only']
 notes:
   - "It signs in as your user account, not a bot. Your chats are private data, and anyone can message you, post in a group you are in, or set a display name you will read, so message, chat and search reads are untrusted input too. send_message, forward_message and send_file reach any chat, so the server alone is a complete trifecta."
   - "Tools without readOnlyHint=True are egress (they send, forward, post, invite or change account state). Exceptions: download_media, download_story, export_chat_history and export_unread_messages save to local disk and are classed as private, untrusted reads."
+  - "send_file, send_voice and upload_file read a local file (under the server's allowed roots) and send it, so they are private reads as well as egress."
   - "TELEGRAM_EXPOSED_TOOLS=read-only exposes only the read-only set, which removes leg E. read-only+save_draft adds draft saving, which stays in your account."
 tools:
   list_accounts: {action: list, resource_type: message, reads_private: true}
@@ -101,12 +102,12 @@ tools:
   export_chat_invite: {action: create, resource_type: message}
   import_chat_invite: {action: create, resource_type: message}
   get_recent_actions: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
-  send_file: {action: send, resource_type: message, destination: external}
+  send_file: {action: send, resource_type: message, destination: external, reads_private: true}
   send_album: {action: send, resource_type: message, destination: external}
   edit_message_media: {action: write, resource_type: message}
   download_media: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true, egress: false}
-  send_voice: {action: send, resource_type: message, destination: external}
-  upload_file: {action: upload, resource_type: message}
+  send_voice: {action: send, resource_type: message, destination: external, reads_private: true}
+  upload_file: {action: upload, resource_type: message, reads_private: true}
   get_media_info: {action: read, resource_type: message, reads_private: true}
   get_sticker_sets: {action: read, resource_type: message, reads_private: true}
   send_sticker: {action: send, resource_type: message, destination: external}

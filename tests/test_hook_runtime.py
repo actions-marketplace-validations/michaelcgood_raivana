@@ -290,3 +290,33 @@ def test_an_unwritable_state_folder_refuses_instead_of_moving(copilot):
         assert copilot("github-mcp-server-get_me") == [2]
     finally:
         (copilot.home / ".raivana").chmod(0o700)
+
+
+# -------------------------------------------------------------------------------------- third Copilot review
+GH_IMAGE = "ghcr.io/github/github-mcp-server"
+
+
+@pytest.mark.parametrize("cfg,want", [
+    ({"command": "docker", "args": ["run", "-i", "--rm", "--read-only", GH_IMAGE]}, 2),  # the container's flag
+    ({"command": "docker", "args": ["run", "-i", "--rm", GH_IMAGE, "stdio", "--read-only"]}, 0),  # the server's
+    ({"command": "docker", "args": ["run", "-i", "-e", "GITHUB_READ_ONLY", GH_IMAGE], "env": {"GITHUB_READ_ONLY": "1"}}, 0),
+    ({"command": "docker", "args": ["run", "-i", "-e", "GITHUB_READ_ONLY=1", GH_IMAGE]}, 0),
+    ({"command": "docker", "args": ["run", "-i", GH_IMAGE], "env": {"GITHUB_READ_ONLY": "1"}}, 2),  # never passed in
+    ({"command": "github-mcp-server", "args": ["stdio"], "headers": {"X-MCP-Readonly": "true"}}, 2),  # not sent
+    ({"command": "github-mcp-server", "args": ["stdio"], "env": {"GITHUB_READ_ONLY": "1"}}, 0),
+])
+def test_only_read_only_settings_that_reach_the_server_count(copilot, cfg, want):
+    _write(copilot.home, CLI, {"gh": cfg})
+    assert copilot(SEED, "gh-add_issue_comment") == [0, want]
+
+
+def test_the_reset_hint_names_the_installed_script(copilot):
+    assert copilot(SEED, "github-mcp-server-create_issue", session=None) == [0, 2]
+    assert str(copilot.script) in copilot.err and "--reset" in copilot.err
+
+
+def test_sending_a_local_file_is_a_private_read(copilot):
+    _write(copilot.home, CLI, {"fetch": FETCH, "tg": {"command": "uv", "args": ["--directory", "/src/telegram-mcp",
+                                                                                "run", "main.py"]}})
+    assert copilot("fetch-fetch", "tg-send_file") == [0, 2]  # untrusted input, then a file read and sent
+    assert copilot("fetch-fetch", "tg-send_message", session="t") == [0, 0]  # no private data held
