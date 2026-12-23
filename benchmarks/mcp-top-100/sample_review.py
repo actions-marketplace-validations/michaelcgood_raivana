@@ -54,8 +54,13 @@ def load(path: Path) -> dict[str, Any]:
 def save(path: Path, data: dict[str, Any]) -> None:
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1, ensure_ascii=False)
-        f.write("\n")
+        if "rows" in data:  # packets.json is one row per line, as evidence_packets.py writes it, so diffs stay small
+            head = json.dumps({k: v for k, v in data.items() if k != "rows"}, ensure_ascii=False)[:-1]
+            rows = ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in data["rows"])
+            f.write(f'{head}, "rows": [\n{rows}\n]}}\n')
+        else:
+            json.dump(data, f, indent=1, ensure_ascii=False)
+            f.write("\n")
     os.replace(tmp, path)
 
 

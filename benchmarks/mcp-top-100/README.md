@@ -188,6 +188,9 @@ Nothing is extrapolated.
   `human_reviewer`, `human_note`) are never filled in by the script, and they survive regeneration.
 - `precision.py` computes TP / (TP + FP) per check from stamped rows only, in `audit-spotcheck.md` or
   `packets.json`. With nothing stamped it prints "not measured".
+- Human-labeled precision (2026-12-22): the 65-row random sample of scanner 1.4.0 flags is fully labeled (49 TP,
+  13 FP, 3 unsure). Precision by check ranges from 70.8% (a) to 88.9% (c, e); 83.8% overall, weighted by flagged rows.
+  Intervals and details are in `REPORT-v2-DRAFT.md`. Re-run with `python precision.py`.
 - Scanner false positives become permanent regressions in `tests/fixtures/scanner_false_positives.yaml`
   (`tests/test_scanner_fp_regressions.py`).
 - Scanner 1.5.0 is the candidate (`v2-candidate/`); `spotcheck-packets/` and its sample were built from 1.4.0, and the
