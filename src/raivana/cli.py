@@ -371,7 +371,7 @@ def check(policy: str, as_json: bool) -> None:
     sys.exit(2 if any(i.severity == "error" for i in issues) else 0)
 
 
-@main.command()
+@main.command("generate")
 @click.argument("policy")
 @click.option("-F", "--format", "fmt", default="all", show_default=True)
 @click.option("-o", "--out", type=click.Path(file_okay=False))
