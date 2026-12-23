@@ -1,0 +1,27 @@
+# Local gates, mirroring CI. Install once: https://lefthook.dev/installation/
+# then `lefthook install`. Optional for contributors; CI enforces the same
+# checks on every pull request either way.
+pre-commit:
+ parallel: true
+ commands:
+   ruff-format:
+     glob: "*.py"
+     run: ruff format {staged_files}
+     stage_fixed: true
+   ruff-check:
+     glob: "*.py"
+      run: ruff check --fix {staged_files}
+     stage_fixed: true
+   rego-fmt:
+     glob: "*.rego"
+     run: opa fmt -w {staged_files}
+     stage_fixed: true
+   raivana-scan:
+     glob: "{.mcp.json,**/mcp.json,**/settings.json}"
+     run: raivana scan . --fail-on high
+pre-push:
+ commands:
+   test:
+     run: pytest -q
+   eval:
+     run: raivana eval --engine rules
