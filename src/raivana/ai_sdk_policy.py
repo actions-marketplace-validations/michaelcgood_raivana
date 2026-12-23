@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Set as AbstractSet
 from typing import Any
 
 from .manifests import builtin_manifests
@@ -178,10 +179,10 @@ def render_tests(tools: dict[str, list[str]], package: str = "agent.call") -> st
     """opa tests for the generated policy, or None when the table lacks a P, a U and an E tool to test with."""
     _check_package(package)
 
-    def pick(leg: str, avoid: set[str] = frozenset()) -> str | None:
+    def pick(leg: str, avoid: AbstractSet[str] = frozenset()) -> str | None:
         exact = [t for t, legs in tools.items() if legs == [leg] and t not in avoid]
         anyl = [t for t, legs in tools.items() if leg in legs and t not in avoid]
-        return (exact or anyl or [None])[0]
+        return next(iter(exact or anyl), None)
 
     p = pick("P")
     u = pick("U", {p} if p else set())

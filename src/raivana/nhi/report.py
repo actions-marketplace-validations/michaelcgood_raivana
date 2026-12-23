@@ -18,6 +18,7 @@ import json
 import os
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from typing import Any
 
 from .evaluator import blast_band, blast_radius, entity_risk
 from .frameworks import FRAMEWORK_NAMES, FRAMEWORK_URLS, OWASP_AGENTIC, OWASP_NHI, annotate, coverage
@@ -76,7 +77,7 @@ def rank_entities(r: AuditResult) -> list[EntityRisk]:
     return out
 
 
-def summary(r: AuditResult) -> dict[str, object]:
+def summary(r: AuditResult) -> dict[str, Any]:
     ents = r.entities
     owned_scope = [e for e in ents if e.type.value != "mcp_server"]
     unowned = [e for e in owned_scope if not e.owner]
@@ -392,7 +393,7 @@ def _remediation(rem: dict | None, r: AuditResult) -> str:
     total = len(rem["findings"])
     head = (f'<span class="badge ver">{c["verified"]}/{total} VERIFIED</span>' if c["verified"] == total else
             f'<span class="badge bad">{total - c["verified"]} OF {total} NOT VERIFIED</span>')
-    witness = {}
+    witness: dict[str, dict[str, Any]] = {}
     for p in rem["findings"]:
         witness.setdefault(p["guardrail"], p)
     cards = []

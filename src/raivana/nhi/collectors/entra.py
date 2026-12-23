@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from ..models import Credential, EntityType, NHIEntity, Permission
+from ..models import Action, Credential, EntityType, NHIEntity, Permission
 from .base import CollectorError, CollectorResult, HTTPError, ReadOnlyHTTP, looks_ai, now, parse_dt, short_id, tier_of
 
 GRAPH = "https://graph.microsoft.com"
@@ -35,6 +35,7 @@ PRIV_DIRECTORY_ROLES = {"Global Administrator", "Privileged Role Administrator",
 
 def graph_permission(name: str) -> Permission:
     rtype = name.split(".")[0].lower() if "." in name else "directory"
+    action: Action
     if name in ADMIN_GRAPH:
         action = "admin"
     elif "ReadWrite" in name or name.endswith((".Send", ".FullControl.All")) or name in HIGH_PRIV_GRAPH:

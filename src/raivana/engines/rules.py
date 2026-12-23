@@ -613,8 +613,8 @@ class RulesEngine:
         for e in an.entities:
             for j in range(e.start, e.end):
                 covered[j] = True
-        for j, c in enumerate(consumed):
-            covered[j] = covered[j] or c
+        for j, used in enumerate(consumed):
+            covered[j] = covered[j] or used
         content = [j for j, t in enumerate(tokens)
                    if t.is_word and t.pos in ("NOUN", "VERB", "ADJ") and t.lower not in FILLER
                    and not t.text.startswith("__")]

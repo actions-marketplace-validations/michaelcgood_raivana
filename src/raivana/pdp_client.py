@@ -65,7 +65,7 @@ class PDPClient:
             raise PDPUnavailable(f"the PDP failed: {e}") from e
         if not isinstance(resp, Mapping):
             raise PDPUnavailable("the PDP response is not a JSON object")
-        ctx = resp.get("context")
+        ctx: Any = resp.get("context")
         after = ctx.get("session_after") if isinstance(ctx, Mapping) else None
         if (not isinstance(resp.get("decision"), bool) or not isinstance(after, Mapping)
                 or not all(isinstance(after.get(k), bool) for k in CLEAN)):
