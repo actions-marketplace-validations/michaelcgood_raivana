@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ..models import EntityType, NHIEntity, Permission, RedactedSecret
+from ..models import Action, EntityType, NHIEntity, Permission, RedactedSecret
 from ..redact import inspect
 from .base import CollectorResult, tier_of
 
@@ -272,7 +272,7 @@ def package_spec(command: str, args: list[str]) -> tuple[str | None, str | None,
         pinned = bool(version) and bool(VERSION_RE.match(version))
     elif eco == "pypi":
         m = re.search(r"(==|@)\s*([^\s,;]+)$", spec)
-        pinned = bool(m) and bool(VERSION_RE.match(m.group(2)))
+        pinned = m is not None and bool(VERSION_RE.match(m.group(2)))
     else:  # docker
         if "@sha256:" in spec:
             pinned = True
@@ -290,7 +290,7 @@ DB_URL_RE = re.compile(r"\b(postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redi
                        r"clickhouse)://[^\s'\"]+", re.I)
 
 # (pattern on package/name/command/url, resource_type, default action, read-only by default)
-KNOWN_SERVERS: list[tuple[re.Pattern[str], str, str, bool]] = [
+KNOWN_SERVERS: list[tuple[re.Pattern[str], str, Action, bool]] = [
     (re.compile(r"server-filesystem|(^|[^a-z])filesystem([^a-z]|$)|file-?system", re.I), "filesystem", "write", False),
     (re.compile(r"@modelcontextprotocol/server-postgres", re.I), "database", "read", True),
     (re.compile(r"postgres|mysql|sqlite|mongo|redis|supabase|neon|snowflake|bigquery|clickhouse|database|"
@@ -319,7 +319,7 @@ def _capabilities(name: str, command: str, args: list[str], url: str, env_text: 
     perms: list[Permission] = []
     flags: list[str] = []
     extra: dict[str, Any] = {}
-    matched = None
+    matched: tuple[str, Action, bool] | None = None
     for pat, rtype, action, ro_default in KNOWN_SERVERS:
         if pat.search(blob):
             matched = (rtype, action, ro_default)

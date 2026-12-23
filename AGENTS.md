@@ -5,7 +5,7 @@
 Run and show the output of:
 
 ```bash
-ruff check src tests && pytest -q && raivana eval --engine rules
+ruff check src tests && mypy && pytest -q && raivana eval --engine rules
 ```
 
 A change is not done until this passes. If a step cannot run in your

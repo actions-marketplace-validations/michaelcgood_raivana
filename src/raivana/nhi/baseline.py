@@ -146,9 +146,9 @@ def check_least_privilege(e: NHIEntity, p: dict[str, Any], ctx: Ctx) -> Violatio
 
 def check_credential_age(e: NHIEntity, p: dict[str, Any], ctx: Ctx) -> Violation | None:
     limit = int(p.get("days", 90))
-    old = [(c, _days(c.created_at, ctx.as_of)) for c in e.credentials
+    aged = [(c, _days(c.created_at, ctx.as_of)) for c in e.credentials
            if c.status == "active" and c.kind not in ("public_key", "certificate") and c.created_at]
-    old = [(c, d) for c, d in old if d is not None and d > limit]
+    old = [(c, d) for c, d in aged if d is not None and d > limit]
     if not old:
         return None
     worst = max(d for _, d in old)

@@ -100,7 +100,7 @@ class PolicySets:
         """Rank sample rules by similarity to a sentence signature (FIG. 3, step 304)."""
         cands = []
         sig_keys = set(signature) & KEY_MARKERS
-        seen_sigs: set[tuple[str, ...]] = set()
+        seen_sigs: set[tuple[tuple[str, ...], str]] = set()
         for s in samples:
             ratio = SequenceMatcher(None, signature, s.signature, autojunk=False).ratio()
             mismatch = len(sig_keys ^ (set(s.signature) & KEY_MARKERS))

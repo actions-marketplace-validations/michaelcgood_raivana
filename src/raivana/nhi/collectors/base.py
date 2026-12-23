@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..models import CollectorStatus, NHIEntity
+from ..models import CollectorStatus, NHIEntity, Tier
 
 USER_AGENT = "raivana-nhi-scan (read-only)"
 
@@ -212,7 +212,7 @@ AI_HINT_RE = re.compile(
     r"(^|[^a-z])(ai|llm|gpt|agent|agents|agentic|copilot|claude|anthropic|openai|cursor|devin|codex|bedrock|"
     r"sagemaker|langchain|langgraph|crewai|autogen|mcp|chatbot|assistant|rag|coderabbit|sweep|tabnine|"
     r"codeium|windsurf|aider|genai|gemini|vertex)([^a-z]|$)", re.I)
-TIER_RE = [
+TIER_RE: list[tuple[Tier, re.Pattern[str]]] = [
     ("production", re.compile(r"(^|[^a-z])(prod|production|prd|live)([^a-z]|$)", re.I)),
     ("staging", re.compile(r"(^|[^a-z])(staging|stage|stg|preprod|uat)([^a-z]|$)", re.I)),
     ("development", re.compile(r"(^|[^a-z])(dev|development|sandbox|test|qa)([^a-z]|$)", re.I)),
@@ -223,7 +223,7 @@ def looks_ai(*texts: str | None) -> bool:
     return any(t and AI_HINT_RE.search(t) for t in texts)
 
 
-def tier_of(*texts: str | None) -> str | None:
+def tier_of(*texts: str | None) -> Tier | None:
     for tier, pat in TIER_RE:
         if any(t and pat.search(t) for t in texts):
             return tier

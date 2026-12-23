@@ -57,7 +57,7 @@ def executed_calls(messages: Sequence[Any], current_id: str | None) -> list[dict
             continue
         if current_id is not None and any(c.get("id") == current_id for c in msg.tool_calls):
             break
-        calls.extend(msg.tool_calls)
+        calls.extend(dict(c) for c in msg.tool_calls)
     return calls
 
 

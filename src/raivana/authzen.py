@@ -247,12 +247,16 @@ def delegation_status(delegation: Any, server: str | None, now: _dt.datetime) ->
     return "valid" if server and server in auds else "audience_mismatch"
 
 
+def _object(v: Any) -> dict[str, Any]:
+    return v if isinstance(v, dict) else {}
+
+
 def normalize(req: dict[str, Any], catalog: Catalog, now: _dt.datetime) -> Normalized:
     """An AuthZEN request -> Raivana's canonical input."""
     subject, action, resource, context = validate(req)
     method = action["name"]
-    sess = context.get("session") if isinstance(context.get("session"), dict) else {}
-    approval = context.get("approval") if isinstance(context.get("approval"), dict) else {}
+    sess = _object(context.get("session"))
+    approval = _object(context.get("approval"))
     env = {k: v for k, v in _scalars(context).items() if k not in RESERVED_ENV}
     env.update({
         "private_data": sess.get("private_data") is True,
@@ -286,13 +290,13 @@ def normalize(req: dict[str, Any], catalog: Catalog, now: _dt.datetime) -> Norma
     if method == "tools/call":
         profile = catalog.tools.get(resource["id"])
         act, res["type"] = (profile.action, profile.resource_type) if profile else ("call", "tool")
-        args = context.get("arguments") if isinstance(context.get("arguments"), dict) else {}
+        args = _object(context.get("arguments"))
         if profile and profile.url_arg and isinstance(args.get(profile.url_arg), str):
             res["destination"] = catalog.destination(args[profile.url_arg])
         elif profile and profile.destination:
             res["destination"] = profile.destination
         # tool annotations come from the MCP server: they may only make a call stricter
-        annotations = raw_props.get("annotations") if isinstance(raw_props.get("annotations"), dict) else {}
+        annotations = _object(raw_props.get("annotations"))
         if annotations.get("destructiveHint") is True:
             act = "delete"
     elif method in ("resources/read", "resources/subscribe"):
@@ -330,9 +334,10 @@ class RegoEngine:
     def __init__(self, policy: Policy, opa: str | None = None) -> None:
         from .generators.rego import RegoGenerator, package_name
 
-        self.opa = opa or shutil.which("opa")
-        if not self.opa:
+        opa = opa or shutil.which("opa")
+        if not opa:
             raise EngineUnavailable("--engine rego needs the opa CLI on PATH (https://www.openpolicyagent.org)")
+        self.opa = opa
         self.rego = RegoGenerator().generate(policy)
         self.package = package_name(policy)
         self._dir = tempfile.TemporaryDirectory(prefix="raivana-authzen-")
@@ -380,7 +385,7 @@ class CedarEngine:
         res = cedarpy.is_authorized({"principal": 'User::"subject"', "action": f"Action::{json.dumps(action)}",
                                      "resource": 'Resource::"resource"', "context": request["environment"]},
                                     self.cedar, entities)
-        diag = getattr(res, "diagnostics", None)
+        diag: Any = getattr(res, "diagnostics", None)
         if getattr(diag, "errors", None):
             raise RuntimeError(f"Cedar evaluation errors: {diag.errors}")
         reasons = []

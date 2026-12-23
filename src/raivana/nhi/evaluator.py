@@ -118,7 +118,7 @@ def _access_findings(entities: list[NHIEntity], parsed: ParsedPolicy) -> list[di
     out = []
     for h in merged:
         clause_id = h["clause_id"]
-        e: NHIEntity = h["entity"]
+        e = h["entity"]
         prod = any("production" in t or "wildcard" in t for t in h["tiers"])
         sev = Severity.CRITICAL if (prod and h["destructive"]) or (e.role == "ai_agent" and e.is_admin and prod) \
             else Severity.HIGH if prod or h["destructive"] else Severity.MEDIUM

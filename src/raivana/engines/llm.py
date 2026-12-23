@@ -309,7 +309,7 @@ def make_client(provider: str | None = None) -> Any:
         if not project:
             raise ValueError("Vertex AI needs GOOGLE_CLOUD_PROJECT")
         return anthropic.AnthropicVertex(
-            project_id=project, region=_region("GOOGLE_CLOUD_REGION", "CLOUD_ML_REGION", default="global"))
+            project_id=project, region=_region("GOOGLE_CLOUD_REGION", "CLOUD_ML_REGION") or "global")
     if p == "foundry":
         return anthropic.AnthropicFoundry(api_key=os.environ.get("ANTHROPIC_FOUNDRY_API_KEY"),
                                           resource=os.environ["ANTHROPIC_FOUNDRY_RESOURCE"])

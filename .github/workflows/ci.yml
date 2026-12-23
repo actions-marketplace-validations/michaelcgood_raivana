@@ -165,6 +165,11 @@ jobs:
           starts
           uv lock --upgrade  # what a new install gets today; not committed
           starts
+          git checkout uv.lock
+      - name: Types (locked versions, so a release of another package cannot fail this)
+        run: |
+          uv sync --locked --extra dev
+          uv run --locked --extra dev mypy
 
   crewai:
     # CrewAI pins mcp<2 and the dev extras need mcp>=2, so the CrewAI hooks are tested in their own environment.
