@@ -149,16 +149,21 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: All extras resolve together, and the MCP server starts from a uv sync
+      - name: The MCP server starts from the lock and from the latest versions, and all extras resolve together
         run: |
           python -m pip install uv
-          uv lock
-          uv sync --extra mcp
-          { printf '%s\n' \
-            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
-            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 5; } \
-            | uv run raivana mcp | grep -q '"check_tool_call"'
+          starts() {
+            uv sync --locked --extra mcp
+            { printf '%s\n' \
+              '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+              '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+              '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 15; } \
+              | uv run --locked --extra mcp raivana mcp | grep -q '"check_tool_call"'
+          }
+          uv lock --check  # pyproject.toml changed without `uv lock`: run it and commit uv.lock
+          starts
+          uv lock --upgrade  # what a new install gets today; not committed
+          starts
 
   crewai:
     # CrewAI pins mcp<2 and the dev extras need mcp>=2, so the CrewAI hooks are tested in their own environment.

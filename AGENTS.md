@@ -26,5 +26,7 @@ sufficient.
   with rationale; never stamp them yourself.
 - Do not quote unverified download or benchmark figures in docs, listings,
   or outreach. Check the source report and carry its caveats.
+- After changing dependencies or the version in `pyproject.toml`, run `uv lock`
+  and commit `uv.lock`.
 - Do not weaken an existing CI gate to make a change pass. Fix the change,
   or flag the gate for a maintainer decision.
