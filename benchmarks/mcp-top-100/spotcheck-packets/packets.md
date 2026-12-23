@@ -101,7 +101,7 @@ stars 92,931 · transport both · commit `172e0d52ae4add9ce7bbade3bfa842fce34157
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## modelcontextprotocol/servers#git
 
@@ -182,7 +182,7 @@ stars 92,931 · transport both · commit `172e0d52ae4add9ce7bbade3bfa842fce34157
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## modelcontextprotocol/servers#sequentialthinking
 
@@ -341,7 +341,7 @@ stars 39,413 · transport stdio · commit `4cae3ff6fd797c89a04a954a27f837d7dbceb
 
 - 1 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -361,7 +361,7 @@ stars 35,315 · transport both · commit `c3201da4a4d9f16e7fb7a2adaa8a9210a24de8
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -404,7 +404,7 @@ stars 35,315 · transport both · commit `c3201da4a4d9f16e7fb7a2adaa8a9210a24de8
 
 - 3 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -443,7 +443,7 @@ stars 32,293 · transport both · commit `15c49a362957deeb31adacabe482ec1e32b166
 
 - 1 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -453,7 +453,7 @@ stars 32,293 · transport both · commit `15c49a362957deeb31adacabe482ec1e32b166
 
 - remote transport both; auth=True aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -532,7 +532,7 @@ stars 23,409 · transport both · commit `e3e70ba11af4621674179a659451806da98017
 
 - remote transport both; auth=True aud=False exp=True scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -582,7 +582,7 @@ stars 21,106 · transport both · commit `20b6b3db361c83a22f6c5c226ba2b828e3a64f
 
 - remote transport both; auth=False aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `?` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -625,7 +625,7 @@ stars 17,750 · transport streamable-http · commit `9aa836622fd496c74d2fe04c38c
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## googleapis/mcp-toolbox
 
@@ -635,7 +635,7 @@ stars 17,269 · transport both · commit `1aef270b459ef1d5a3e7c102e7361a78d4d4f8
 
 - 10 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -732,7 +732,7 @@ stars 14,515 · transport stdio · commit `d689933ff579d839c676c82b231f8e98326c5
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## mrexodia/ida-pro-mcp
 
@@ -755,7 +755,7 @@ stars 13,763 · transport both · commit `127f4da7aaad8a5eceee98b28a82f7387d22cb
 
 - 2 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -838,7 +838,7 @@ stars 11,386 · transport both · commit `2e10ec1450e59330a9c3ecdf3f27f261feac26
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -906,7 +906,7 @@ stars 10,623 · transport stdio · commit `af0264257bf08a65aed9d750d0695c2874419
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -977,7 +977,7 @@ stars 8,917 · transport stdio · commit `6c7dfba82d854075fb4c21d0f8e0538ec6b356
 
 - strict legs P+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22: still technically writing though
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1017,7 +1017,7 @@ stars 8,565 · transport both · commit `c487a29895dcfcb5b672247e646426a56e2051c
 
 - 1 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1050,7 +1050,7 @@ stars 8,458 · transport both · commit `22326b013236ffed5335c443d7ad38c67dae244
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1087,7 +1087,7 @@ stars 8,074 · transport both · commit `1ba7b424a147c0771cce997a87501d9abff286f
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1121,7 +1121,7 @@ stars 8,074 · transport both · commit `1ba7b424a147c0771cce997a87501d9abff286f
 
 - 1 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1161,7 +1161,7 @@ stars 7,348 · transport stdio · commit `2b30d11677e73e09bfab72c479be83f2836da4
 
 - strict legs P+U, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1188,7 +1188,7 @@ stars 7,110 · transport stdio · commit `1209744fad78f3998f98c7394fd0f6ef50da52
 
 - strict legs P+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1213,7 +1213,7 @@ stars 7,069 · transport stdio · commit `7d6a06dcdce1f01dfb24f60e1030d5efba9f3b
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1265,7 +1265,7 @@ stars 6,741 · transport both · commit `57a921fc769c101de023d9afddc6eb9fb0cced0
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `?` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1435,7 +1435,7 @@ stars 5,992 · transport both · commit `8b465de2f3a619014401651c8821c9935633c66
 
 - strict legs P+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1597,7 +1597,7 @@ stars 5,415 · transport both · commit `898ccd33fcefedd9df80b4bc111e35a81adc893
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1610,7 +1610,7 @@ stars 5,415 · transport both · commit `898ccd33fcefedd9df80b4bc111e35a81adc893
 
 - 2 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1660,7 +1660,7 @@ stars 5,341 · transport both · commit `bbe98d3bafe9f6ed08e76d549e6947c34775296
 
 - 5 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1728,7 +1728,7 @@ stars 4,815 · transport both · commit `e360b584d6c60a25826fa3dae9c4bfbbed2b3f6
 
 - remote transport both; auth=True aud=False exp=True scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1771,7 +1771,7 @@ stars 4,583 · transport stdio · commit `5ee0b84fa8319fd2fdf0db0ee1febb065e712a
 
 - 1 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1851,7 +1851,7 @@ stars 4,543 · transport streamable-http · commit `a21972e219289337731a066befb5
 
 - 2 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1872,7 +1872,7 @@ stars 4,504 · transport both · commit `10327c22a399535e566183461df804ba6a4a109
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -1957,7 +1957,7 @@ stars 4,444 · transport both · commit `e2a8fb7c185e17c75c067817ff1a2acfddf49aa
 
 - remote transport both; auth=False aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2080,7 +2080,7 @@ stars 4,151 · transport both · commit `8cfb70a9da6bb90eaa94146c789faa1e0e486ea
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `?` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## googleanalytics/google-analytics-mcp
 
@@ -2103,7 +2103,7 @@ stars 3,990 · transport both · commit `7354e4898be71300604621ac61fbf70cc02ab8a
 
 - 3 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2156,7 +2156,7 @@ stars 3,789 · transport both · commit `7aeeade7f6265fb6ab19f59f218d3324f0f2fff
 
 - strict legs P+U, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2187,7 +2187,7 @@ stars 3,789 · transport both · commit `7aeeade7f6265fb6ab19f59f218d3324f0f2fff
 
 - remote transport both; auth=True aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2197,7 +2197,7 @@ stars 3,789 · transport both · commit `7aeeade7f6265fb6ab19f59f218d3324f0f2fff
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## neka-nat/freecad-mcp
 
@@ -2207,7 +2207,7 @@ stars 3,755 · transport both · commit `987dfb4b929535db18e69bd5b714b905e94e9af
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2225,7 +2225,7 @@ stars 3,755 · transport both · commit `987dfb4b929535db18e69bd5b714b905e94e9af
 
 - 2 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2246,7 +2246,7 @@ stars 3,755 · transport both · commit `987dfb4b929535db18e69bd5b714b905e94e9af
 
 - remote transport both; auth=True aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2266,7 +2266,7 @@ stars 3,755 · transport both · commit `987dfb4b929535db18e69bd5b714b905e94e9af
 
 - 3 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2298,7 +2298,7 @@ stars 3,670 · transport both · commit `bbf44812a8d7ac82d56ca8bf12b878fe7566985
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2329,7 +2329,7 @@ stars 3,670 · transport both · commit `bbf44812a8d7ac82d56ca8bf12b878fe7566985
 
 - 7 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2497,7 +2497,7 @@ stars 3,442 · transport both · commit `d07f7b62ea33df5c2da333b00525f919e6b583e
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2554,7 +2554,7 @@ stars 3,442 · transport both · commit `d07f7b62ea33df5c2da333b00525f919e6b583e
 
 - 4 unmitigated hit(s)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm the primitive is reachable from a tool call with no allowlist/confinement/read-only guard; note whether it is the tool's documented purpose
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2680,7 +2680,7 @@ stars 3,127 · transport both · commit `30efb8a0bf8d968e4c6635e4491c20da96e49d2
 
 - strict legs P+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2714,7 +2714,7 @@ stars 3,127 · transport both · commit `30efb8a0bf8d968e4c6635e4491c20da96e49d2
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## supabase/mcp
 
@@ -2724,7 +2724,7 @@ stars 3,060 · transport both · commit `29fbd19d55595aa8f0d662f4437fa87c46a7ad4
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2790,7 +2790,7 @@ stars 3,013 · transport both · commit `a4e3b360f9503e44f66d53379f7c58c7d4a99b4
 
 - 3 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2888,7 +2888,7 @@ stars 2,905 · transport both · commit `8eb9a74286700ee964f069aa0f332f8ee0c265f
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -2930,7 +2930,7 @@ stars 2,905 · transport both · commit `8eb9a74286700ee964f069aa0f332f8ee0c265f
 
 - remote transport both; auth=True aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3036,7 +3036,7 @@ stars 2,650 · transport both · commit `216414e6e9e7111e3c47a39950cc00f3f53db4b
 
 - 1 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3141,7 +3141,7 @@ stars 2,451 · transport stdio · commit `e329f36187e4a51a0878823e4fdd4d8f42134e
 
 - 1 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3184,7 +3184,7 @@ stars 2,340 · transport stdio · commit `08e7a3dbb949d3d99bbd6d6f3a22e5f02973ec
 
 - strict legs P+U, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3398,7 +3398,7 @@ stars 2,252 · transport both · commit `36a598f5abd11036e186bf04ba63a2981d9874d
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## joshuayoes/ios-simulator-mcp
 
@@ -3495,7 +3495,7 @@ stars 2,229 · transport stdio · commit `c2bc8e3c5874fc57a546f374a338eba1091194
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): legs rest on description/name evidence only; confirm one hit per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3542,7 +3542,7 @@ stars 2,169 · transport both · commit `a6076244fe47dde5451e412b300601458b666e3
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3604,7 +3604,7 @@ stars 2,169 · transport both · commit `a6076244fe47dde5451e412b300601458b666e3
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## zereight/gitlab-mcp
 
@@ -3627,7 +3627,7 @@ stars 2,160 · transport both · commit `3c4fe13f930b592a138a6ad3c9e6c40a4766ace
 
 - remote transport both; auth=True aud=False exp=True scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3670,7 +3670,7 @@ stars 2,116 · transport stdio · commit `45f8995bf34fd41fa67cb128ba0ebf4d37d673
 
 - strict legs P+U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3748,7 +3748,7 @@ stars 1,971 · transport both · commit `4d11c42ce33df52a6fced786be9f612e862a850
 
 - strict legs U+E, 0 gated tools
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): every leg has at least one hit not suspected FP; confirm one per leg
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3817,7 +3817,7 @@ stars 1,931 · transport both · commit `b88c0de3f706f4f07337c9eda7133c736d1c952
 
 - 6 static-credential reads, no short-lived exchange found
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): confirm a secret is read and no token exchange/TTL handling exists elsewhere
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3842,7 +3842,7 @@ stars 1,931 · transport both · commit `b88c0de3f706f4f07337c9eda7133c736d1c952
 
 - remote transport both; auth=True aud=False exp=False scope=False
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding: confirm by reading the HTTP entrypoint and its middleware
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `TP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 | leg | tool | evidence | path class | trigger | proposed | human (this hit only) |
 |---|---|---|---|---|---|---|
@@ -3877,7 +3877,7 @@ stars 1,931 · transport both · commit `b88c0de3f706f4f07337c9eda7133c736d1c952
 
 - no PDP integration or deciding pre-execution hook found (absence finding)
 - proposed: **needs_review** (PROPOSED_PENDING_HUMAN_REVIEW): absence finding; v2 framing treats it as context, not a headline (often a gateway responsibility)
-- review status: **PENDING_HUMAN_REVIEW** · human_label: `` · reviewer: `` · note: 
+- review status: **HUMAN_REVIEWED** · human_label: `FP` · reviewer: `michaelcgood` · note: 2026-12-22
 
 ## Mcp-Brasil/mcp-brasil
 

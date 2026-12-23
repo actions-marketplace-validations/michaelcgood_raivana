@@ -191,7 +191,7 @@ def strip_jsonc(text: str) -> str:
 
 def load_config(path: Path) -> dict[str, Any]:
     """JSON / JSONC, YAML for a .yaml file (Goose, Continue, LibreChat), or TOML for a .toml file (Codex). TOML needs
-    Python 3.11+ (tomllib); on 3.10 it raises ValueError, which the caller reports as a parse warning."""
+    Python 3.11+ (tomllib); on 3.10 it raises ValueError("... needs Python 3.11 ..."), reported as a warning only."""
     if path.suffix.lower() in (".yaml", ".yml"):
         import yaml
 
@@ -203,7 +203,7 @@ def load_config(path: Path) -> dict[str, Any]:
         try:
             import tomllib
         except ModuleNotFoundError as e:  # Python 3.10
-            raise ValueError("reading TOML configs needs Python 3.11 or later") from e
+            raise ValueError("reading TOML configs needs Python 3.11 or later") from e  # message is checked by collect()
         return tomllib.loads(path.read_text(encoding="utf-8-sig"))
     return json.loads(strip_jsonc(path.read_text(encoding="utf-8-sig")))
 
@@ -547,7 +547,10 @@ def collect(project_dirs: tuple[str, ...] = (), home: str | None = None,
         try:
             data = load_config(loc.path)
         except (OSError, ValueError) as e:
-            res.warnings.append(f"could not parse {_display_path(str(loc.path), h)}: {type(e).__name__}")
+            shown = _display_path(str(loc.path), h)
+            res.warnings.append(f"could not parse {shown}: {type(e).__name__}")
+            if not isinstance(e, OSError) and "needs Python 3.11" not in str(e):  # a broken file, not this machine
+                res.unreadable.append({"path": shown, "error": type(e).__name__, "line": getattr(e, "lineno", None)})
             continue
         if not isinstance(data, dict):
             continue

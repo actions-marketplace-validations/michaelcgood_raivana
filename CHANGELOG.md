@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **Guard: read-only settings must reach the server.** For `docker run`/`podman run`, only arguments after the image
+  and variables passed in with `-e` count, so the container's own `--read-only` no longer selects a server's
+  read-only tool set. Headers count only for remote servers, environment variables only for local ones.
+- **Guard: the reset hint names the installed script** (`python3 /path/to/raivana_guard.py --reset`). It said
+  `raivana_guard.py`, which fails from the repository root, where Copilot runs hooks.
+- **Telegram manifest:** `send_file`, `send_voice` and `upload_file` read a local file before sending it, so they
+  count as private reads too, as WhatsApp's `send_file` already did.
+- **MegaLinter plugin** installs raivana 0.3.9, so `RVN007` now reaches plugin users. Native lock regenerated.
+
+## 0.3.9 - 2026-12-22
+
+- **A config that can't be parsed is now a finding, `RVN007` (medium).** Before, a broken `.mcp.json` gave a warning,
+  "0 servers" and exit code 0, so it looked clean. It now counts for `--fail-on`, appears in SARIF with the file and
+  line, and the text output no longer says "Nothing to check". Comments and trailing commas are still accepted.
+- **MegaLinter plugin:** every config file activates the linter on its name alone. The `file:key` form made
+  MegaLinter parse files such as `.gemini/settings.json` as strict JSON, so a comment there could stop the whole run.
+  The catalog text no longer lists every file; the plugin README does.
+
 - **In-browser checker** at https://michaelcgood.github.io/raivana/check/: paste an MCP config from any of the
   supported clients and see the same findings as `raivana scan`. It runs in the browser with Pyodide, using a wheel
   built from the published commit, and nothing pasted is uploaded.

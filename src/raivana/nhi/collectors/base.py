@@ -37,6 +37,8 @@ class CollectorResult:
     entities: list[NHIEntity] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     error: str | None = None
+    # config files that exist but cannot be parsed: {"path": display path, "error": kind, "line": int | None}
+    unreadable: list[dict[str, Any]] = field(default_factory=list)
 
     def status(self) -> CollectorStatus:
         if self.error:
