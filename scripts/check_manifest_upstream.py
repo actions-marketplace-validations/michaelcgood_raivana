@@ -8,6 +8,8 @@ the same static tool extractor the MCP top-100 benchmark uses (no upstream code 
 
 * new tools: registered today, not at the reviewed commit, and missing from the manifest. The guard treats them as
   `unknown_tool` until someone reviews them;
+* unlisted tools: registered at the reviewed commit and today, but missing from the manifest: overlooked, or left out on
+  purpose;
 * gone tools: in the manifest, registered at the reviewed commit, not registered today.
 
 Comparing two extractions cancels most extractor mistakes: a tool it cannot read is missing from both. It can still miss
@@ -44,6 +46,7 @@ class Result:
     head: str | None = None
     tools_found: int = 0
     new: list[str] = field(default_factory=list)
+    unlisted: list[str] = field(default_factory=list)
     gone: list[str] = field(default_factory=list)
     error: str | None = None
 
@@ -55,6 +58,8 @@ class Result:
             return "not readable"  # the extractor finds no tools: nothing can be concluded
         if self.new or self.gone:
             return "changed"
+        if self.unlisted:
+            return "incomplete"
         return "same commit" if self.reviewed == self.head else "no change found"
 
 
@@ -91,7 +96,8 @@ def extractor(cache: Path) -> Callable[[str, str, str | None], set[str]]:
 
     def tools(repo: str, sha: str, sub: str | None) -> set[str]:
         code, _ = bench.iter_files(bench.ensure_clone(repo, sha), sub)
-        return {t.name for t in bench.extract_tools([f for f in code if not bench.is_nonprod(f.rel)])}
+        found = bench.extract_tools([f for f in code if not bench.is_nonprod(f.rel)])
+        return {t.name for t in found if "." not in t.name}  # `def.name`: an expression, not a name
 
     return tools
 
@@ -111,19 +117,21 @@ def compare(
         return r
     r.tools_found = len(today)
     r.new = sorted(today - before - set(m.tools))
+    # a server mounted under a namespace registers `add`, and its client (and the manifest) sees `git_add`
+    r.unlisted = sorted(t for t in (today & before) - set(m.tools) if not any(k.endswith(f"_{t}") for k in m.tools))
     r.gone = sorted((before & set(m.tools)) - today)
     return r
 
 
 def markdown(results: list[Result]) -> str:
-    order = {"changed": 0, "error": 1, "not readable": 2, "no change found": 3, "same commit": 4}
+    order = {"changed": 0, "incomplete": 1, "error": 2, "not readable": 3, "no change found": 4, "same commit": 5}
     out = [
         "# Manifests and their upstream servers",
         "",
-        "New tools are ones to review: until then the guard treats them as unknown. Static extraction can miss tools.",
+        "The guard treats new and unlisted tools as unknown until someone reviews them. Static extraction can miss tools.",
         "",
-        "| Manifest | Status | Reviewed -> today | New tools | Gone tools |",
-        "|---|---|---|---|---|",
+        "| Manifest | Status | Reviewed -> today | New tools | Unlisted tools | Gone tools |",
+        "|---|---|---|---|---|---|",
     ]
 
     def names(tools: list[str]) -> str:
@@ -133,7 +141,9 @@ def markdown(results: list[Result]) -> str:
     for r in sorted(results, key=lambda r: (order[r.status], r.id)):
         span = f"{(r.reviewed or 'none recorded')[:13]} -> {(r.head or '?')[:12]}"
         detail = re.sub(r"[|\n]", " ", r.error)[:150] if r.error else names(r.new)
-        out.append(f"| [{r.id}](https://github.com/{r.repo}) | {r.status} | {span} | {detail} | {names(r.gone)} |")
+        out.append(
+            f"| [{r.id}](https://github.com/{r.repo}) | {r.status} | {span} | {detail} | {names(r.unlisted)} | {names(r.gone)} |"
+        )
     return "\n".join(out) + "\n"
 
 

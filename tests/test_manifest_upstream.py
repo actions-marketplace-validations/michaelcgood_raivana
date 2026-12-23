@@ -37,8 +37,18 @@ def test_a_tool_added_since_the_review_is_new():
     assert (r.status, r.new, r.gone) == ("changed", ["post"], [])
 
 
-def test_a_tool_the_review_left_out_on_purpose_is_not_reported_again():
-    assert run({"fetch", "helper"}, {"fetch", "helper"}).status == "no change found"
+def test_a_tool_the_review_left_out_is_unlisted_not_new():
+    r = run({"fetch", "helper"}, {"fetch", "helper"})
+    assert (r.status, r.new, r.unlisted) == ("incomplete", [], ["helper"])
+
+
+def test_a_tool_the_manifest_lists_with_its_namespace_is_listed():
+    m = FETCH.model_copy(update={"tools": {"web_fetch": FETCH.tools["fetch"]}})
+    assert run({"fetch"}, {"fetch"}, m).unlisted == []
+
+
+def test_no_change_when_the_manifest_lists_every_tool():
+    assert run({"fetch"}, {"fetch"}).status == "no change found"
 
 
 def test_a_manifest_tool_that_was_removed_is_gone():
@@ -69,4 +79,4 @@ def test_one_unreachable_repository_is_an_error_not_a_pass():
 
 def test_upstream_text_cannot_break_out_of_the_report():
     row = up.markdown([run({"fetch"}, {"fetch", "x` | <img src=//evil>"})]).splitlines()[-1]
-    assert "<" not in row and row.count("|") == 6
+    assert "<" not in row and row.count("|") == 7
