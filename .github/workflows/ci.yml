@@ -139,8 +139,9 @@ jobs:
           python scripts/build_site.py --out _site
 
   uv:
-    # uv resolves every extra together, for every platform and Python from 3.11 (see [tool.uv] in pyproject.toml), so two extras that conflict break
-    # every uv install, even one that asks for neither (Glama builds the MCP server with `uv sync --extra mcp`).
+    # uv resolves every extra together, for every platform and Python the lock covers ([tool.uv] in pyproject.toml), so
+    # two extras that conflict break every uv install, even one that asks for neither (Glama builds the MCP server with
+    # `uv sync --extra mcp`).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
