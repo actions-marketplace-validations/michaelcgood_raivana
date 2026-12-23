@@ -97,3 +97,8 @@ src = ["src"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501", "B008", "UP007", "UP045"]
+
+[tool.uv]
+# uv.lock covers Python 3.11 and later. On 3.10, LangChain's last supporting releases need orjson, which has unfixed
+# memory-safety advisories (GHSA-x24x-6cph-g679). The package still supports 3.10: CI installs it there with pip.
+environments = ["python_version >= '3.11'"]
