@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.9 - 2026-12-22
 
 - **A config that can't be parsed is now a finding, `RVN007` (medium).** Before, a broken `.mcp.json` gave a warning,
   "0 servers" and exit code 0, so it looked clean. It now counts for `--fail-on`, appears in SARIF with the file and
