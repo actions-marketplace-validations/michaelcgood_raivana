@@ -11,7 +11,7 @@ import json
 import urllib.parse
 from typing import Any
 
-from ..models import Credential, EntityType, NHIEntity, Permission
+from ..models import Credential, EntityType, NHIEntity, Permission, Tier
 from .base import (
     CollectorError,
     CollectorResult,
@@ -52,7 +52,7 @@ def _doc(raw: Any) -> dict[str, Any]:
         return {}
 
 
-def statements_to_permissions(doc: dict[str, Any], policy_name: str, tier_hint: str | None) -> list[Permission]:
+def statements_to_permissions(doc: dict[str, Any], policy_name: str, tier_hint: Tier | None) -> list[Permission]:
     perms: list[Permission] = []
     for st in _as_list(doc.get("Statement")):
         if not isinstance(st, dict) or st.get("Effect") != "Allow":
@@ -118,7 +118,7 @@ class AWSCollector:
             out.extend(page.get(key, []))
         return out
 
-    def _managed(self, arn: str, name: str, tier_hint: str | None) -> list[Permission]:
+    def _managed(self, arn: str, name: str, tier_hint: Tier | None) -> list[Permission]:
         if name in ADMIN_MANAGED:
             return [Permission(action="admin", resource_type="any", resource="*", scope=name, wildcard=True,
                                tier=tier_hint)]
@@ -133,7 +133,7 @@ class AWSCollector:
                 self._policy_cache[arn] = []
         return [p.model_copy(update={"tier": p.tier or tier_hint}) for p in self._policy_cache[arn]]
 
-    def _attached(self, kind: str, name: str, tier_hint: str | None) -> tuple[list[Permission], list[str]]:
+    def _attached(self, kind: str, name: str, tier_hint: Tier | None) -> tuple[list[Permission], list[str]]:
         perms: list[Permission] = []
         names: list[str] = []
         key = {"user": "UserName", "role": "RoleName", "group": "GroupName"}[kind]

@@ -332,8 +332,8 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
     # one witness per finding: the first request from its own identity that its guardrail denies
     per_finding: list[dict[str, Any]] = []
     for text, info in statements.items():
-        rid = stmt_rule.get(text)
-        target = merged.get(rid, rid) if rid else None
+        own_rule = stmt_rule.get(text)
+        target = merged.get(own_rule, own_rule) if own_rule else None
         for f in info["findings"]:
             e = ents[f.entity_id]
             subj = subject_attributes(e, result.generated_at)
@@ -351,7 +351,7 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
             req, origin, d = chosen
             per_finding.append({"finding": f.id, "entity": f.entity_name, "severity": f.severity.value,
                                 "rule_id": f.rule_id, "check": f.check, "statement": text, "guardrail": target,
-                                "merged_from": rid if rid in merged else None, "request": req,
+                                "merged_from": own_rule if own_rule in merged else None, "request": req,
                                 "request_origin": origin,
                                 "engines": {"raivana": {"decision": d.decision, "rules": d.determining_rules}}})
     reqs = [p["request"] for p in per_finding]
@@ -411,7 +411,7 @@ def build_remediation(result: Any, outdir: Path | None = None, n: int = N_REQUES
     for p in per_finding:
         if p["guardrail"]:
             findings_of.setdefault(p["guardrail"], []).append(p["finding"])
-    status_of = {}
+    status_of: dict[str, str] = {}
     for p in per_finding:
         if p["guardrail"]:
             prev = status_of.get(p["guardrail"], "verified")

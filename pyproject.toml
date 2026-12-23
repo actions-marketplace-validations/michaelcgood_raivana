@@ -59,7 +59,7 @@ strands = ["strands-agents>=1.70"]
 # No crewai extra: crewai pins mcp<2 and the mcp extra needs mcp>=2. uv resolves all extras together (uv sync),
 # so an extra that conflicts with another breaks every uv install. Install crewai next to raivana instead.
 all = ["raivana[llm,server,mcp,verify,aws]"]
-dev = ["raivana[all,bedrock,langchain,openai-agents]", "google-adk[mcp]>=1.20", "fastmcp>=4.2; python_version >= '3.11'", "pydantic-ai-slim>=2.0; python_version >= '3.11'", "agno>=3.3", "smolagents>=1.26", "llama-index-core>=0.14; python_version >= '3.11'", "strands-agents>=1.70", "pytest>=8", "httpx>=0.27", "ruff>=0.5", "pypdf>=5", "lupa>=2.0"]
+dev = ["raivana[all,bedrock,langchain,openai-agents]", "google-adk[mcp]>=1.20", "fastmcp>=4.2; python_version >= '3.11'", "pydantic-ai-slim>=2.0; python_version >= '3.11'", "agno>=3.3", "smolagents>=1.26", "llama-index-core>=0.14; python_version >= '3.11'", "strands-agents>=1.70", "pytest>=8", "httpx>=0.27", "ruff>=0.5", "mypy>=1.18", "types-PyYAML", "pypdf>=5", "lupa>=2.0"]
 
 [project.scripts]
 raivana = "raivana.cli:main"
@@ -97,3 +97,14 @@ src = ["src"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E501", "B008", "UP007", "UP045"]
+
+[tool.uv]
+# uv.lock covers CPython 3.11 and later. On 3.10, LangChain's last supporting releases need orjson, which has unfixed
+# memory-safety advisories (GHSA-x24x-6cph-g679). The package still supports 3.10: CI installs it there with pip.
+environments = ["python_version >= '3.11' and platform_python_implementation == 'CPython'"]
+
+[tool.mypy]
+files = ["src/raivana"]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_redundant_casts = true

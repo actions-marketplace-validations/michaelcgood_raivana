@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import click
 from rich.console import Console
@@ -371,7 +371,7 @@ def check(policy: str, as_json: bool) -> None:
     sys.exit(2 if any(i.severity == "error" for i in issues) else 0)
 
 
-@main.command()
+@main.command("generate")
 @click.argument("policy")
 @click.option("-F", "--format", "fmt", default="all", show_default=True)
 @click.option("-o", "--out", type=click.Path(file_okay=False))
@@ -699,7 +699,7 @@ def serve(host: str, port: int) -> None:
 
 @main.command()
 @click.option("--transport", type=click.Choice(["stdio", "streamable-http"]), default="stdio", show_default=True)
-def mcp(transport: str) -> None:
+def mcp(transport: Literal["stdio", "streamable-http"]) -> None:
     """Run the Model Context Protocol server (lets AI agents translate and test policies)."""
     try:
         from .mcp_server import server
@@ -1100,6 +1100,7 @@ def scan(c_mcp: bool, c_aws: bool, c_github: bool, c_okta: bool, c_entra: bool, 
             if outcome:
                 _print_suppressed(outcome, ignore_path)
         if sarif_out:
+            assert log is not None  # built above whenever sarif_out is set
             Path(sarif_out).parent.mkdir(parents=True, exist_ok=True)
             Path(sarif_out).write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
             if fmt == "text":

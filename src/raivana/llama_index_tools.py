@@ -70,7 +70,7 @@ class GuardedTool(FunctionTool):
 
     def __init__(self, inner: BaseTool, guard: RaivanaGuard) -> None:
         super().__init__(fn=_unused, metadata=inner.metadata)
-        self.inner = inner
+        self.inner: Any = inner  # BaseTool itself declares no call()
         self.guard = guard
         self.requires_context = bool(getattr(inner, "requires_context", False))
         self.ctx_param_name = getattr(inner, "ctx_param_name", None)

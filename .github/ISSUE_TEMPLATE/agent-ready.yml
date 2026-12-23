@@ -1,0 +1,32 @@
+name: Agent-ready task (maintainers)
+description: A small, fully specified change that a coding agent can take. Every field is needed before the label counts.
+labels: ["agent-ready"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should change
+      description: The behaviour today, the behaviour wanted, and where in the code.
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: The test that proves it
+      description: File, test name and what it asserts. It must fail before the change and pass after it.
+      placeholder: "tests/test_local_scan.py::test_..."
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Out of scope
+      description: Files, behaviour and existing tests that must stay as they are.
+    validations:
+      required: true
+  - type: checkboxes
+    id: kind
+    attributes:
+      label: Does it change what the guard or a policy decides?
+      options:
+        - label: "Yes: a maintainer reviews every line before it merges"

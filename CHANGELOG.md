@@ -10,6 +10,8 @@
 - **Telegram manifest:** `send_file`, `send_voice` and `upload_file` read a local file before sending it, so they
   count as private reads too, as WhatsApp's `send_file` already did.
 - **MegaLinter plugin** installs raivana 0.3.9, so `RVN007` now reaches plugin users. Native lock regenerated.
+- **`raivana generate` has that name with every supported Click.** With Click before 8.2 it was `generate-cmd`. A new
+  test checks that every `raivana` command and option shown in the docs exists.
 
 ## 0.3.9 - 2026-12-22
 

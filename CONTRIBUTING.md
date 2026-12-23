@@ -12,6 +12,7 @@ pip install -e ".[dev]"
 pytest                      # offline; no API key needed
 raivana eval --engine rules # behavioural evaluation suite
 ruff check src tests
+mypy                        # types; settings in pyproject.toml
 ```
 
 Optional but recommended: install [Lefthook](https://lefthook.dev/installation/) and run
@@ -61,6 +62,9 @@ unknown_tool: {action: read, resource_type: record, reads_private: true, egress:
 Then run `pytest tests/test_local_scan.py`. The suite checks every manifest against the schema, and also checks
 that the compiled policy denies each of its egress tools once a session holds P and U. Cite the source and the
 version you reviewed. Mark a tool `egress` if it can carry data out through any channel, including a GET URL.
+
+Give the commit you read as `owner/repo@<commit>` in `reviewed_against`. A weekly job
+(`python scripts/check_manifest_upstream.py`) uses it to list the tools a server has added or removed since.
 
 ### 2. Add a scanner false-positive regression test
 

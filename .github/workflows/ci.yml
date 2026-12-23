@@ -19,8 +19,8 @@ jobs:
     # (113 files would reformat today; kept separate to avoid blame noise).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -42,14 +42,14 @@ jobs:
           # macOS runs in ci-macos.yml (main + manual): GitHub's macOS runner queue can cancel jobs before they
           # start, which would mark this workflow, and the README badge, as failing for reasons unrelated to the code.
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install OPA (for Rego differential verification)
-        uses: open-policy-agent/setup-opa@v2
+        uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1  # v2.4.0
         with:
           version: 1.23.0
       - name: Install
@@ -82,7 +82,7 @@ jobs:
         run: python scripts/build_site.py --out _site
       - name: Publish the demo audit report
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: nhi-demo-audit-report
           path: |
@@ -94,16 +94,16 @@ jobs:
   rego:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - uses: open-policy-agent/setup-opa@v2
+      - uses: open-policy-agent/setup-opa@b2b258e089860efaadaaf71bf6e3aecb4a3eeff1  # v2.4.0
         with:
           version: 1.23.0
-      - uses: open-policy-agent/setup-regal@v1
+      - uses: open-policy-agent/setup-regal@761188c3b435761fa254beca508a44875619648f  # v2.0.0
         with:
           version: 0.43.0
       - name: Install without the Cedar engine
@@ -139,33 +139,44 @@ jobs:
           python scripts/build_site.py --out _site
 
   uv:
-    # uv resolves every extra together, for every supported Python and platform, so two extras that conflict break
-    # every uv install, even one that asks for neither (Glama builds the MCP server with `uv sync --extra mcp`).
+    # uv resolves every extra together, for every platform and Python the lock covers ([tool.uv] in pyproject.toml), so
+    # two extras that conflict break every uv install, even one that asks for neither (Glama builds the MCP server with
+    # `uv sync --extra mcp`).
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - name: All extras resolve together, and the MCP server starts from a uv sync
+      - name: The MCP server starts from the lock and from the latest versions, and all extras resolve together
         run: |
           python -m pip install uv
-          uv lock
-          uv sync --extra mcp
-          { printf '%s\n' \
-            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
-            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
-            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 5; } \
-            | uv run raivana mcp | grep -q '"check_tool_call"'
+          starts() {
+            uv sync --locked --extra mcp
+            { printf '%s\n' \
+              '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+              '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+              '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 15; } \
+              | uv run --locked --extra mcp raivana mcp | grep -q '"check_tool_call"'
+          }
+          uv lock --check  # pyproject.toml changed without `uv lock`: run it and commit uv.lock
+          starts
+          uv lock --upgrade  # what a new install gets today; not committed
+          starts
+          git checkout uv.lock
+      - name: Types (locked versions, so a release of another package cannot fail this)
+        run: |
+          uv sync --locked --extra dev
+          uv run --locked --extra dev mypy
 
   crewai:
     # CrewAI pins mcp<2 and the dev extras need mcp>=2, so the CrewAI hooks are tested in their own environment.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -184,8 +195,8 @@ jobs:
       DESCRIPTOR: integrations/megalinter/mega-linter-plugin-raivana/raivana.megalinter-descriptor.yml
       IMAGE: ghcr.io/oxsecurity/megalinter-ci_light:v10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -238,7 +249,7 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build image
         run: docker build -t raivana:ci .
       - name: Offline smoke test (network disabled, no API key)
@@ -264,7 +275,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Known lethal trifecta, report only
         id: trifecta
         uses: ./
