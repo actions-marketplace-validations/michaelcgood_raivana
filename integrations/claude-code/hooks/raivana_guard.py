@@ -1103,14 +1103,17 @@ CATALOG = [
    "mock_network": [],
    "navigate": [
     "E",
+    "P",
     "U"
    ],
    "navigate_page": [
     "E",
+    "P",
     "U"
    ],
    "new_page": [
     "E",
+    "P",
     "U"
    ],
    "open_devtools": [],
@@ -1317,14 +1320,17 @@ CATALOG = [
    ],
    "navigate": [
     "E",
+    "P",
     "U"
    ],
    "navigate_page": [
     "E",
+    "P",
     "U"
    ],
    "new_page": [
     "E",
+    "P",
     "U"
    ],
    "open_devtools": [
@@ -1727,11 +1733,13 @@ CATALOG = [
  {
   "default": [
    "E",
+   "P",
    "U"
   ],
   "id": "fetch",
   "match": [
-   "mcp-server-fetch"
+   "mcp-server-fetch",
+   "server-fetch"
   ],
   "names": [
    "fetch"
@@ -1740,12 +1748,14 @@ CATALOG = [
   "ro_tools": {
    "fetch": [
     "E",
+    "P",
     "U"
    ]
   },
   "tools": {
    "fetch": [
     "E",
+    "P",
     "U"
    ]
   }
@@ -2174,6 +2184,7 @@ CATALOG = [
     "U"
    ],
    "search_repositories": [
+    "P",
     "U"
    ],
    "search_users": [
@@ -2300,6 +2311,7 @@ CATALOG = [
     "U"
    ],
    "search_repositories": [
+    "P",
     "U"
    ],
    "search_users": [
@@ -6017,7 +6029,8 @@ CATALOG = [
  {
   "default": [
    "E",
-   "P"
+   "P",
+   "U"
   ],
   "id": "mysql",
   "match": [
@@ -6029,12 +6042,14 @@ CATALOG = [
   "read_only_switches": [],
   "ro_tools": {
    "mysql_query": [
-    "P"
+    "P",
+    "U"
    ]
   },
   "tools": {
    "mysql_query": [
-    "P"
+    "P",
+    "U"
    ]
   }
  },
@@ -6310,6 +6325,7 @@ CATALOG = [
    "browser_click": [],
    "browser_close": [],
    "browser_console_messages": [
+    "P",
     "U"
    ],
    "browser_drag": [],
@@ -6326,9 +6342,11 @@ CATALOG = [
    "browser_install": [],
    "browser_navigate": [
     "E",
+    "P",
     "U"
    ],
    "browser_navigate_back": [
+    "P",
     "U"
    ],
    "browser_network_requests": [
@@ -6356,6 +6374,7 @@ CATALOG = [
    ],
    "browser_close": [],
    "browser_console_messages": [
+    "P",
     "U"
    ],
    "browser_drag": [
@@ -6380,9 +6399,11 @@ CATALOG = [
    "browser_install": [],
    "browser_navigate": [
     "E",
+    "P",
     "U"
    ],
    "browser_navigate_back": [
+    "P",
     "U"
    ],
    "browser_network_requests": [
@@ -6414,7 +6435,8 @@ CATALOG = [
  {
   "default": [
    "E",
-   "P"
+   "P",
+   "U"
   ],
   "id": "postgres-mcp",
   "match": [
@@ -6436,7 +6458,8 @@ CATALOG = [
     "P"
    ],
    "execute_sql": [
-    "P"
+    "P",
+    "U"
    ],
    "explain_query": [
     "P"
@@ -6464,7 +6487,8 @@ CATALOG = [
    ],
    "execute_sql": [
     "E",
-    "P"
+    "P",
+    "U"
    ],
    "explain_query": [
     "P"
@@ -6485,7 +6509,8 @@ CATALOG = [
  },
  {
   "default": [
-   "P"
+   "P",
+   "U"
   ],
   "id": "postgres",
   "match": [
@@ -6495,12 +6520,14 @@ CATALOG = [
   "read_only_switches": [],
   "ro_tools": {
    "query": [
-    "P"
+    "P",
+    "U"
    ]
   },
   "tools": {
    "query": [
-    "P"
+    "P",
+    "U"
    ]
   }
  },

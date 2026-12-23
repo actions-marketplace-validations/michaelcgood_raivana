@@ -122,12 +122,12 @@ def test_cross_and_single_server_trifectas_are_found_deterministically(home):
     _, proj = home
     _, a = _analysis(proj)
     by = {tuple(f.servers): f for f in a["findings"]}
-    assert ("fetch", "filesystem") in by and by[("fetch", "filesystem")].kind == "cross_server"
+    assert ("context7", "filesystem") in by and by[("context7", "filesystem")].kind == "cross_server"
+    assert ("fetch",) in by and by[("fetch",)].kind == "single_server"  # fetch alone: P + U + E
     assert ("github",) in by and by[("github",)].kind == "single_server"
-    assert ("fetch", "postgres") in by
     assert not any("old-github" in f.servers for f in a["findings"]), "disabled servers do not load"
     assert all(f.fix_command.startswith("raivana hook export --finding RVN-") for f in a["findings"])
-    assert by[("fetch", "filesystem")].fix_command.endswith("--scope user")
+    assert by[("fetch",)].fix_command.endswith("--scope user")
     assert "--project-dir" in by[("github",)].fix_command
     # minimal sets only: nothing that strictly contains another finding of the same client
     sets = [set(f.servers) for f in a["findings"]]
@@ -206,7 +206,7 @@ def test_installed_hook_is_fail_closed_and_reversible(home, tmp_path):
     settings.parent.mkdir(parents=True)
     other = {"matcher": "Bash", "hooks": [{"type": "command", "command": "echo keep-me"}]}
     settings.write_text(json.dumps({"hooks": {"PreToolUse": [other]}, "model": "x"}), encoding="utf-8")
-    fs = [f for f in a["findings"] if f.servers == ["fetch", "filesystem"]]
+    fs = [f for f in a["findings"] if set(f.servers) <= {"fetch", "filesystem", "context7"}]
     r1 = install(fs, a["servers"], scope="user", home=h)
     r2 = install(fs, a["servers"], scope="user", home=h)  # idempotent: replaces, never duplicates
     assert r1["backup"] and r2["replaced"] == 1
@@ -214,7 +214,7 @@ def test_installed_hook_is_fail_closed_and_reversible(home, tmp_path):
     pre = data["hooks"]["PreToolUse"]
     assert other in pre and data["model"] == "x" and len(pre) == 2
     entry = next(m for m in pre if m is not other and m != other)
-    assert entry["matcher"] == "mcp__fetch__.*|mcp__filesystem__.*"
+    assert "mcp__fetch__.*" in entry["matcher"] and "mcp__filesystem__.*" in entry["matcher"]
     assert entry["hooks"][0]["onFailure"] == "block" and entry["hooks"][0]["timeout"] <= 30
     script = r2["script"]
     env = {**os.environ, "RAIVANA_HOOK_STATE_DIR": str(tmp_path / "hs")}
@@ -253,7 +253,7 @@ def test_json_decision_format_denies_with_permission_decision(home, tmp_path):
 def test_hook_cli_install_and_uninstall(home):
     h, proj = home
     _, a = _analysis(proj)
-    fid = next(f.id for f in a["findings"] if f.servers == ["fetch", "postgres"])
+    fid = next(f.id for f in a["findings"] if f.servers == ["fetch"])
     r = CliRunner().invoke(main, ["hook", "export", "--finding", fid, "--install"])
     assert r.exit_code == 0, r.output
     local = proj / ".claude" / "settings.local.json"

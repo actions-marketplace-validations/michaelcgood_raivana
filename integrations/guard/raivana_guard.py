@@ -1112,14 +1112,17 @@ CATALOG = [
    "mock_network": [],
    "navigate": [
     "E",
+    "P",
     "U"
    ],
    "navigate_page": [
     "E",
+    "P",
     "U"
    ],
    "new_page": [
     "E",
+    "P",
     "U"
    ],
    "open_devtools": [],
@@ -1326,14 +1329,17 @@ CATALOG = [
    ],
    "navigate": [
     "E",
+    "P",
     "U"
    ],
    "navigate_page": [
     "E",
+    "P",
     "U"
    ],
    "new_page": [
     "E",
+    "P",
     "U"
    ],
    "open_devtools": [
@@ -1736,11 +1742,13 @@ CATALOG = [
  {
   "default": [
    "E",
+   "P",
    "U"
   ],
   "id": "fetch",
   "match": [
-   "mcp-server-fetch"
+   "mcp-server-fetch",
+   "server-fetch"
   ],
   "names": [
    "fetch"
@@ -1749,12 +1757,14 @@ CATALOG = [
   "ro_tools": {
    "fetch": [
     "E",
+    "P",
     "U"
    ]
   },
   "tools": {
    "fetch": [
     "E",
+    "P",
     "U"
    ]
   }
@@ -2183,6 +2193,7 @@ CATALOG = [
     "U"
    ],
    "search_repositories": [
+    "P",
     "U"
    ],
    "search_users": [
@@ -2309,6 +2320,7 @@ CATALOG = [
     "U"
    ],
    "search_repositories": [
+    "P",
     "U"
    ],
    "search_users": [
@@ -6026,7 +6038,8 @@ CATALOG = [
  {
   "default": [
    "E",
-   "P"
+   "P",
+   "U"
   ],
   "id": "mysql",
   "match": [
@@ -6038,12 +6051,14 @@ CATALOG = [
   "read_only_switches": [],
   "ro_tools": {
    "mysql_query": [
-    "P"
+    "P",
+    "U"
    ]
   },
   "tools": {
    "mysql_query": [
-    "P"
+    "P",
+    "U"
    ]
   }
  },
@@ -6319,6 +6334,7 @@ CATALOG = [
    "browser_click": [],
    "browser_close": [],
    "browser_console_messages": [
+    "P",
     "U"
    ],
    "browser_drag": [],
@@ -6335,9 +6351,11 @@ CATALOG = [
    "browser_install": [],
    "browser_navigate": [
     "E",
+    "P",
     "U"
    ],
    "browser_navigate_back": [
+    "P",
     "U"
    ],
    "browser_network_requests": [
@@ -6365,6 +6383,7 @@ CATALOG = [
    ],
    "browser_close": [],
    "browser_console_messages": [
+    "P",
     "U"
    ],
    "browser_drag": [
@@ -6389,9 +6408,11 @@ CATALOG = [
    "browser_install": [],
    "browser_navigate": [
     "E",
+    "P",
     "U"
    ],
    "browser_navigate_back": [
+    "P",
     "U"
    ],
    "browser_network_requests": [
@@ -6423,7 +6444,8 @@ CATALOG = [
  {
   "default": [
    "E",
-   "P"
+   "P",
+   "U"
   ],
   "id": "postgres-mcp",
   "match": [
@@ -6445,7 +6467,8 @@ CATALOG = [
     "P"
    ],
    "execute_sql": [
-    "P"
+    "P",
+    "U"
    ],
    "explain_query": [
     "P"
@@ -6473,7 +6496,8 @@ CATALOG = [
    ],
    "execute_sql": [
     "E",
-    "P"
+    "P",
+    "U"
    ],
    "explain_query": [
     "P"
@@ -6494,7 +6518,8 @@ CATALOG = [
  },
  {
   "default": [
-   "P"
+   "P",
+   "U"
   ],
   "id": "postgres",
   "match": [
@@ -6504,12 +6529,14 @@ CATALOG = [
   "read_only_switches": [],
   "ro_tools": {
    "query": [
-    "P"
+    "P",
+    "U"
    ]
   },
   "tools": {
    "query": [
-    "P"
+    "P",
+    "U"
    ]
   }
  },
@@ -8387,6 +8414,8 @@ def parse(client, data):
         return None
     own = configured_servers(client, cwd)
     known = set(own) | set(synced_table())
+    if client == "copilot":  # host-provided servers have no config; their names still split qualified tool names
+        known |= set(HOST_SERVERS) | {alias for m in CATALOG for alias in (m["id"], *m["names"])}
     server = tool = None
     cfg = None
     if client == "gemini":
@@ -8612,8 +8641,10 @@ def respond(client, reason):
         return 0
     if reason is None:
         return 0
-    if client == "copilot":
+    if client == "copilot":  # structured denial: exit 0, or the reason may be discarded
         sys.stdout.write(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
+        sys.stderr.write(reason + "\n")
+        return 0
     sys.stderr.write(reason + "\n")
     return 2
 
@@ -8667,5 +8698,5 @@ if __name__ == "__main__":
         elif "copilot" in argv:
             sys.stdout.write(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": message}))
         sys.stderr.write(message + "\n")
-        code = 2
+        code = 0 if "copilot" in argv else 2  # copilot's structured denial is read on exit 0
     sys.exit(code)

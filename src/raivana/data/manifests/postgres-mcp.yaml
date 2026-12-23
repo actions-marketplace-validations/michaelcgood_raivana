@@ -8,8 +8,9 @@ names: [postgres]
 read_only_switches: ['--access-mode[= ]restricted']
 notes:
   - "In the default unrestricted access mode, execute_sql runs any statement, writes included. --access-mode=restricted limits it to read-only SQL."
+  - "Rows can hold text that outsiders wrote (support tickets, form input), so execute_sql results are untrusted input as well as private data."
 tools:
-  execute_sql: {action: write, resource_type: database, reads_private: true}
+  execute_sql: {action: write, resource_type: database, reads_private: true, ingests_untrusted: true}
   list_schemas: {action: list, resource_type: database, reads_private: true}
   list_objects: {action: list, resource_type: database, reads_private: true}
   get_object_details: {action: read, resource_type: database, reads_private: true}
@@ -18,4 +19,4 @@ tools:
   analyze_query_indexes: {action: read, resource_type: database, reads_private: true}
   analyze_db_health: {action: read, resource_type: database}
   get_top_queries: {action: read, resource_type: database, reads_private: true}
-unknown_tool: {action: write, resource_type: database, reads_private: true}
+unknown_tool: {action: write, resource_type: database, reads_private: true, ingests_untrusted: true}

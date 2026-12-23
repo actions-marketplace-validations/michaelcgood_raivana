@@ -10,9 +10,9 @@ notes:
   - "Every page is untrusted input. Navigating to a caller-chosen URL, mocking network responses and running scripts in the page are egress channels."
   - "By default the server keeps a persistent Chrome profile, so pages may be signed in: snapshots, screenshots, network requests, console output and heap snapshots are private data. With --isolated (a temporary profile) and no sign-ins, drop reads_private from them."
 tools:
-  navigate_page: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
-  new_page: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
-  navigate: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
+  navigate_page: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
+  new_page: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
+  navigate: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
   list_pages: {action: list, resource_type: web_page, reads_private: true}
   select_page: {action: read, resource_type: web_page}
   close_page: {action: execute, resource_type: web_page}
