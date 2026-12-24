@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **MegaLinter plugin** installs raivana 0.3.11. Native lock regenerated.
+
 ## 0.3.11 - 2026-12-23
 
 - **Guard: a second web fetch is no longer refused on its own.** 0.3.10 counted `fetch` as a private read, because a
