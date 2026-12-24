@@ -158,7 +158,7 @@ def test_fail_on_can_be_raised_with_arguments(linter, isolated, monkeypatch):
     repo = isolated / "repo"
     repo.mkdir()
     (repo / ".mcp.json").write_text(json.dumps(
-        {"mcpServers": {"fetch": {"command": "uvx", "args": ["mcp-server-fetch"]}}}), encoding="utf-8")
+        {"mcpServers": {"filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "."]}}}), encoding="utf-8")
     assert megalinter_scan(linter, repo, monkeypatch).exit_code == 1
     assert megalinter_scan(linter, repo, monkeypatch, ("--fail-on", "high")).exit_code == 0
 

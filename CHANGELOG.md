@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **MegaLinter plugin** installs raivana 0.3.10. Native lock regenerated.
+
+## 0.3.10 - 2026-12-23
+
+- **Security: a policy id can no longer be a path.** A crafted id (`../x`, `/x`) in a policy file or API request made
+  `raivana generate --out`, `--archive` and `POST /api/archive` write outside the chosen folder. Such ids are now
+  refused (422 from the API).
+- **Security: policy text can no longer become policy code.** A line break or quote in a rule's id, source text or
+  action name could add a policy to the generated Cedar, or a line to the generated NGAC script. Rego and XACML were
+  not affected.
+- **Security: long runs of spaces no longer stall translation.** 19,000 of them took about 6 seconds.
+- **Cedar: accented and other non-ASCII values work.** They were escaped in a form Cedar cannot parse.
 - **Guard: read-only settings must reach the server.** For `docker run`/`podman run`, only arguments after the image
   and variables passed in with `-e` count, so the container's own `--read-only` no longer selects a server's
   read-only tool set. Headers count only for remote servers, environment variables only for local ones.
@@ -9,6 +21,10 @@
   `raivana_guard.py`, which fails from the repository root, where Copilot runs hooks.
 - **Telegram manifest:** `send_file`, `send_voice` and `upload_file` read a local file before sending it, so they
   count as private reads too, as WhatsApp's `send_file` already did.
+- **Manifests brought up to date with their servers.** GitHub gains 126 tools, so its read-only ones (discussions,
+  Actions logs, gists, alerts, projects) are no longer guarded as writes. Also new: `append_file`, `copy_file`,
+  `delete_file` and `delete_directory` (filesystem), and tools in the Azure DevOps, GitLab, Supabase and Telegram
+  manifests.
 - **MegaLinter plugin** installs raivana 0.3.9, so `RVN007` now reaches plugin users. Native lock regenerated.
 - **`raivana generate` has that name with every supported Click.** With Click before 8.2 it was `generate-cmd`. A new
   test checks that every `raivana` command and option shown in the docs exists.

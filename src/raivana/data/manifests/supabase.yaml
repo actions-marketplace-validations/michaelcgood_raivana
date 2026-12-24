@@ -2,7 +2,7 @@ schema: raivana.capability-manifest/v1
 id: supabase
 title: Supabase MCP server
 source: https://github.com/supabase-community/supabase-mcp
-reviewed_against: "supabase-community/supabase-mcp@33e00c9091d9 (packages/mcp-server-supabase/src/tools)"
+reviewed_against: "supabase-community/supabase-mcp@f3e9cf1d1116 (packages/mcp-server-supabase/src/tools)"
 match: ['mcp-server-supabase', 'mcp\.supabase\.com']
 names: [supabase]
 read_only_switches: ['--read-only(=(1|t|true))?', 'read_only=true']
@@ -57,4 +57,6 @@ tools:
   delete_notebook: {action: delete, resource_type: notebook}
   submit_feedback: {action: send, resource_type: feedback}
   delete_feedback: {action: delete, resource_type: feedback}
+  show_query: {action: read, resource_type: database, reads_private: true, ingests_untrusted: true, note: "read-only SQL in every mode; rows go to the client's view, the model gets a summary"}
+  app_run_query: {action: read, resource_type: database, reads_private: true, ingests_untrusted: true, note: "called by the show_query view"}
 unknown_tool: {action: write, resource_type: database, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

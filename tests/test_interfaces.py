@@ -161,3 +161,53 @@ def test_policy_id_from_file_name(tmp_path):
     assert {p.name for p in out.iterdir()} == {"hospital.raivana.json", "bank-rules.raivana.json"}
     assert slugify("Hospital EHR Access Policy - Only doctors can prescribe medication") == \
         "hospital-ehr-access-policy-only-doctors"
+
+
+BAD_IDS = ["../escaped", "/tmp/escaped", "..\\escaped", "C:escaped", "..", ".", "a\npermit(principal, action, resource);"]
+
+
+@pytest.mark.parametrize("bad", BAD_IDS)
+def test_policy_id_cannot_leave_the_output_folder(tmp_path, bad):
+    good = PolicyComposer(engine="rules", learn=False).translate("Only doctors can prescribe medication.", policy_id="a").policy
+    crafted = tmp_path / "crafted.json"
+    crafted.write_text(json.dumps(good.model_dump(mode="json") | {"id": bad}), encoding="utf-8")
+    out = tmp_path / "in" / "out"
+    r = CliRunner().invoke(main, ["generate", str(crafted), "--out", str(out)])
+    assert r.exit_code != 0
+    assert "policy id" in r.output and "Traceback" not in r.output
+    assert [p for p in tmp_path.rglob("*") if p.is_file()] == [crafted]
+    with pytest.raises(ValueError, match="policy id"):
+        PolicyArchive(tmp_path / "archive").versions(bad)
+
+
+@pytest.mark.parametrize("bad", BAD_IDS)
+def test_rest_api_refuses_a_policy_id_that_is_a_path(tmp_path, monkeypatch, bad):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from raivana.server import app
+
+    monkeypatch.setenv("RAIVANA_ARCHIVE", str(tmp_path / "archive"))
+    client = TestClient(app, raise_server_exceptions=False)
+    text = "Only doctors can prescribe medication."
+    policy = client.post("/api/translate", json={"text": text, "engine": "rules"}).json()["policy"]
+    assert client.post("/api/archive", json={"policy": policy | {"id": bad}}).status_code == 422
+    for route in ("translate", "report"):
+        assert client.post(f"/api/{route}", json={"text": text, "engine": "rules", "policy_id": bad}).status_code == 422
+    assert not list(tmp_path.iterdir())
+    assert client.post("/api/archive", json={"policy": policy | {"id": "Policy 1.2"}}).status_code == 200
+
+
+def test_a_mistyped_policy_path_gives_a_clear_error():
+    r = CliRunner().invoke(main, ["generate", "no/such/policy.json"])
+    assert r.exit_code == 1 and "No policy file or archived policy named" in r.output
+
+
+def test_long_runs_of_spaces_translate_quickly():
+    import time
+
+    from raivana.engines.rules import split_clauses
+
+    start = time.perf_counter()
+    split_clauses("a" + " " * 20_000 + "b")
+    assert time.perf_counter() - start < 1  # about 6 s when every space restarts the match

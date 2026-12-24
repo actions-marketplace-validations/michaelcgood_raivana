@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from .generators import Artifact
-from .ir import Policy
+from .ir import Policy, check_policy_id
 
 
 def default_root() -> Path:
@@ -32,7 +32,7 @@ class PolicyArchive:
         self.root = Path(root) if root else default_root()
 
     def _dir(self, policy_id: str) -> Path:
-        return self.root / policy_id
+        return self.root / check_policy_id(policy_id)
 
     def versions(self, policy_id: str) -> list[str]:
         d = self._dir(policy_id)

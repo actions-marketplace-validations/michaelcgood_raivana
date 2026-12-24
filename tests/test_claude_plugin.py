@@ -89,15 +89,14 @@ def decisions(env):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-def test_allow_allow_then_deny_across_two_servers(env):
+def test_allow_then_deny_across_two_servers(env):
     write_claude_json(env, user={"postgres": POSTGRES, "fetch": FETCH})
-    assert call(env, "mcp__postgres__query").returncode == 0
-    assert call(env, "mcp__fetch__fetch").returncode == 0
-    third = call(env, "mcp__fetch__fetch")
-    assert third.returncode == 2
-    assert "private data (from mcp__postgres__query)" in third.stderr
-    assert "untrusted input (from mcp__fetch__fetch)" in third.stderr
-    assert [d["decision"] for d in decisions(env)] == ["allow", "allow", "deny"]
+    assert call(env, "mcp__postgres__query").returncode == 0  # rows: private data and untrusted input
+    second = call(env, "mcp__fetch__fetch")
+    assert second.returncode == 2
+    assert "private data (from mcp__postgres__query)" in second.stderr
+    assert "untrusted input (from mcp__postgres__query)" in second.stderr
+    assert [d["decision"] for d in decisions(env)] == ["allow", "deny"]
 
 
 def test_a_new_session_starts_clean(env):
@@ -178,6 +177,6 @@ def test_hook_sync_writes_the_table_the_plugin_reads(tmp_path, monkeypatch):
     r = CliRunner().invoke(main, ["hook", "sync", "-o", str(out)])
     assert r.exit_code == 0, r.output
     table = json.loads(out.read_text())
-    assert table["fetch"]["finding"] == "manifest:fetch" and table["fetch"]["tools"]["fetch"] == ["E", "U"]
-    assert table["pg"]["tools"]["query"] == ["P"]
+    assert table["fetch"]["finding"] == "manifest:fetch" and table["fetch"]["tools"]["fetch"] == ["E", "P", "U"]
+    assert table["pg"]["tools"]["query"] == ["P", "U"]
     assert "mystery" not in table

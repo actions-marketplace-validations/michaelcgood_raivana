@@ -8,7 +8,7 @@ names: []
 read_only_switches: []
 notes:
   - "query runs inside a READ ONLY transaction: private data, no egress."
-  - "Rows can hold text that outsiders wrote (support tickets, form input). Add ingests_untrusted if yours do."
+  - "Rows can hold text that outsiders wrote (support tickets, form input), so query results are untrusted input as well as private data."
 tools:
-  query: {action: read, resource_type: database, reads_private: true}
-unknown_tool: {action: read, resource_type: database, reads_private: true}
+  query: {action: read, resource_type: database, reads_private: true, ingests_untrusted: true}
+unknown_tool: {action: read, resource_type: database, reads_private: true, ingests_untrusted: true}

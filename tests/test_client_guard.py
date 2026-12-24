@@ -97,9 +97,10 @@ def is_deny(client, code, out):
     if client == "cursor":
         assert code == 0
         return json.loads(out)["permission"] == "deny"
+    if client == "copilot":  # structured denial is read on exit 0
+        assert code == 0
+        return bool(out) and json.loads(out)["permissionDecision"] == "deny"
     if code == 2:
-        if client == "copilot":
-            assert json.loads(out)["permissionDecision"] == "deny"
         return True
     assert code == 0 and out == ""
     return False
@@ -145,7 +146,7 @@ def test_unknown_servers_and_other_tools_pass(env, client):
 @pytest.mark.parametrize("client", CLIENTS)
 def test_errors_fail_closed(env, client):
     code, out, err = run(env, client, None, raw="{not json")
-    assert code == 2 and "fail closed" in err
+    assert code == (0 if client == "copilot" else 2) and "fail closed" in err
     if client == "cursor":
         assert json.loads(out)["permission"] == "deny"
     if client == "copilot":
@@ -342,3 +343,50 @@ def test_github_read_only_header_is_honored(env, value, refused):
     run(env, "claude", payload("claude", env, "h", "github", "issue_read"))
     out = run(env, "claude", payload("claude", env, "h", "github", "create_pull_request"))
     assert is_deny("claude", *out[:2]) is refused
+
+
+def test_copilot_host_server_qualified_name_without_config(env):
+    """Copilot provides the GitHub server itself: no config on this machine, yet mcp__github__* still classifies,
+    and its denial is the structured JSON on exit 0."""
+    configure("copilot", env, {"filesystem": FILESYSTEM, "fetch": FETCH})
+    proj = str(env["proj"])
+
+    def call(name, session="h"):
+        return {"sessionId": session, "cwd": proj, "toolName": name}
+
+    assert not is_deny("copilot", *run(env, "copilot", call("mcp__filesystem__read_text_file"))[:2])
+    assert not is_deny("copilot", *run(env, "copilot", call("mcp__fetch__fetch"))[:2])
+    code, out, err = run(env, "copilot", call("mcp__github__create_issue"))
+    assert code == 0 and json.loads(out)["permissionDecision"] == "deny"
+    assert "manifest:github" in err
+
+
+def test_fetch_official_package_name_under_renamed_key(env):
+    configure("claude", env, {"web": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-fetch"]},
+                              "filesystem": FILESYSTEM})
+    assert not is_deny("claude", *run(env, "claude", payload("claude", env, "s", "filesystem",
+                                                             "read_text_file"))[:2])
+    assert not is_deny("claude", *run(env, "claude", payload("claude", env, "s", "web", "fetch"))[:2])
+    assert is_deny("claude", *run(env, "claude", payload("claude", env, "s", "web", "fetch"))[:2])
+
+
+@pytest.mark.parametrize(("manifest", "tool", "legs"), [
+    ("fetch", "fetch", ["E", "P", "U"]),
+    ("postgres", "query", ["P", "U"]),
+    ("postgres-mcp", "execute_sql", ["E", "P", "U"]),
+    ("mysql", "mysql_query", ["P", "U"]),
+    ("playwright", "browser_navigate", ["E", "P", "U"]),
+    ("playwright", "browser_console_messages", ["P", "U"]),
+    ("chrome-devtools", "navigate_page", ["E", "P", "U"]),
+    ("github", "search_repositories", ["P", "U"]),
+    ("telegram", "send_file", ["E", "P"]),
+    ("telegram", "send_voice", ["E", "P"]),
+    ("telegram", "upload_file", ["E", "P"]),
+])
+def test_manifest_legs_from_guard_review(manifest, tool, legs):
+    from raivana.hooks import plugin_catalog
+
+    entry = next(m for m in plugin_catalog() if m["id"] == manifest)
+    assert entry["tools"][tool] == legs
+    # read-only mode keeps the private/untrusted legs (only write egress drops)
+    assert set(legs) - {"E"} <= set(entry["ro_tools"][tool])

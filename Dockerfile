@@ -16,7 +16,7 @@ RUN pip install --no-cache-dir build && python -m build --wheel --outdir /dist
 
 FROM python:3.12-slim
 ARG TARGETARCH
-ARG EXTRAS=llm,server,verify
+ARG EXTRAS=llm,server,verify,mcp
 ARG OPA_VERSION=1.23.0
 ARG OPA_SHA256_AMD64=5a3fe2aee94c370a5cdf59acca2101e2a48ae17d2cf911d45f0af6cdd3fe4e6a
 ARG OPA_SHA256_ARM64=488a597d39a09eb2909663f75d6ab918bcf38cd31a67c4475eb73313938fbd6b

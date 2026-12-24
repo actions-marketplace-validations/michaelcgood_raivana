@@ -2,7 +2,7 @@ schema: raivana.capability-manifest/v1
 id: gitlab
 title: GitLab MCP server (@zereight/mcp-gitlab)
 source: https://github.com/zereight/gitlab-mcp
-reviewed_against: "@zereight/mcp-gitlab 3.3.0, zereight/gitlab-mcp@3c4fe13f930b (tools/registry.ts and its readOnlyTools set)"
+reviewed_against: "@zereight/mcp-gitlab 3.5.0, zereight/gitlab-mcp@574fed88e2ea (tools/registry.ts and its readOnlyTools set)"
 match: ['mcp-gitlab', 'zereight/gitlab-mcp']
 names: [gitlab]
 read_only_switches: ['--permission-mode[= ]readonly', 'GITLAB_PERMISSION_MODE=readonly']
@@ -304,4 +304,5 @@ tools:
   gitlab_api_request: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
   discover_tools: {action: read, resource_type: repository}
   help: {action: read, resource_type: repository}
+  delete_merge_request_block: {action: delete, resource_type: merge_request}
 unknown_tool: {action: write, resource_type: repository_content, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

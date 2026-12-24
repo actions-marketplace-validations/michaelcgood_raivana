@@ -2,7 +2,7 @@ schema: raivana.capability-manifest/v1
 id: filesystem
 title: Filesystem (MCP reference server)
 source: https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem
-reviewed_against: "@modelcontextprotocol/server-filesystem, modelcontextprotocol/servers@172e0d52ae4a"
+reviewed_against: "@modelcontextprotocol/server-filesystem, modelcontextprotocol/servers@27190e142ff4"
 match: ['server-filesystem']
 names: [filesystem, fs]
 read_only_switches: []
@@ -24,4 +24,8 @@ tools:
   edit_file: {action: write, resource_type: file}
   create_directory: {action: create, resource_type: directory}
   move_file: {action: write, resource_type: file}
+  append_file: {action: write, resource_type: file}
+  copy_file: {action: write, resource_type: file}
+  delete_file: {action: delete, resource_type: file}
+  delete_directory: {action: delete, resource_type: directory}
 unknown_tool: {action: write, resource_type: file, reads_private: true, note: "unlisted tools are assumed to read and write"}

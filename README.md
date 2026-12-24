@@ -49,16 +49,18 @@ Example output:
 
 ```console
 $ uvx raivana scan
-  RVN-D35E78CE  cross-server lethal trifecta  Claude Code (user-level, every project)
-    servers: fetch + filesystem
-    P private data    filesystem: read_text_file, read_multiple_files, ...
+  RVN-D35E78CE  single-server lethal trifecta  Claude Code (user-level, every project)
+    servers: fetch
+    P private data    fetch: fetch
     U untrusted input fetch: fetch
-    E egress          fetch: fetch; filesystem: write_file, edit_file, ...
+    E egress          fetch: fetch
     fix: raivana hook export --finding RVN-D35E78CE --install --scope user
 ```
 
-Here the filesystem server can read your files, and the fetch server can both load a page an attacker controls and
-send data to any URL. Either server alone is fine. Loaded together in Claude Code, they make the chain.
+Here the fetch server alone completes the chain: it can load a page an attacker controls, read an internal
+service whose response is private, and send data to any URL. Other findings span servers — a filesystem server
+that reads your files loaded alongside a browser or search server that ingests untrusted content and can send
+data out.
 
 ## Blocking a finding
 
@@ -155,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.9
+      - uses: michaelcgood/raivana@v0.3.10
 ```
 
 | Input | Default | Description |
@@ -207,7 +209,7 @@ To check before each commit, add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/michaelcgood/raivana
-    rev: v0.3.9
+    rev: v0.3.10
     hooks:
       - id: raivana-scan
 ```
@@ -309,6 +311,18 @@ something you already run: a gateway, an AuthZEN decision point, OPA or Cedar.
 These tools can be used together: a description scanner looks for poisoned tools, raivana looks at how servers
 combine, and your gateway or client enforces the result. The other projects are described from their READMEs as
 of December 2026. If something here is wrong, please open an issue.
+
+## Design partners and pilots
+
+Rolling out coding agents across a team? We are working with a small number
+of platform and AppSec teams as design partners. Run `uvx raivana scan`
+against your team's configs, then book a 15-minute readout: we walk the
+findings together — what is noise, what is real, and what you would want
+governed centrally. The findings are yours either way.
+[Book a readout](mailto:michael@vectoraccessgroup.com?subject=Raivana%20design-partner%20readout) · Commercial support: [Vector Access Group](https://vectoraccessgroup.com)
+
+If raivana found a chain in your setup, a star helps other developers find
+it before their agent does.
 
 ## Contributing
 

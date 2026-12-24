@@ -66,7 +66,7 @@ EXCEPT_PHRASES = [
 ONLY_WORDS = {"only", "solely", "exclusively"}
 COMMON_ACTIONS = ("read", "write", "create", "delete", "approve", "share", "export")
 _CLAUSE_SPLIT = re.compile(
-    r",?\s+(?:but|and|while|whereas|yet|although)\s+(?:they\s+|he\s+|she\s+|it\s+)?"
+    r"(?:,|(?<!\s))\s+(?:but|and|while|whereas|yet|although)\s+(?:they\s+|he\s+|she\s+|it\s+)?"
     r"(?=(?:cannot|can't|can\s+not|can|may|must|should|shall|will|never|are\s+not|is\s+not|"
     r"do\s+not|does\s+not)\b)", re.I)
 _FIRST_MODAL = re.compile(r"\b(?:cannot|can't|can|may|must|should|shall|will|never|are|is|have|has|do|does)\b",

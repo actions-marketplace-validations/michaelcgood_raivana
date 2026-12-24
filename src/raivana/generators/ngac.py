@@ -26,6 +26,7 @@ from typing import Any
 
 from ..explain import describe_rule
 from ..ir import AttributeRef, Condition, Effect, Operator, Policy, Rule
+from .cedar import one_line
 
 ALL_USERS = "all_users"
 ALL_OBJECTS = "all_objects"
@@ -160,14 +161,14 @@ class NgacGenerator:
         out.append("")
         rules = {r.id: r for r in policy.rules}
         for a in g.associations:
-            out.append(f"// {a['rule']}: {describe_rule(rules[a['rule']])}")
+            out.append("// " + one_line(f"{a['rule']}: {describe_rule(rules[a['rule']])}"))
             out.append(f"associate {q(a['user_attribute'])} and {q(a['object_attribute'])} "
                        f"with [{', '.join(q(x) for x in a['access_rights'])}]")
         if g.prohibitions:
             out.append("")
         for p in g.prohibitions:
             targets = ", ".join(("!" + q(t[1:])) if t.startswith("!") else q(t) for t in p["intersection"])
-            out.append(f"// {p['rule']}: {describe_rule(rules[p['rule']])}")
+            out.append("// " + one_line(f"{p['rule']}: {describe_rule(rules[p['rule']])}"))
             out.append(f"create prohibition {q(p['name'])} deny user attribute {q(p['user_attribute'])} "
                        f"access rights [{', '.join(q(x) for x in p['access_rights'])}] "
                        f"on intersection of [{targets}]")
@@ -175,6 +176,6 @@ class NgacGenerator:
             out.append("")
             out.append("// Not expressible as NGAC assignments/associations; enforce as obligations or at the PEP:")
             for u in g.unsupported:
-                out.append(f"//   [{u['rule']}] {u['condition']} -- {u['reason']}")
+                out.append("//   " + one_line(f"[{u['rule']}] {u['condition']} -- {u['reason']}"))
             self.warnings.append(f"{len(g.unsupported)} condition(s) could not be expressed natively in NGAC.")
         return "\n".join(out) + "\n"

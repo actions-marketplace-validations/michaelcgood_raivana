@@ -186,7 +186,7 @@ def test_scan_reports_a_trifecta_in_a_new_client(tmp_path, monkeypatch):
         "fetch": {"type": "local", "command": ["uvx", "mcp-server-fetch==2025.4.7"]}}})
     result = CliRunner().invoke(main, ["scan", str(repo), "--no-home", "--fail-on", "high"])
     assert result.exit_code == 1, result.output
-    assert "cross-server lethal trifecta" in result.output and "opencode" in result.output
+    assert "lethal trifecta" in result.output and "opencode" in result.output  # fetch alone completes it now
 
 
 TRIFECTA = {"fs": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.8.21", "."]},
