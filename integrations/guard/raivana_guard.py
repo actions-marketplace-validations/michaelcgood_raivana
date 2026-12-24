@@ -1868,6 +1868,47 @@ CATALOG = [
    "E",
    "P"
   ],
+  "file_reads": {
+   "recursive": [
+    "directory_tree",
+    "search_files"
+   ],
+   "tools": {
+    "copy_file": [
+     "source"
+    ],
+    "directory_tree": [
+     "path"
+    ],
+    "edit_file": [
+     "path"
+    ],
+    "list_directory": [
+     "path"
+    ],
+    "list_directory_with_sizes": [
+     "path"
+    ],
+    "move_file": [
+     "source"
+    ],
+    "read_file": [
+     "path"
+    ],
+    "read_media_file": [
+     "path"
+    ],
+    "read_multiple_files": [
+     "paths"
+    ],
+    "read_text_file": [
+     "path"
+    ],
+    "search_files": [
+     "path"
+    ]
+   }
+  },
   "id": "filesystem",
   "local_edits": {
    "hint": "Edits to ordinary local files are allowed: use absolute paths, with no hidden, system or synced folder.",
@@ -2085,6 +2126,48 @@ CATALOG = [
    "E",
    "P"
   ],
+  "file_reads": {
+   "recursive": [
+    "git_status",
+    "git_diff_unstaged",
+    "git_diff_staged",
+    "git_diff",
+    "git_diff_summary",
+    "git_log",
+    "git_show",
+    "git_branch",
+    "git_remote"
+   ],
+   "tools": {
+    "git_branch": [
+     "repo_path"
+    ],
+    "git_diff": [
+     "repo_path"
+    ],
+    "git_diff_staged": [
+     "repo_path"
+    ],
+    "git_diff_summary": [
+     "repo_path"
+    ],
+    "git_diff_unstaged": [
+     "repo_path"
+    ],
+    "git_log": [
+     "repo_path"
+    ],
+    "git_remote": [
+     "repo_path"
+    ],
+    "git_show": [
+     "repo_path"
+    ],
+    "git_status": [
+     "repo_path"
+    ]
+   }
+  },
   "id": "git",
   "local_edits": {
    "hint": "Local commits are allowed: use an absolute repo_path, with no hidden, system or synced folder.",
@@ -9235,6 +9318,20 @@ def edits_locally(cfg, spec):
     return bool(found and re.fullmatch(spec["package"], found[1]))
 
 
+def elsewhere(cfg):
+    """True when a server may see other paths than this machine does: remote, in a container, or behind a bridge."""
+    if any(cfg.get(k) for k in ("url", "serverUrl", "httpUrl")):
+        return True
+    args = cfg.get("args") or []
+    command = cfg.get("command") or ""
+    parts = (command if isinstance(command, list) else [command]) + (args if isinstance(args, list) else [args])
+    if not parts[0]:
+        return False
+    found = [w for part in parts for w in words(str(part))]
+    return (program(str(parts[0])) in ("docker", "podman", "ssh", "wsl")
+            or any(w.lower() in ("docker", "podman", "ssh", "wsl") or any(b in w for b in BRIDGES) for w in found))
+
+
 def signed_out(cfg, spec):
     """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
     started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
@@ -9283,6 +9380,11 @@ def classify(server, tool, cfgs, own=(), arguments=None):
                     found.discard("E")
                 else:
                     hint = local["hint"]
+            files = m.get("file_reads")
+            if files:
+                spec = dict(files, elsewhere=any(elsewhere(c) for c in [cfg, *own]))
+                if reads_untrusted(tool, arguments, spec):
+                    found.add("U")
             legs |= found
             findings.append("manifest:" + m["id"])
     if findings:
@@ -9596,6 +9698,57 @@ def stays_local(arguments, keys):
                                               for part in re.split(r"[/\\]", p)):
                 return False
     return True
+
+
+def untrusted_folders():
+    """Folders the user listed with `raivana guard untrusted add`: what is read there also counts as untrusted
+    input. A list that cannot be read is an error, which refuses the call: ignoring it would drop a protection."""
+    path = os.path.join(os.path.expanduser("~"), ".raivana", "untrusted-folders.json")
+    if not os.path.lexists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        folders = json.load(fh)
+    if not isinstance(folders, list) or not all(isinstance(f, str) and os.path.isabs(f) for f in folders):
+        raise ValueError("untrusted-folders.json is not a list of absolute paths")
+    return folders
+
+
+def folder_forms(path):
+    """A path as written and after following links, in one case and Unicode form, with a separator at the end."""
+    import unicodedata
+    return {unicodedata.normalize("NFC", os.path.normpath(p)).casefold().rstrip("/\\") + os.sep
+            for p in (path, os.path.realpath(path))}
+
+
+def reads_untrusted(tool, arguments, spec, cwd=None):
+    """True when a call reads a folder on the user's list. `spec["tools"]` names the arguments that hold paths. A
+    tool in `spec["recursive"]` also reads the folders below its path. With a list, anything unclear is True: a
+    missing or relative path (unless `cwd` says what it is relative to), or a server whose paths are not this
+    machine's (`spec["elsewhere"]`)."""
+    keys = spec["tools"].get(tool)
+    folders = untrusted_folders() if keys else []
+    if not folders:
+        return False
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            return True
+    if spec.get("elsewhere") or not isinstance(arguments, dict):
+        return True
+    listed = {form for f in folders for form in folder_forms(f)}
+    for key in keys:
+        value = arguments.get(key) or cwd
+        for path in value if isinstance(value, list) else [value]:
+            if not isinstance(path, str) or "\0" in path:
+                return True
+            path = os.path.join(cwd or "", os.path.expanduser(path))
+            if not os.path.isabs(path):
+                return True
+            for p in folder_forms(path):
+                if any(p.startswith(f) or (tool in spec["recursive"] and f.startswith(p)) for f in listed):
+                    return True
+    return False
 
 
 # ----------------------------------------------------------------------------------------- answering
