@@ -188,6 +188,23 @@ jobs:
           python -c "import crewai.hooks, crewai.mcp"
           pytest -q -rs tests/test_crewai_hooks.py
 
+  litellm:
+    # The dev extras do not include LiteLLM, so its guardrail tests skip in the test job. They run here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: python -m pip install -e ".[litellm]" pytest
+      - name: LiteLLM guardrail tests (must not skip)
+        run: |
+          python -c "import litellm.integrations.custom_guardrail, fastapi"
+          pytest -q -rs tests/test_litellm_guardrail.py
+
   megalinter:
     name: MegaLinter plugin
     runs-on: ubuntu-latest
