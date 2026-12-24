@@ -696,6 +696,10 @@ CATALOG = [
     "P",
     "U"
    ],
+   "test_results": [
+    "P",
+    "U"
+   ],
    "testplan": [
     "P"
    ],
@@ -731,6 +735,9 @@ CATALOG = [
    "wit_work_item_attachment_upload": [],
    "wit_work_item_comment_write": [],
    "wit_work_item_link_write": [],
+   "wit_work_item_type": [
+    "P"
+   ],
    "wit_work_item_write": [],
    "work": [
     "P"
@@ -833,6 +840,10 @@ CATALOG = [
     "P",
     "U"
    ],
+   "test_results": [
+    "P",
+    "U"
+   ],
    "testplan": [
     "P"
    ],
@@ -883,6 +894,9 @@ CATALOG = [
    ],
    "wit_work_item_link_write": [
     "E"
+   ],
+   "wit_work_item_type": [
+    "P"
    ],
    "wit_work_item_write": [
     "E"
@@ -1808,7 +1822,11 @@ CATALOG = [
   ],
   "read_only_switches": [],
   "ro_tools": {
+   "append_file": [],
+   "copy_file": [],
    "create_directory": [],
+   "delete_directory": [],
+   "delete_file": [],
    "directory_tree": [
     "P"
    ],
@@ -1840,7 +1858,19 @@ CATALOG = [
    "write_file": []
   },
   "tools": {
+   "append_file": [
+    "E"
+   ],
+   "copy_file": [
+    "E"
+   ],
    "create_directory": [
+    "E"
+   ],
+   "delete_directory": [
+    "E"
+   ],
+   "delete_file": [
     "E"
    ],
    "directory_tree": [
@@ -2087,14 +2117,72 @@ CATALOG = [
    "https?://api\\.githubcopilot\\.com/mcp/(x/[\\w-]+/)?readonly/?"
   ],
   "ro_tools": {
+   "actions_get": [
+    "P",
+    "U"
+   ],
+   "actions_list": [
+    "P",
+    "U"
+   ],
+   "actions_run_trigger": [],
+   "add_automation_to_group": [],
+   "add_comment_to_pending_review": [],
    "add_issue_comment": [],
+   "add_issue_comment_reaction": [],
+   "add_issue_reaction": [],
+   "add_pull_request_review_comment": [],
+   "add_pull_request_review_comment_reaction": [],
+   "add_reply_to_pull_request_comment": [],
+   "add_sub_issue": [],
+   "assign_copilot_to_issue": [],
+   "assign_copilot_to_issue_with_intent": [],
+   "create_automation": [],
+   "create_automation_group": [],
    "create_branch": [],
+   "create_gist": [],
    "create_issue": [],
    "create_or_update_file": [],
    "create_pull_request": [],
+   "create_pull_request_review": [],
    "create_repository": [],
+   "create_repository_ruleset": [],
+   "custom_properties_read": [
+    "P"
+   ],
+   "custom_properties_write": [],
+   "delete_automation": [],
    "delete_file": [],
+   "delete_pending_pull_request_review": [],
+   "delete_repository": [],
+   "discussion_comment_write": [],
+   "dismiss_notification": [],
+   "enable_pull_request_auto_merge": [],
+   "find_duplicate": [
+    "P",
+    "U"
+   ],
    "fork_repository": [],
+   "get_automation": [
+    "P"
+   ],
+   "get_automation_group": [
+    "P"
+   ],
+   "get_automation_revision": [
+    "P"
+   ],
+   "get_automations_configuration_for_repository": [
+    "P"
+   ],
+   "get_code_quality_finding": [
+    "P",
+    "U"
+   ],
+   "get_code_scanning_alert": [
+    "P",
+    "U"
+   ],
    "get_commit": [
     "P",
     "U"
@@ -2103,8 +2191,35 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_copilot_task_status": [
+    "P",
+    "U"
+   ],
+   "get_dependabot_alert": [
+    "P",
+    "U"
+   ],
+   "get_discussion": [
+    "P",
+    "U"
+   ],
+   "get_discussion_comments": [
+    "P",
+    "U"
+   ],
+   "get_file_blame": [
+    "P",
+    "U"
+   ],
    "get_file_contents": [
     "P",
+    "U"
+   ],
+   "get_gist": [
+    "P",
+    "U"
+   ],
+   "get_global_security_advisory": [
     "U"
    ],
    "get_issue": [
@@ -2115,6 +2230,13 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_job_logs": [
+    "P",
+    "U"
+   ],
+   "get_label": [
+    "P"
+   ],
    "get_latest_release": [
     "P",
     "U"
@@ -2122,9 +2244,20 @@ CATALOG = [
    "get_me": [
     "P"
    ],
+   "get_notification_details": [
+    "P",
+    "U"
+   ],
    "get_release_by_tag": [
     "P",
     "U"
+   ],
+   "get_repository_tree": [
+    "P",
+    "U"
+   ],
+   "get_secret_scanning_alert": [
+    "P"
    ],
    "get_tag": [
     "P"
@@ -2135,13 +2268,50 @@ CATALOG = [
    "get_teams": [
     "P"
    ],
+   "hide_issue_comment": [],
+   "hide_pull_request_review": [],
+   "hide_pull_request_review_comment": [],
+   "issue_artifact_read": [
+    "P",
+    "U"
+   ],
+   "issue_artifact_write": [],
+   "issue_dependency_read": [
+    "P",
+    "U"
+   ],
+   "issue_dependency_write": [],
    "issue_read": [
     "P",
     "U"
    ],
    "issue_write": [],
+   "label_write": [],
+   "list_automation_groups": [
+    "P"
+   ],
+   "list_automation_revisions": [
+    "P"
+   ],
+   "list_automations": [
+    "P"
+   ],
+   "list_available_automation_tools": [
+    "P"
+   ],
+   "list_available_automation_triggers": [
+    "P"
+   ],
    "list_branches": [
     "P"
+   ],
+   "list_code_quality_findings": [
+    "P",
+    "U"
+   ],
+   "list_code_scanning_alerts": [
+    "P",
+    "U"
    ],
    "list_commits": [
     "P",
@@ -2150,7 +2320,42 @@ CATALOG = [
    "list_copilot_spaces": [
     "P"
    ],
+   "list_dependabot_alerts": [
+    "P",
+    "U"
+   ],
+   "list_discussion_categories": [
+    "P"
+   ],
+   "list_discussions": [
+    "P",
+    "U"
+   ],
+   "list_gists": [
+    "P",
+    "U"
+   ],
+   "list_global_security_advisories": [
+    "U"
+   ],
+   "list_issue_fields": [
+    "P"
+   ],
+   "list_issue_types": [
+    "P"
+   ],
    "list_issues": [
+    "P",
+    "U"
+   ],
+   "list_label": [
+    "P"
+   ],
+   "list_notifications": [
+    "P",
+    "U"
+   ],
+   "list_org_repository_security_advisories": [
     "P",
     "U"
    ],
@@ -2162,21 +2367,73 @@ CATALOG = [
     "P",
     "U"
    ],
+   "list_repository_collaborators": [
+    "P"
+   ],
+   "list_repository_security_advisories": [
+    "P",
+    "U"
+   ],
+   "list_secret_scanning_alerts": [
+    "P"
+   ],
+   "list_starred_repositories": [
+    "P",
+    "U"
+   ],
    "list_tags": [
     "P"
    ],
+   "manage_notification_subscription": [],
+   "manage_repository_notification_subscription": [],
+   "mark_all_notifications_read": [],
    "merge_pull_request": [],
+   "projects_get": [
+    "P",
+    "U"
+   ],
+   "projects_list": [
+    "P",
+    "U"
+   ],
+   "projects_write": [],
+   "pull_request_artifact_read": [
+    "P",
+    "U"
+   ],
+   "pull_request_artifact_write": [],
    "pull_request_read": [
     "P",
     "U"
    ],
+   "pull_request_review_write": [],
    "push_files": [],
+   "remove_automation_from_group": [],
+   "remove_issue_comment_reaction": [],
+   "remove_issue_reaction": [],
+   "remove_pull_request_review_comment_reaction": [],
+   "remove_sub_issue": [],
+   "repository_ruleset_read": [
+    "P"
+   ],
+   "reprioritize_sub_issue": [],
+   "request_copilot_review": [],
+   "request_pull_request_reviewers": [],
+   "resolve_review_thread": [],
+   "run_automation": [],
    "search_code": [
+    "P",
+    "U"
+   ],
+   "search_commits": [
     "P",
     "U"
    ],
    "search_issues": [
     "P",
+    "U"
+   ],
+   "search_orgs": [
     "U"
    ],
    "search_pull_requests": [
@@ -2189,13 +2446,95 @@ CATALOG = [
    ],
    "search_users": [
     "U"
-   ]
+   ],
+   "set_issue_fields": [],
+   "star_repository": [],
+   "sub_issue_write": [],
+   "submit_pending_pull_request_review": [],
+   "ui_get": [
+    "P"
+   ],
+   "unhide_issue_comment": [],
+   "unhide_pull_request_review": [],
+   "unhide_pull_request_review_comment": [],
+   "unresolve_review_thread": [],
+   "unstar_repository": [],
+   "update_automation": [],
+   "update_code_scanning_alert": [],
+   "update_dependabot_alert": [],
+   "update_gist": [],
+   "update_issue_assignees": [],
+   "update_issue_body": [],
+   "update_issue_comment": [],
+   "update_issue_labels": [],
+   "update_issue_milestone": [],
+   "update_issue_state": [],
+   "update_issue_status": [],
+   "update_issue_title": [],
+   "update_issue_type": [],
+   "update_pull_request": [],
+   "update_pull_request_body": [],
+   "update_pull_request_branch": [],
+   "update_pull_request_draft_state": [],
+   "update_pull_request_state": [],
+   "update_pull_request_title": [],
+   "update_secret_scanning_alert": []
   },
   "tools": {
+   "actions_get": [
+    "P",
+    "U"
+   ],
+   "actions_list": [
+    "P",
+    "U"
+   ],
+   "actions_run_trigger": [
+    "E"
+   ],
+   "add_automation_to_group": [
+    "E"
+   ],
+   "add_comment_to_pending_review": [
+    "E"
+   ],
    "add_issue_comment": [
     "E"
    ],
+   "add_issue_comment_reaction": [
+    "E"
+   ],
+   "add_issue_reaction": [
+    "E"
+   ],
+   "add_pull_request_review_comment": [
+    "E"
+   ],
+   "add_pull_request_review_comment_reaction": [
+    "E"
+   ],
+   "add_reply_to_pull_request_comment": [
+    "E"
+   ],
+   "add_sub_issue": [
+    "E"
+   ],
+   "assign_copilot_to_issue": [
+    "E"
+   ],
+   "assign_copilot_to_issue_with_intent": [
+    "E"
+   ],
+   "create_automation": [
+    "E"
+   ],
+   "create_automation_group": [
+    "E"
+   ],
    "create_branch": [
+    "E"
+   ],
+   "create_gist": [
     "E"
    ],
    "create_issue": [
@@ -2207,14 +2546,68 @@ CATALOG = [
    "create_pull_request": [
     "E"
    ],
+   "create_pull_request_review": [
+    "E"
+   ],
    "create_repository": [
+    "E"
+   ],
+   "create_repository_ruleset": [
+    "E"
+   ],
+   "custom_properties_read": [
+    "P"
+   ],
+   "custom_properties_write": [
+    "E"
+   ],
+   "delete_automation": [
     "E"
    ],
    "delete_file": [
     "E"
    ],
+   "delete_pending_pull_request_review": [
+    "E"
+   ],
+   "delete_repository": [
+    "E"
+   ],
+   "discussion_comment_write": [
+    "E"
+   ],
+   "dismiss_notification": [
+    "E"
+   ],
+   "enable_pull_request_auto_merge": [
+    "E"
+   ],
+   "find_duplicate": [
+    "P",
+    "U"
+   ],
    "fork_repository": [
     "E"
+   ],
+   "get_automation": [
+    "P"
+   ],
+   "get_automation_group": [
+    "P"
+   ],
+   "get_automation_revision": [
+    "P"
+   ],
+   "get_automations_configuration_for_repository": [
+    "P"
+   ],
+   "get_code_quality_finding": [
+    "P",
+    "U"
+   ],
+   "get_code_scanning_alert": [
+    "P",
+    "U"
    ],
    "get_commit": [
     "P",
@@ -2224,8 +2617,35 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_copilot_task_status": [
+    "P",
+    "U"
+   ],
+   "get_dependabot_alert": [
+    "P",
+    "U"
+   ],
+   "get_discussion": [
+    "P",
+    "U"
+   ],
+   "get_discussion_comments": [
+    "P",
+    "U"
+   ],
+   "get_file_blame": [
+    "P",
+    "U"
+   ],
    "get_file_contents": [
     "P",
+    "U"
+   ],
+   "get_gist": [
+    "P",
+    "U"
+   ],
+   "get_global_security_advisory": [
     "U"
    ],
    "get_issue": [
@@ -2236,6 +2656,13 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_job_logs": [
+    "P",
+    "U"
+   ],
+   "get_label": [
+    "P"
+   ],
    "get_latest_release": [
     "P",
     "U"
@@ -2243,9 +2670,20 @@ CATALOG = [
    "get_me": [
     "P"
    ],
+   "get_notification_details": [
+    "P",
+    "U"
+   ],
    "get_release_by_tag": [
     "P",
     "U"
+   ],
+   "get_repository_tree": [
+    "P",
+    "U"
+   ],
+   "get_secret_scanning_alert": [
+    "P"
    ],
    "get_tag": [
     "P"
@@ -2256,6 +2694,29 @@ CATALOG = [
    "get_teams": [
     "P"
    ],
+   "hide_issue_comment": [
+    "E"
+   ],
+   "hide_pull_request_review": [
+    "E"
+   ],
+   "hide_pull_request_review_comment": [
+    "E"
+   ],
+   "issue_artifact_read": [
+    "P",
+    "U"
+   ],
+   "issue_artifact_write": [
+    "E"
+   ],
+   "issue_dependency_read": [
+    "P",
+    "U"
+   ],
+   "issue_dependency_write": [
+    "E"
+   ],
    "issue_read": [
     "P",
     "U"
@@ -2263,8 +2724,34 @@ CATALOG = [
    "issue_write": [
     "E"
    ],
+   "label_write": [
+    "E"
+   ],
+   "list_automation_groups": [
+    "P"
+   ],
+   "list_automation_revisions": [
+    "P"
+   ],
+   "list_automations": [
+    "P"
+   ],
+   "list_available_automation_tools": [
+    "P"
+   ],
+   "list_available_automation_triggers": [
+    "P"
+   ],
    "list_branches": [
     "P"
+   ],
+   "list_code_quality_findings": [
+    "P",
+    "U"
+   ],
+   "list_code_scanning_alerts": [
+    "P",
+    "U"
    ],
    "list_commits": [
     "P",
@@ -2273,7 +2760,42 @@ CATALOG = [
    "list_copilot_spaces": [
     "P"
    ],
+   "list_dependabot_alerts": [
+    "P",
+    "U"
+   ],
+   "list_discussion_categories": [
+    "P"
+   ],
+   "list_discussions": [
+    "P",
+    "U"
+   ],
+   "list_gists": [
+    "P",
+    "U"
+   ],
+   "list_global_security_advisories": [
+    "U"
+   ],
+   "list_issue_fields": [
+    "P"
+   ],
+   "list_issue_types": [
+    "P"
+   ],
    "list_issues": [
+    "P",
+    "U"
+   ],
+   "list_label": [
+    "P"
+   ],
+   "list_notifications": [
+    "P",
+    "U"
+   ],
+   "list_org_repository_security_advisories": [
     "P",
     "U"
    ],
@@ -2285,25 +2807,109 @@ CATALOG = [
     "P",
     "U"
    ],
+   "list_repository_collaborators": [
+    "P"
+   ],
+   "list_repository_security_advisories": [
+    "P",
+    "U"
+   ],
+   "list_secret_scanning_alerts": [
+    "P"
+   ],
+   "list_starred_repositories": [
+    "P",
+    "U"
+   ],
    "list_tags": [
     "P"
    ],
+   "manage_notification_subscription": [
+    "E"
+   ],
+   "manage_repository_notification_subscription": [
+    "E"
+   ],
+   "mark_all_notifications_read": [
+    "E"
+   ],
    "merge_pull_request": [
+    "E"
+   ],
+   "projects_get": [
+    "P",
+    "U"
+   ],
+   "projects_list": [
+    "P",
+    "U"
+   ],
+   "projects_write": [
+    "E"
+   ],
+   "pull_request_artifact_read": [
+    "P",
+    "U"
+   ],
+   "pull_request_artifact_write": [
     "E"
    ],
    "pull_request_read": [
     "P",
     "U"
    ],
+   "pull_request_review_write": [
+    "E"
+   ],
    "push_files": [
+    "E"
+   ],
+   "remove_automation_from_group": [
+    "E"
+   ],
+   "remove_issue_comment_reaction": [
+    "E"
+   ],
+   "remove_issue_reaction": [
+    "E"
+   ],
+   "remove_pull_request_review_comment_reaction": [
+    "E"
+   ],
+   "remove_sub_issue": [
+    "E"
+   ],
+   "repository_ruleset_read": [
+    "P"
+   ],
+   "reprioritize_sub_issue": [
+    "E"
+   ],
+   "request_copilot_review": [
+    "E"
+   ],
+   "request_pull_request_reviewers": [
+    "E"
+   ],
+   "resolve_review_thread": [
+    "E"
+   ],
+   "run_automation": [
     "E"
    ],
    "search_code": [
     "P",
     "U"
    ],
+   "search_commits": [
+    "P",
+    "U"
+   ],
    "search_issues": [
     "P",
+    "U"
+   ],
+   "search_orgs": [
     "U"
    ],
    "search_pull_requests": [
@@ -2316,6 +2922,96 @@ CATALOG = [
    ],
    "search_users": [
     "U"
+   ],
+   "set_issue_fields": [
+    "E"
+   ],
+   "star_repository": [
+    "E"
+   ],
+   "sub_issue_write": [
+    "E"
+   ],
+   "submit_pending_pull_request_review": [
+    "E"
+   ],
+   "ui_get": [
+    "P"
+   ],
+   "unhide_issue_comment": [
+    "E"
+   ],
+   "unhide_pull_request_review": [
+    "E"
+   ],
+   "unhide_pull_request_review_comment": [
+    "E"
+   ],
+   "unresolve_review_thread": [
+    "E"
+   ],
+   "unstar_repository": [
+    "E"
+   ],
+   "update_automation": [
+    "E"
+   ],
+   "update_code_scanning_alert": [
+    "E"
+   ],
+   "update_dependabot_alert": [
+    "E"
+   ],
+   "update_gist": [
+    "E"
+   ],
+   "update_issue_assignees": [
+    "E"
+   ],
+   "update_issue_body": [
+    "E"
+   ],
+   "update_issue_comment": [
+    "E"
+   ],
+   "update_issue_labels": [
+    "E"
+   ],
+   "update_issue_milestone": [
+    "E"
+   ],
+   "update_issue_state": [
+    "E"
+   ],
+   "update_issue_status": [
+    "E"
+   ],
+   "update_issue_title": [
+    "E"
+   ],
+   "update_issue_type": [
+    "E"
+   ],
+   "update_pull_request": [
+    "E"
+   ],
+   "update_pull_request_body": [
+    "E"
+   ],
+   "update_pull_request_branch": [
+    "E"
+   ],
+   "update_pull_request_draft_state": [
+    "E"
+   ],
+   "update_pull_request_state": [
+    "E"
+   ],
+   "update_pull_request_title": [
+    "E"
+   ],
+   "update_secret_scanning_alert": [
+    "E"
    ]
   }
  },
@@ -2402,6 +3098,7 @@ CATALOG = [
    "delete_issue_link": [],
    "delete_issue_note_emoji_reaction": [],
    "delete_label": [],
+   "delete_merge_request_block": [],
    "delete_merge_request_discussion_note": [],
    "delete_merge_request_emoji_reaction": [],
    "delete_merge_request_note": [],
@@ -3191,6 +3888,9 @@ CATALOG = [
     "E"
    ],
    "delete_label": [
+    "E"
+   ],
+   "delete_merge_request_block": [
     "E"
    ],
    "delete_merge_request_discussion_note": [
@@ -6656,6 +7356,10 @@ CATALOG = [
    "app_paginate_issues": [
     "P"
    ],
+   "app_run_query": [
+    "P",
+    "U"
+   ],
    "apply_migration": [],
    "confirm_cost": [],
    "create_branch": [],
@@ -6741,6 +7445,10 @@ CATALOG = [
    "show_issues": [
     "P"
    ],
+   "show_query": [
+    "P",
+    "U"
+   ],
    "submit_feedback": [],
    "update_storage_config": []
   },
@@ -6750,6 +7458,10 @@ CATALOG = [
    ],
    "app_paginate_issues": [
     "P"
+   ],
+   "app_run_query": [
+    "P",
+    "U"
    ],
    "apply_migration": [
     "E"
@@ -6865,6 +7577,10 @@ CATALOG = [
    "search_docs": [],
    "show_issues": [
     "P"
+   ],
+   "show_query": [
+    "P",
+    "U"
    ],
    "submit_feedback": [
     "E"
@@ -7141,10 +7857,17 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_post_comments": [
+    "P",
+    "U"
+   ],
    "get_privacy_settings": [
     "P"
    ],
    "get_quick_replies": [
+    "P"
+   ],
+   "get_read_status": [
     "P"
    ],
    "get_recent_actions": [
@@ -7158,7 +7881,13 @@ CATALOG = [
    "get_send_as": [
     "P"
    ],
+   "get_sticker_pack": [
+    "P"
+   ],
    "get_sticker_sets": [
+    "P"
+   ],
+   "get_sticker_sheet": [
     "P"
    ],
    "get_stories_feed": [
@@ -7247,6 +7976,9 @@ CATALOG = [
    "preview_custom_emoji": [
     "P"
    ],
+   "preview_sticker": [
+    "P"
+   ],
    "prolong_web_view": [],
    "promote_admin": [],
    "remove_chat_from_folder": [],
@@ -7299,9 +8031,12 @@ CATALOG = [
     "P"
    ],
    "set_bot_commands": [],
+   "set_chat_username": [],
    "set_contact_alias": [],
    "set_default_chat_permissions": [],
    "set_default_send_as": [],
+   "set_discussion_group": [],
+   "set_forum_layout": [],
    "set_privacy_settings": [],
    "set_profile_photo": [],
    "set_quick_reply": [],
@@ -7328,6 +8063,10 @@ CATALOG = [
     "U"
    ],
    "vote_poll": [],
+   "wait_for_chat_message": [
+    "P",
+    "U"
+   ],
    "wait_for_events": [
     "P",
     "U"
@@ -7607,10 +8346,17 @@ CATALOG = [
     "P",
     "U"
    ],
+   "get_post_comments": [
+    "P",
+    "U"
+   ],
    "get_privacy_settings": [
     "P"
    ],
    "get_quick_replies": [
+    "P"
+   ],
+   "get_read_status": [
     "P"
    ],
    "get_recent_actions": [
@@ -7624,7 +8370,13 @@ CATALOG = [
    "get_send_as": [
     "P"
    ],
+   "get_sticker_pack": [
+    "P"
+   ],
    "get_sticker_sets": [
+    "P"
+   ],
+   "get_sticker_sheet": [
     "P"
    ],
    "get_stories_feed": [
@@ -7737,6 +8489,9 @@ CATALOG = [
    "preview_custom_emoji": [
     "P"
    ],
+   "preview_sticker": [
+    "P"
+   ],
    "prolong_web_view": [
     "E"
    ],
@@ -7829,6 +8584,9 @@ CATALOG = [
    "set_bot_commands": [
     "E"
    ],
+   "set_chat_username": [
+    "E"
+   ],
    "set_contact_alias": [
     "E"
    ],
@@ -7836,6 +8594,12 @@ CATALOG = [
     "E"
    ],
    "set_default_send_as": [
+    "E"
+   ],
+   "set_discussion_group": [
+    "E"
+   ],
+   "set_forum_layout": [
     "E"
    ],
    "set_privacy_settings": [
@@ -7894,6 +8658,10 @@ CATALOG = [
    ],
    "vote_poll": [
     "E"
+   ],
+   "wait_for_chat_message": [
+    "P",
+    "U"
    ],
    "wait_for_events": [
     "P",

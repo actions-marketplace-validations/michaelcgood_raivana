@@ -2,7 +2,7 @@ schema: raivana.capability-manifest/v1
 id: telegram
 title: Telegram MCP (chigwell/telegram-mcp)
 source: https://github.com/chigwell/telegram-mcp
-reviewed_against: "telegram-mcp 3.5.33, chigwell/telegram-mcp@36a598f5abd1 (every @mcp.tool in telegram_mcp/ and its readOnlyHint)"
+reviewed_against: "telegram-mcp 3.5.45, chigwell/telegram-mcp@1f11e2c39183 (every @mcp.tool in telegram_mcp/ and its readOnlyHint)"
 match: ['telegram-mcp']
 names: [telegram, telegram-mcp]
 read_only_switches: ['TELEGRAM_EXPOSED_TOOLS=read-only']
@@ -183,4 +183,13 @@ tools:
   list_stories: {action: list, resource_type: message, reads_private: true, ingests_untrusted: true}
   get_stories_feed: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
   download_story: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true, egress: false}
+  get_post_comments: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  wait_for_chat_message: {action: read, resource_type: message, reads_private: true, ingests_untrusted: true}
+  get_read_status: {action: read, resource_type: message, reads_private: true}
+  get_sticker_pack: {action: read, resource_type: message, reads_private: true}
+  get_sticker_sheet: {action: read, resource_type: message, reads_private: true}
+  preview_sticker: {action: read, resource_type: message, reads_private: true}
+  set_chat_username: {action: write, resource_type: message}
+  set_discussion_group: {action: write, resource_type: message}
+  set_forum_layout: {action: write, resource_type: message}
 unknown_tool: {action: send, resource_type: message, destination: external, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read chats and send"}

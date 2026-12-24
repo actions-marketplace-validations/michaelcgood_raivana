@@ -350,3 +350,17 @@ def test_servers_that_read_outsider_content_and_write_are_single_server_trifecta
 def test_local_only_writers_are_not_egress(mid):
     m = next(x for x in builtin_manifests() if x.id == mid)
     assert "E" not in m.legs()
+
+
+def test_github_reads_are_not_writes_and_new_writes_are_egress():
+    gh = next(m for m in builtin_manifests() if m.id == "github")
+    for name in ("list_discussions", "get_job_logs", "projects_list", "get_dependabot_alert"):
+        assert gh.tools[name].legs == {"P", "U"}, name
+    for name in ("create_gist", "discussion_comment_write", "actions_run_trigger", "delete_repository"):
+        assert gh.tools[name].legs == {"E"} and gh.tools[name].is_write, name  # gone with --read-only
+
+
+def test_every_filesystem_write_tool_is_listed():
+    fs = next(m for m in builtin_manifests() if m.id == "filesystem")
+    for name in ("append_file", "copy_file", "delete_file", "delete_directory"):
+        assert fs.tools[name].legs == {"E"}, name

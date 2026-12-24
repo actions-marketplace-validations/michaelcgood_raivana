@@ -2,7 +2,7 @@ schema: raivana.capability-manifest/v1
 id: azure-devops
 title: Azure DevOps MCP server (official)
 source: https://github.com/microsoft/azure-devops-mcp
-reviewed_against: "@azure-devops/mcp 2.11.1, microsoft/azure-devops-mcp@45f8995bf34f (src/tools/*.ts, docs/TOOLSET.md)"
+reviewed_against: "@azure-devops/mcp 2.11.1, microsoft/azure-devops-mcp@2aca187a55a1 (src/tools/*.ts, docs/TOOLSET.md)"
 match: ['@azure-devops/mcp', 'azure-devops-mcp']
 names: [ado, azure-devops, azureDevOps]
 read_only_switches: []
@@ -58,4 +58,6 @@ tools:
   work: {action: read, resource_type: iteration, reads_private: true}
   work_iteration_write: {action: write, resource_type: iteration}
   work_capacity_write: {action: write, resource_type: iteration}
+  test_results: {action: read, resource_type: test_plan, reads_private: true, ingests_untrusted: true, note: "replaces testplan_show_test_results_from_build_id"}
+  wit_work_item_type: {action: read, resource_type: work_item, reads_private: true}
 unknown_tool: {action: write, resource_type: work_item, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

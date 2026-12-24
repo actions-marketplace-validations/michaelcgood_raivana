@@ -2,7 +2,7 @@ schema: raivana.capability-manifest/v1
 id: github
 title: GitHub MCP server
 source: https://github.com/github/github-mcp-server
-reviewed_against: "github/github-mcp-server (tool names as of the 2026 toolsets; older single-purpose names kept as aliases)"
+reviewed_against: "github/github-mcp-server@66db608f41cb (every tool in pkg/github/__toolsnaps__ and its readOnlyHint; older single-purpose names kept as aliases)"
 match: ['github-mcp-server', 'server-github', 'api\.githubcopilot\.com/mcp']
 names: [github, github-mcp-server]
 read_only_switches: ['--read-only(=(1|t|true))?', 'GITHUB_READ_ONLY=(1|t|true)', 'X-MCP-Readonly\s*[=:]\s*(1|t|true|yes|y|on)', 'https?://api\.githubcopilot\.com/mcp/(x/[\w-]+/)?readonly/?']
@@ -46,4 +46,130 @@ tools:
   merge_pull_request: {action: write, resource_type: pull_request}
   fork_repository: {action: create, resource_type: repository}
   create_repository: {action: create, resource_type: repository}
+  actions_get: {action: read, resource_type: workflow, reads_private: true, ingests_untrusted: true}
+  actions_list: {action: read, resource_type: workflow, reads_private: true, ingests_untrusted: true}
+  custom_properties_read: {action: read, resource_type: repository, reads_private: true}
+  find_duplicate: {action: read, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  get_automation: {action: read, resource_type: automation, reads_private: true}
+  get_automation_group: {action: read, resource_type: automation, reads_private: true}
+  get_automation_revision: {action: read, resource_type: automation, reads_private: true}
+  get_automations_configuration_for_repository: {action: read, resource_type: automation, reads_private: true}
+  get_code_quality_finding: {action: read, resource_type: alert, reads_private: true, ingests_untrusted: true}
+  get_code_scanning_alert: {action: read, resource_type: alert, reads_private: true, ingests_untrusted: true}
+  get_copilot_task_status: {action: read, resource_type: copilot_task, reads_private: true, ingests_untrusted: true}
+  get_dependabot_alert: {action: read, resource_type: alert, reads_private: true, ingests_untrusted: true}
+  get_discussion: {action: read, resource_type: discussion, reads_private: true, ingests_untrusted: true}
+  get_discussion_comments: {action: read, resource_type: discussion, reads_private: true, ingests_untrusted: true}
+  get_file_blame: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  get_gist: {action: read, resource_type: gist, reads_private: true, ingests_untrusted: true}
+  get_global_security_advisory: {action: read, resource_type: advisory, ingests_untrusted: true}
+  get_job_logs: {action: read, resource_type: workflow, reads_private: true, ingests_untrusted: true}
+  get_label: {action: read, resource_type: issue, reads_private: true}
+  get_notification_details: {action: read, resource_type: notification, reads_private: true, ingests_untrusted: true}
+  get_repository_tree: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  get_secret_scanning_alert: {action: read, resource_type: alert, reads_private: true}
+  issue_artifact_read: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  issue_dependency_read: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
+  list_automation_groups: {action: list, resource_type: automation, reads_private: true}
+  list_automation_revisions: {action: list, resource_type: automation, reads_private: true}
+  list_automations: {action: list, resource_type: automation, reads_private: true}
+  list_available_automation_tools: {action: list, resource_type: automation, reads_private: true}
+  list_available_automation_triggers: {action: list, resource_type: automation, reads_private: true}
+  list_code_quality_findings: {action: list, resource_type: alert, reads_private: true, ingests_untrusted: true}
+  list_code_scanning_alerts: {action: list, resource_type: alert, reads_private: true, ingests_untrusted: true}
+  list_dependabot_alerts: {action: list, resource_type: alert, reads_private: true, ingests_untrusted: true}
+  list_discussion_categories: {action: list, resource_type: discussion, reads_private: true}
+  list_discussions: {action: list, resource_type: discussion, reads_private: true, ingests_untrusted: true}
+  list_gists: {action: list, resource_type: gist, reads_private: true, ingests_untrusted: true}
+  list_global_security_advisories: {action: list, resource_type: advisory, ingests_untrusted: true}
+  list_issue_fields: {action: list, resource_type: issue, reads_private: true}
+  list_issue_types: {action: list, resource_type: issue, reads_private: true}
+  list_label: {action: list, resource_type: issue, reads_private: true}
+  list_notifications: {action: list, resource_type: notification, reads_private: true, ingests_untrusted: true}
+  list_org_repository_security_advisories: {action: list, resource_type: advisory, reads_private: true, ingests_untrusted: true}
+  list_repository_collaborators: {action: list, resource_type: repository, reads_private: true}
+  list_repository_security_advisories: {action: list, resource_type: advisory, reads_private: true, ingests_untrusted: true}
+  list_secret_scanning_alerts: {action: list, resource_type: alert, reads_private: true}
+  list_starred_repositories: {action: list, resource_type: repository, reads_private: true, ingests_untrusted: true}
+  projects_get: {action: read, resource_type: project, reads_private: true, ingests_untrusted: true}
+  projects_list: {action: read, resource_type: project, reads_private: true, ingests_untrusted: true}
+  pull_request_artifact_read: {action: read, resource_type: pull_request, reads_private: true, ingests_untrusted: true}
+  repository_ruleset_read: {action: read, resource_type: repository, reads_private: true}
+  search_commits: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
+  search_orgs: {action: read, resource_type: organization, ingests_untrusted: true}
+  ui_get: {action: read, resource_type: repository, reads_private: true}
+  actions_run_trigger: {action: execute, resource_type: workflow}
+  add_automation_to_group: {action: create, resource_type: automation}
+  add_comment_to_pending_review: {action: create, resource_type: pull_request}
+  add_issue_comment_reaction: {action: create, resource_type: issue}
+  add_issue_reaction: {action: create, resource_type: issue}
+  add_pull_request_review_comment: {action: create, resource_type: pull_request}
+  add_pull_request_review_comment_reaction: {action: create, resource_type: pull_request}
+  add_reply_to_pull_request_comment: {action: create, resource_type: pull_request}
+  add_sub_issue: {action: create, resource_type: issue}
+  assign_copilot_to_issue: {action: execute, resource_type: issue}
+  assign_copilot_to_issue_with_intent: {action: execute, resource_type: issue}
+  create_automation: {action: create, resource_type: automation}
+  create_automation_group: {action: create, resource_type: automation}
+  create_gist: {action: create, resource_type: gist}
+  create_pull_request_review: {action: create, resource_type: pull_request}
+  create_repository_ruleset: {action: create, resource_type: repository}
+  custom_properties_write: {action: write, resource_type: repository}
+  delete_automation: {action: delete, resource_type: automation}
+  delete_pending_pull_request_review: {action: delete, resource_type: pull_request}
+  delete_repository: {action: delete, resource_type: repository}
+  discussion_comment_write: {action: write, resource_type: discussion}
+  dismiss_notification: {action: write, resource_type: notification}
+  enable_pull_request_auto_merge: {action: write, resource_type: pull_request}
+  hide_issue_comment: {action: write, resource_type: issue}
+  hide_pull_request_review: {action: write, resource_type: pull_request}
+  hide_pull_request_review_comment: {action: write, resource_type: pull_request}
+  issue_artifact_write: {action: write, resource_type: issue}
+  issue_dependency_write: {action: write, resource_type: issue}
+  label_write: {action: write, resource_type: issue}
+  manage_notification_subscription: {action: write, resource_type: notification}
+  manage_repository_notification_subscription: {action: write, resource_type: notification}
+  mark_all_notifications_read: {action: write, resource_type: notification}
+  projects_write: {action: write, resource_type: project}
+  pull_request_artifact_write: {action: write, resource_type: pull_request}
+  pull_request_review_write: {action: write, resource_type: pull_request}
+  remove_automation_from_group: {action: delete, resource_type: automation}
+  remove_issue_comment_reaction: {action: delete, resource_type: issue}
+  remove_issue_reaction: {action: delete, resource_type: issue}
+  remove_pull_request_review_comment_reaction: {action: delete, resource_type: pull_request}
+  remove_sub_issue: {action: delete, resource_type: issue}
+  reprioritize_sub_issue: {action: write, resource_type: issue}
+  request_copilot_review: {action: execute, resource_type: pull_request}
+  request_pull_request_reviewers: {action: write, resource_type: pull_request}
+  resolve_review_thread: {action: write, resource_type: pull_request}
+  run_automation: {action: execute, resource_type: automation}
+  set_issue_fields: {action: write, resource_type: issue}
+  star_repository: {action: write, resource_type: repository}
+  sub_issue_write: {action: write, resource_type: issue}
+  submit_pending_pull_request_review: {action: write, resource_type: pull_request}
+  unhide_issue_comment: {action: write, resource_type: issue}
+  unhide_pull_request_review: {action: write, resource_type: pull_request}
+  unhide_pull_request_review_comment: {action: write, resource_type: pull_request}
+  unresolve_review_thread: {action: write, resource_type: pull_request}
+  unstar_repository: {action: write, resource_type: repository}
+  update_automation: {action: update, resource_type: automation}
+  update_code_scanning_alert: {action: update, resource_type: alert}
+  update_dependabot_alert: {action: update, resource_type: alert}
+  update_gist: {action: update, resource_type: gist}
+  update_issue_assignees: {action: update, resource_type: issue}
+  update_issue_body: {action: update, resource_type: issue}
+  update_issue_comment: {action: update, resource_type: issue}
+  update_issue_labels: {action: update, resource_type: issue}
+  update_issue_milestone: {action: update, resource_type: issue}
+  update_issue_state: {action: update, resource_type: issue}
+  update_issue_status: {action: update, resource_type: issue}
+  update_issue_title: {action: update, resource_type: issue}
+  update_issue_type: {action: update, resource_type: issue}
+  update_pull_request: {action: update, resource_type: pull_request}
+  update_pull_request_body: {action: update, resource_type: pull_request}
+  update_pull_request_branch: {action: update, resource_type: pull_request}
+  update_pull_request_draft_state: {action: update, resource_type: pull_request}
+  update_pull_request_state: {action: update, resource_type: pull_request}
+  update_pull_request_title: {action: update, resource_type: pull_request}
+  update_secret_scanning_alert: {action: update, resource_type: alert}
 unknown_tool: {action: write, resource_type: repository_content, reads_private: true, ingests_untrusted: true, note: "unlisted tools are assumed to read and write"}

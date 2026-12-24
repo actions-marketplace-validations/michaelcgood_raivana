@@ -9,6 +9,10 @@
   `raivana_guard.py`, which fails from the repository root, where Copilot runs hooks.
 - **Telegram manifest:** `send_file`, `send_voice` and `upload_file` read a local file before sending it, so they
   count as private reads too, as WhatsApp's `send_file` already did.
+- **Manifests brought up to date with their servers.** GitHub gains 126 tools, so its read-only ones (discussions,
+  Actions logs, gists, alerts, projects) are no longer guarded as writes. Also new: `append_file`, `copy_file`,
+  `delete_file` and `delete_directory` (filesystem), and tools in the Azure DevOps, GitLab, Supabase and Telegram
+  manifests.
 - **MegaLinter plugin** installs raivana 0.3.9, so `RVN007` now reaches plugin users. Native lock regenerated.
 - **`raivana generate` has that name with every supported Click.** With Click before 8.2 it was `generate-cmd`. A new
   test checks that every `raivana` command and option shown in the docs exists.
