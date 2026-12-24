@@ -168,7 +168,7 @@ def test_torn_log_line_does_not_refuse_every_later_call(hook):
     assert hook("mcp__fetch__fetch") == [0]
     with (hook.state / "decisions.jsonl").open("a") as fh:
         fh.write('{"half')
-    assert hook("mcp__fetch__fetch", "mcp__fetch__fetch") == [2, 2]  # P + U held; torn line refuses nothing extra
+    assert hook("mcp__fetch__fetch", "mcp__fetch__fetch") == [0, 0]
     lines = (hook.state / "decisions.jsonl").read_text().splitlines()
     assert len(lines) == 4 and json.loads(lines[3])["prev"] == json.loads(lines[2])["hash"]
 
@@ -320,4 +320,4 @@ def test_sending_a_local_file_is_a_private_read(copilot):
     _write(copilot.home, CLI, {"fetch": FETCH, "tg": {"command": "uv", "args": ["--directory", "/src/telegram-mcp",
                                                                                 "run", "main.py"]}})
     assert copilot("fetch-fetch", "tg-send_file") == [0, "deny"]  # untrusted input, then a file read and sent
-    assert copilot("fetch-fetch", "tg-send_message", session="t") == [0, "deny"]  # fetch held P + U
+    assert copilot("fetch-fetch", "tg-send_message", session="t") == [0, 0]  # no private data held

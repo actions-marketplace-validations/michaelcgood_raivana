@@ -371,7 +371,7 @@ def test_fetch_official_package_name_under_renamed_key(env):
 
 
 @pytest.mark.parametrize(("manifest", "tool", "legs"), [
-    ("fetch", "fetch", ["E", "P", "U"]),
+    ("fetch", "fetch", ["E", "U"]),
     ("postgres", "query", ["P", "U"]),
     ("postgres-mcp", "execute_sql", ["E", "P", "U"]),
     ("mysql", "mysql_query", ["P", "U"]),
@@ -390,3 +390,14 @@ def test_manifest_legs_from_guard_review(manifest, tool, legs):
     assert entry["tools"][tool] == legs
     # read-only mode keeps the private/untrusted legs (only write egress drops)
     assert set(legs) - {"E"} <= set(entry["ro_tools"][tool])
+
+
+def test_fetch_alone_never_blocks_itself(env):
+    configure("claude", env, {"fetch": FETCH, "filesystem": FILESYSTEM})
+
+    def denied(server, tool):
+        return is_deny("claude", *run(env, "claude", payload("claude", env, "s", server, tool))[:2])
+
+    assert not any(denied("fetch", "fetch") for _ in range(3))
+    assert not denied("filesystem", "read_text_file")
+    assert denied("fetch", "fetch")  # private data and untrusted input are both held now
