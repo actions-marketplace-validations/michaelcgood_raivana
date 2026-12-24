@@ -12,7 +12,7 @@ notes:
 tools:
   get_file_contents: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
   search_code: {action: read, resource_type: repository_content, reads_private: true, ingests_untrusted: true}
-  search_repositories: {action: list, resource_type: repository, ingests_untrusted: true}
+  search_repositories: {action: list, resource_type: repository, reads_private: true, ingests_untrusted: true}
   list_issues: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
   get_issue: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}
   issue_read: {action: read, resource_type: issue, reads_private: true, ingests_untrusted: true}

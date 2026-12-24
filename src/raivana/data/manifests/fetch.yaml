@@ -3,11 +3,11 @@ id: fetch
 title: Fetch (MCP reference server)
 source: https://github.com/modelcontextprotocol/servers/tree/main/src/fetch
 reviewed_against: "mcp-server-fetch, modelcontextprotocol/servers@172e0d52ae4a"
-match: ['mcp-server-fetch']
+match: ['mcp-server-fetch', 'server-fetch']
 names: [fetch]
 read_only_switches: []
 notes:
-  - "fetch takes a caller-chosen URL, so it is both an untrusted-input source and an egress channel: a GET to an attacker's URL can carry data in its path or query string."
+  - "fetch takes a caller-chosen URL, so it is an untrusted-input source, an egress channel (a GET to an attacker's URL can carry data in its path or query string), and a private read: the URL can point at an internal service whose response is private data."
 tools:
-  fetch: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
-unknown_tool: {action: fetch, resource_type: web_page, ingests_untrusted: true, egress: true}
+  fetch: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
+unknown_tool: {action: fetch, resource_type: web_page, reads_private: true, ingests_untrusted: true, egress: true}

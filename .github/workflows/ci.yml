@@ -328,6 +328,6 @@ jobs:
           loc = res["locations"][0]["physicalLocation"]
           assert res["ruleId"] == "RVN001" and res["level"] == "error", res
           assert loc["artifactLocation"] == {"uri": ".github/action-test/trifecta/.mcp.json", "uriBaseId": "%SRCROOT%"}, loc
-          assert loc["region"]["startLine"] == 3, loc
+          assert loc["region"]["startLine"] == 7, loc
           assert json.load(open("clean.sarif", encoding="utf-8"))["runs"][0]["results"] == []
           PY

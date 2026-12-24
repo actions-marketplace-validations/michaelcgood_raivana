@@ -12,7 +12,7 @@ data and taken in untrusted input. It answers in the client's own deny format.
 | devin   | PreToolUse          | `mcp__server__tool`                               | exit 2, reason on stderr               |
 | gemini  | BeforeTool          | `mcp_context.server_name` / `.tool_name`          | exit 2, reason on stderr               |
 | cursor  | beforeMCPExecution  | `mcp_server_name` + `tool_name`                   | `{"permission": "deny", ...}`          |
-| copilot | preToolUse          | `toolName`: `mcp__server__tool`, `mcp_server_tool` (VS Code) or `server-tool` (CLI) | `{"permissionDecision": "deny"}` + exit 2 |
+| copilot | preToolUse          | `toolName`: `mcp__server__tool`, `mcp_server_tool` (VS Code) or `server-tool` (CLI) | `{"permissionDecision": "deny"}`, exit 0 |
 
 (`raivana.guard` is a different module: the in-process policy guard behind the MCP server and the demos.)
 """
@@ -280,6 +280,8 @@ def parse(client, data):
         return None
     own = configured_servers(client, cwd)
     known = set(own) | set(synced_table())
+    if client == "copilot":  # host-provided servers have no config; their names still split qualified tool names
+        known |= set(HOST_SERVERS) | {alias for m in CATALOG for alias in (m["id"], *m["names"])}
     server = tool = None
     cfg = None
     if client == "gemini":
@@ -324,8 +326,10 @@ def respond(client, reason):
         return 0
     if reason is None:
         return 0
-    if client == "copilot":
+    if client == "copilot":  # structured denial: exit 0, or the reason may be discarded
         sys.stdout.write(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
+        sys.stderr.write(reason + "\n")
+        return 0
     sys.stderr.write(reason + "\n")
     return 2
 
@@ -379,7 +383,7 @@ if __name__ == "__main__":
         elif "copilot" in argv:
             sys.stdout.write(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": message}))
         sys.stderr.write(message + "\n")
-        code = 2
+        code = 0 if "copilot" in argv else 2  # copilot's structured denial is read on exit 0
     sys.exit(code)
 '''
 

@@ -10,11 +10,11 @@ notes:
   - "Every page is untrusted input. Navigation to a caller-chosen URL is also an egress channel."
   - "Snapshots, screenshots and network logs of pages where the browser profile is signed in are private data. With an isolated, signed-out profile, drop reads_private from them."
 tools:
-  browser_navigate: {action: fetch, resource_type: web_page, url_arg: url, ingests_untrusted: true, egress: true}
-  browser_navigate_back: {action: fetch, resource_type: web_page, ingests_untrusted: true}
+  browser_navigate: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
+  browser_navigate_back: {action: fetch, resource_type: web_page, reads_private: true, ingests_untrusted: true}
   browser_snapshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
   browser_take_screenshot: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
-  browser_console_messages: {action: read, resource_type: web_page, ingests_untrusted: true}
+  browser_console_messages: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
   browser_network_requests: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}
   browser_click: {action: execute, resource_type: web_page}
   browser_type: {action: write, resource_type: web_page}

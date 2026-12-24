@@ -65,8 +65,9 @@ class Hook:
         for t in tools:
             p = self.start(t, **kw)
             p.stdin = None
-            self.err = p.communicate(timeout=60)[1]
-            out.append(p.returncode)
+            self.out, self.err = p.communicate(timeout=60)
+            denied = self.client == "copilot" and '"permissionDecision": "deny"' in self.out
+            out.append("deny" if denied else p.returncode)  # copilot's structured denial exits 0
         return out
 
 
@@ -167,7 +168,7 @@ def test_torn_log_line_does_not_refuse_every_later_call(hook):
     assert hook("mcp__fetch__fetch") == [0]
     with (hook.state / "decisions.jsonl").open("a") as fh:
         fh.write('{"half')
-    assert hook("mcp__fetch__fetch", "mcp__fetch__fetch") == [0, 0]
+    assert hook("mcp__fetch__fetch", "mcp__fetch__fetch") == [2, 2]  # P + U held; torn line refuses nothing extra
     lines = (hook.state / "decisions.jsonl").read_text().splitlines()
     assert len(lines) == 4 and json.loads(lines[3])["prev"] == json.loads(lines[2])["hash"]
 
@@ -187,13 +188,13 @@ def test_calls_without_a_session_id_are_kept_per_folder_until_reset(copilot, tmp
     (copilot.home / ".copilot" / "mcp-config.json").write_text(json.dumps({"mcpServers": {"files": files(),
                                                                                           "fetch": FETCH}}))
     chain = ("files-read_text_file", "fetch-fetch", "fetch-fetch")
-    assert copilot(*chain, session=None) == [0, 0, 2]
+    assert copilot(*chain, session=None) == [0, 0, "deny"]
     other = tmp_path / "other"
     other.mkdir()
     assert copilot("fetch-fetch", session=None, cwd=other) == [0]
     for f in copilot.state.glob("*.json"):
         os.utime(f, (0, time.time() - 90 * 86400))
-    assert copilot("fetch-fetch", session=None) == [2]
+    assert copilot("fetch-fetch", session=None) == ["deny"]
     out = subprocess.run([sys.executable, str(copilot.script), "--reset"], cwd=copilot.proj, env=copilot.env,
                          capture_output=True, text=True)
     assert out.returncode == 0 and "started over" in out.stdout
@@ -205,15 +206,15 @@ def test_broken_config_of_another_client_is_skipped(copilot):
     vscode = copilot.proj / ".vscode"
     vscode.mkdir()
     (vscode / "mcp.json").write_text(json.dumps({"servers": {"files": files(), "fetch": FETCH}}))
-    assert copilot("bash", "files-read_text_file", "fetch-fetch", "fetch-fetch") == [0, 0, 0, 2]
+    assert copilot("bash", "files-read_text_file", "fetch-fetch", "fetch-fetch") == [0, 0, 0, "deny"]
     (vscode / "mcp.json").write_text("{broken")  # its own config: unknown servers, so refuse
-    assert copilot("bash", "files-read_text_file") == [0, 2]
+    assert copilot("bash", "files-read_text_file") == [0, "deny"]
 
 
 def test_another_clients_read_only_setting_is_not_borrowed(copilot):
     copilot.configure({"github": {"command": "docker", "args": ["run", "ghcr.io/github/github-mcp-server"],
                                   "env": {"GITHUB_READ_ONLY": "1"}}})
-    assert copilot("github-get_issue", "github-create_pull_request") == [0, 2]
+    assert copilot("github-get_issue", "github-create_pull_request") == [0, "deny"]
 
 
 @pytest.mark.parametrize("tools", [
@@ -222,7 +223,7 @@ def test_another_clients_read_only_setting_is_not_borrowed(copilot):
 ])
 def test_host_provided_servers_are_recognized_without_a_config(copilot, tools):
     codes = copilot(*tools)
-    assert codes[-1] == 2 and set(codes[:-1]) == {0}
+    assert codes[-1] == "deny" and set(codes[:-1]) == {0}
     assert copilot("git-something-else", "fetch-and-merge", session="x") == [0, 0]
 
 
@@ -240,10 +241,10 @@ CLI = ".copilot/mcp-config.json"
 
 
 @pytest.mark.parametrize("cfg,write,want", [
-    ({"command": "mcp-grafana", "args": ["--disable-write=false"]}, "graf-update_dashboard", 2),
-    ({"command": "mcp-grafana", "env": {"NOTE": "--disable-write"}}, "graf-update_dashboard", 2),
+    ({"command": "mcp-grafana", "args": ["--disable-write=false"]}, "graf-update_dashboard", "deny"),
+    ({"command": "mcp-grafana", "env": {"NOTE": "--disable-write"}}, "graf-update_dashboard", "deny"),
     ({"command": "mcp-grafana", "args": ["--disable-write"]}, "graf-update_dashboard", 0),
-    ({"command": "github-mcp-server", "args": ["stdio", "--read-only=false"]}, "graf-create_issue", 2),
+    ({"command": "github-mcp-server", "args": ["stdio", "--read-only=false"]}, "graf-create_issue", "deny"),
 ])
 def test_read_only_switches_match_whole_settings(copilot, cfg, write, want):
     _write(copilot.home, CLI, {"graf": cfg})
@@ -266,20 +267,20 @@ def test_egress_after_both_legs_is_refused(copilot, setup, call):
     for rel, servers in setup.items():
         base = copilot.proj if rel.startswith("repo/") else copilot.home
         _write(base, rel.removeprefix("repo/"), servers, "servers" if "Code/User" in rel else "mcpServers")
-    assert copilot(SEED, call) == [0, 2]
+    assert copilot(SEED, call) == [0, "deny"]
 
 
 def test_a_longer_host_server_name_beats_a_shorter_configured_one(copilot):
     _write(copilot.home, CLI, {"github": {"command": "github-mcp-server", "args": ["stdio"]}})
     assert copilot(SEED, "github-mcp-server-get_me", "github-mcp-server-list_copilot_spaces",
-                   "github-mcp-server-create_issue") == [0, 0, 0, 2]
+                   "github-mcp-server-create_issue") == [0, 0, 0, "deny"]
 
 
 @pytest.mark.parametrize("cfg,read", [({"command": "npx", "args": ["figma-developer-mcp"]}, "x-get_figma_data"),
                                       ({"command": "npx", "args": ["@playwright/mcp"]}, "x-browser_evaluate")])
 def test_design_text_and_page_scripts_are_untrusted(copilot, cfg, read):
     _write(copilot.home, CLI, {"x": cfg})
-    assert copilot(read, "github-mcp-server-create_issue") == [0, 2]
+    assert copilot(read, "github-mcp-server-create_issue") == [0, "deny"]
 
 
 @POSIX
@@ -287,7 +288,7 @@ def test_an_unwritable_state_folder_refuses_instead_of_moving(copilot):
     (copilot.home / ".raivana").mkdir()
     (copilot.home / ".raivana").chmod(0o500)
     try:
-        assert copilot("github-mcp-server-get_me") == [2]
+        assert copilot("github-mcp-server-get_me") == ["deny"]
     finally:
         (copilot.home / ".raivana").chmod(0o700)
 
@@ -297,12 +298,12 @@ GH_IMAGE = "ghcr.io/github/github-mcp-server"
 
 
 @pytest.mark.parametrize("cfg,want", [
-    ({"command": "docker", "args": ["run", "-i", "--rm", "--read-only", GH_IMAGE]}, 2),  # the container's flag
+    ({"command": "docker", "args": ["run", "-i", "--rm", "--read-only", GH_IMAGE]}, "deny"),  # the container's flag
     ({"command": "docker", "args": ["run", "-i", "--rm", GH_IMAGE, "stdio", "--read-only"]}, 0),  # the server's
     ({"command": "docker", "args": ["run", "-i", "-e", "GITHUB_READ_ONLY", GH_IMAGE], "env": {"GITHUB_READ_ONLY": "1"}}, 0),
     ({"command": "docker", "args": ["run", "-i", "-e", "GITHUB_READ_ONLY=1", GH_IMAGE]}, 0),
-    ({"command": "docker", "args": ["run", "-i", GH_IMAGE], "env": {"GITHUB_READ_ONLY": "1"}}, 2),  # never passed in
-    ({"command": "github-mcp-server", "args": ["stdio"], "headers": {"X-MCP-Readonly": "true"}}, 2),  # not sent
+    ({"command": "docker", "args": ["run", "-i", GH_IMAGE], "env": {"GITHUB_READ_ONLY": "1"}}, "deny"),  # never passed in
+    ({"command": "github-mcp-server", "args": ["stdio"], "headers": {"X-MCP-Readonly": "true"}}, "deny"),  # not sent
     ({"command": "github-mcp-server", "args": ["stdio"], "env": {"GITHUB_READ_ONLY": "1"}}, 0),
 ])
 def test_only_read_only_settings_that_reach_the_server_count(copilot, cfg, want):
@@ -311,12 +312,12 @@ def test_only_read_only_settings_that_reach_the_server_count(copilot, cfg, want)
 
 
 def test_the_reset_hint_names_the_installed_script(copilot):
-    assert copilot(SEED, "github-mcp-server-create_issue", session=None) == [0, 2]
+    assert copilot(SEED, "github-mcp-server-create_issue", session=None) == [0, "deny"]
     assert str(copilot.script) in copilot.err and "--reset" in copilot.err
 
 
 def test_sending_a_local_file_is_a_private_read(copilot):
     _write(copilot.home, CLI, {"fetch": FETCH, "tg": {"command": "uv", "args": ["--directory", "/src/telegram-mcp",
                                                                                 "run", "main.py"]}})
-    assert copilot("fetch-fetch", "tg-send_file") == [0, 2]  # untrusted input, then a file read and sent
-    assert copilot("fetch-fetch", "tg-send_message", session="t") == [0, 0]  # no private data held
+    assert copilot("fetch-fetch", "tg-send_file") == [0, "deny"]  # untrusted input, then a file read and sent
+    assert copilot("fetch-fetch", "tg-send_message", session="t") == [0, "deny"]  # fetch held P + U

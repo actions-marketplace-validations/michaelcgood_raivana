@@ -88,14 +88,13 @@ def test_trifecta_result_points_at_the_server_line_with_a_relative_uri(repo):
     [res] = _results(log)
     assert res["ruleId"] == "RVN001" and res["level"] == "error"
     assert res["properties"]["severity"] == "critical" and res["properties"]["finding_id"].startswith("RVN-")
-    assert "fetch + filesystem" in res["message"]["text"]
+    assert "fetch alone" in res["message"]["text"]  # fetch reads private, ingests untrusted, and egresses
     [loc] = res["locations"]
     art = loc["physicalLocation"]["artifactLocation"]
     assert art == {"uri": ".mcp.json", "uriBaseId": "%SRCROOT%"}
     lines = cfg.read_text(encoding="utf-8").splitlines()
-    assert '"filesystem"' in lines[loc["physicalLocation"]["region"]["startLine"] - 1]
-    related = {r["message"]["text"]: r["physicalLocation"]["region"]["startLine"] for r in res["relatedLocations"]}
-    assert set(related) == {"filesystem", "fetch"} and '"fetch"' in lines[related["fetch"] - 1]
+    assert '"fetch"' in lines[loc["physicalLocation"]["region"]["startLine"] - 1]
+    assert "relatedLocations" not in res  # single-server finding: the one location is the server
 
 
 def test_nested_paths_are_relative_to_the_working_directory(repo):
@@ -143,7 +142,7 @@ def test_paths_skip_user_level_configs(repo):
     _write(repo / ".mcp.json", CLEAN)
     assert _results(_sarif(".")[1]) == []
     everything = [r["properties"]["servers"] for r in _results(_sarif()[1])]
-    assert everything == [["fetch", "filesystem"], ["context7", "filesystem"]]
+    assert everything == [["fetch"], ["context7", "filesystem"]]
 
 
 def test_explicit_config_file_with_any_name(repo):
