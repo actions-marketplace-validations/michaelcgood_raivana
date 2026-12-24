@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.13 - 2026-12-24
 
 - **Guard: ordinary local edits are allowed.** Looking up documentation, then editing a file or committing, was
   refused, because every write counted as sending data out. File writes through the official filesystem server, and
