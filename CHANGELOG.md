@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Website: <https://raivana.dev/>**, with a new homepage. What it says about each replayed attack comes from running
+  the guard when the page is built. The old homepage is now `policies.html`. Old addresses redirect.
 - **MegaLinter plugin** installs raivana 0.3.13. Native lock regenerated.
 
 ## 0.3.13 - 2026-12-24

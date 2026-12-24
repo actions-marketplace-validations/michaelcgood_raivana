@@ -65,8 +65,8 @@ dev = ["raivana[all,bedrock,langchain,openai-agents]", "google-adk[mcp]>=1.20", 
 raivana = "raivana.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/michaelcgood/raivana"
-"Sample report" = "https://michaelcgood.github.io/raivana/"
+Homepage = "https://raivana.dev/"
+"Sample report" = "https://raivana.dev/sample_audit_report.html"
 Documentation = "https://github.com/michaelcgood/raivana/blob/main/docs/guide.md"
 Changelog = "https://github.com/michaelcgood/raivana/blob/main/CHANGELOG.md"
 Issues = "https://github.com/michaelcgood/raivana/issues"

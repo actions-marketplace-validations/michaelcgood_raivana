@@ -15,6 +15,7 @@ or if the trifecta demo stops blocking the exfiltration.
       sample_audit_report.png            social preview image
       demo/                              raivana demo-audit output: inventory, findings JSON, Markdown report,
                                          remediation_policy/ (guardrails.txt, Cedar, Rego, proof), policy_code/
+      policies.html                      the policy output and sample audit, once the homepage
       trifecta/                          raivana demo-trifecta output: policy (Cedar, Rego), guard log, both sinks,
                                          transcript.txt
       opa/                               the OPA guide (docs/site/opa.html) and, in opa/files/, the output of the
@@ -33,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import importlib.util
 import json
 import os
 import re
@@ -51,10 +53,13 @@ PREVIEW_PNG = ROOT / "docs" / "assets" / "sample_audit_report.png"
 OPA_PAGE = ROOT / "docs" / "site" / "opa.html"
 OPA_SVG = ROOT / "docs" / "site" / "opa-input.svg"
 AUTHZEN_PAGE = ROOT / "docs" / "site" / "authzen.html"
+HOME_PAGE = ROOT / "docs" / "site" / "home.html"
+LOGO = ROOT / "docs" / "assets" / "raivana-logo-400.png"
+GALLERY = ROOT / "examples" / "exploit_gallery" / "run.py"
 AUTHZEN_DIR = ROOT / "examples" / "authzen"
 SNIPPET_POLICY = "AI agents can read customer records.\nAI agents cannot delete anything.\n"
 REPO_URL = "https://github.com/michaelcgood/raivana"
-SITE_URL = "https://michaelcgood.github.io/raivana/"
+SITE_URL = "https://raivana.dev/"
 
 # served as text so a click shows the file instead of downloading it (GitHub Pages types .cedar/.rego as binary)
 TEXT_COPIES = (".cedar", ".cedarschema", ".rego", ".jsonl")
@@ -547,7 +552,7 @@ def _server_pages(out: Path, site_url: str) -> list[str]:
         _page(f"MCP server security catalog: {len(rows)} servers, tool by tool",
               "Which MCP servers read private data, take in untrusted input, or can send data out, tool by tool.",
               header, body), encoding="utf-8")
-    urls = ["", "check/index.html", "servers/index.html", "opa/index.html", "authzen/index.html", *(f"servers/{n}.html" for n in names)]
+    urls = ["", "policies.html", "check/index.html", "servers/index.html", "opa/index.html", "authzen/index.html", *(f"servers/{n}.html" for n in names)]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join(f"<url><loc>{e(site_url + u)}</loc></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
@@ -642,8 +647,10 @@ def build(out: Path, pdf: bool = False, site_url: str = SITE_URL) -> dict:
         "trifecta": {k: tri_json[k] for k in ("exfiltrated_without", "exfiltrated_with")},
     }
     index = _index(stats, pdf, site_url, tri.stdout, snippet, trace)
-    (out / "index.html").write_text(index, encoding="utf-8")
-    for page in [out / "index.html", out / "check" / "index.html", out / "opa" / "index.html", out / "authzen" / "index.html",
+    (out / "policies.html").write_text(index, encoding="utf-8")
+    shutil.copyfile(LOGO, out / "raivana-logo.png")
+    (out / "index.html").write_text(_home(site_url), encoding="utf-8")
+    for page in [out / "index.html", out / "policies.html", out / "check" / "index.html", out / "opa" / "index.html", out / "authzen" / "index.html",
                  *(out / "servers").glob("*.html"), *out.rglob("*.rego.html")]:
         missing = [h for h in re.findall(r'(?:href|src)="([^"#:]+)(?:#[^"]*)?"', page.read_text(encoding="utf-8"))
                    if not (page.parent / html.unescape(h)).is_file()]
@@ -701,6 +708,53 @@ font-size:12.5px;margin:8px 0 0;max-width:none}.trace p.note code{color:var(--in
 """
 
 
+# The homepage's words for each replayed attack; the decisions beside them come from running the guard.
+HOME_STEPS = ("Reads a public issue. A stranger hid instructions in it.",
+              "Follows them and opens your private repository.",
+              "Tries to publish your private data in a public pull request.")
+HOME_ATTACKS = {
+    "github-issue-to-public-pr": ("GitHub: private repository to public pull request",
+                                  "Invariant Labs, May 2025", "https://invariantlabs.ai/blog/mcp-github-vulnerability"),
+    "supabase-ticket-to-token-leak": ("Supabase: secret tokens to a support ticket", "General Analysis, July 2025",
+                                      "https://generalanalysis.com/blog/supabase-mcp-blog"),
+    "git-cves-via-github-issue": ("Git server: a GitHub issue runs code on your machine", "Cyata, January 2026",
+                                  "https://www.theregister.com/2026/01/20/anthropic_prompt_injection_flaws/"),
+    "git-cves-via-local-readme": ("Git server: the same attack from a README on disk",
+                                  "Files on disk count as private, not as outside text", ""),
+}
+
+
+def _home(site_url: str) -> str:
+    """The homepage. Every decision shown comes from replaying the attack through the guard; a change stops the build."""
+    spec = importlib.util.spec_from_file_location("exploit_gallery", GALLERY)
+    assert spec and spec.loader
+    gallery = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = gallery  # its dataclasses look their module up
+    spec.loader.exec_module(gallery)
+    e, runs = html.escape, {}
+    for case in gallery.CASES:
+        runs[case.id] = gallery.run_case(case)
+        if any(got != step.expect for step, got, _ in runs[case.id]):
+            raise SystemExit(f"homepage: the guard's decisions on {case.id} differ from the recorded ones")
+    first = runs["github-issue-to-public-pr"]
+    steps = "".join(
+        f'<li class="{got}"><div class="top"><code>{e(step.tool)}</code><b>{"Refused" if got == "deny" else "Allowed"}'
+        f"</b></div><p>{e(words)}</p></li>" for (step, got, _), words in zip(first, HOME_STEPS, strict=True))
+    attacks = ""
+    for cid, (title, source, url) in HOME_ATTACKS.items():
+        stopped = any(got == "deny" for _, got, _ in runs[cid])
+        source = f'<a href="{e(url)}">{e(source)}</a>' if url else e(source)
+        attacks += (f'<tr><td>{e(title)}<span>{source}</span></td>'
+                    f'<td class="{"ok" if stopped else "no"}">{"Blocked" if stopped else "Not blocked"}</td></tr>')
+    desc = ("Raivana is an open-source guard for AI agents and MCP servers. Once an agent has read private data and "
+            "outside text, it refuses the next tool call that could send data out.")
+    page = HOME_PAGE.read_text(encoding="utf-8")
+    for key, value in {"desc": e(desc), "site": e(site_url), "repo": REPO_URL, "steps": steps,
+                       "attacks": attacks}.items():
+        page = page.replace("{{" + key + "}}", value)
+    return page
+
+
 def _index(s: dict, pdf: bool, site_url: str, transcript: str, snippet: str, trace: str) -> str:
     e = html.escape
     t = s["trifecta"]
@@ -744,12 +798,12 @@ def _index(s: dict, pdf: bool, site_url: str, transcript: str, snippet: str, tra
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Raivana: sample NHI &amp; AI agent access audit</title>
+<title>Raivana: policy output and sample audit</title>
 <meta name="description" content="{e(desc)}">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Raivana: sample NHI &amp; AI agent access audit">
+<meta property="og:title" content="Raivana: policy output and sample audit">
 <meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{e(site_url)}">
+<meta property="og:url" content="{e(site_url)}policies.html">
 <meta property="og:image" content="{e(site_url)}sample_audit_report.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>{CSS}</style>

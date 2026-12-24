@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raivana: stop AI agents from leaking your data</title>
+<meta name="description" content="{{desc}}">
+<link rel="canonical" href="{{site}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Raivana: stop AI agents from leaking your data">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:url" content="{{site}}">
+<meta property="og:image" content="{{site}}raivana-logo.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="raivana-logo.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Raivana","applicationCategory":"SecurityApplication","operatingSystem":"macOS, Linux, Windows","url":"{{site}}","sameAs":["{{repo}}","https://pypi.org/project/raivana/"],"license":"https://www.apache.org/licenses/LICENSE-2.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1020);--ink:light-dark(#101828,#eef1f8);--soft:light-dark(#4a5468,#aab4c8);--line:light-dark(#d9dee8,#2a3450);--blue:#002d85;--link:light-dark(#0a46c2,#8fb4ff);--panel:light-dark(#eef2fb,#141c33);--no:light-dark(#c0271a,#ff8b7d);--ok:light-dark(#14693b,#7fd6a4)}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+a{color:var(--link)}a:focus-visible,button:focus-visible{outline:3px solid #ffb84d;outline-offset:3px}
+.in{max-width:1160px;margin:0 auto;padding-inline:max(20px,4vw)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;overflow-wrap:anywhere}
+header{background:var(--blue);color:#fff}header a{color:#fff}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding-block:18px;font-size:16px}
+nav a{text-decoration:none;padding-block:8px}nav a:hover{text-decoration:underline}
+nav .name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px;margin-right:auto}nav svg{width:30px;height:34px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(32px,5vw,72px);align-items:center;padding-block:clamp(28px,5vw,72px) clamp(44px,6vw,88px)}
+h1{font-size:clamp(36px,4.8vw,56px);line-height:1.06;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
+.hero p{font-size:19px;margin:0 0 26px;color:#dbe5ff;max-width:34em}
+.cmd{display:flex;align-items:center;background:#fff;color:#101828;border-radius:8px;max-width:420px;padding:6px 6px 6px 18px}
+.cmd code{flex:1;font-size:18px}.cmd button{font:inherit;font-weight:600;font-size:16px;background:var(--blue);color:#fff;border:0;border-radius:6px;min-height:44px;padding-inline:20px;cursor:pointer}
+.hero .alt{font-size:16px;margin:16px 0 0}
+.attack{background:#fff;color:#101828;border-radius:12px;padding:24px clamp(18px,2.4vw,30px) 26px}
+.attack h2{font-size:19px;margin:0 0 18px}.attack ol{list-style:none;margin:0;padding:0}
+.attack li{position:relative;padding:0 0 22px 38px}.attack li:last-child{padding-bottom:0}
+.attack li::before{content:"";position:absolute;left:7px;top:5px;width:14px;height:14px;border-radius:50%;background:#14693b}
+.attack li:not(:last-child)::after{content:"";position:absolute;left:13px;top:22px;bottom:-4px;width:2px;background:#b9c4da}
+.attack .deny::before{border-radius:3px;background:#c0271a}
+.attack .top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.attack .top b{white-space:nowrap;font-size:16px;color:#14693b}
+.attack .deny .top b{color:#c0271a;font-size:19px}.attack li p{margin:2px 0 0;font-size:16px;line-height:1.45;color:#4a5468;max-width:none}
+section{padding-block:clamp(44px,6vw,80px)}section+section{border-top:1px solid var(--line)}.fill{background:var(--panel)}
+h2{font-size:clamp(27px,3vw,36px);line-height:1.15;letter-spacing:-.01em;margin:0 0 14px;text-wrap:balance}h3{font-size:20px;margin:0 0 8px}
+section p{margin:0 0 14px;max-width:44em}.soft{color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:32px}.cols p{font-size:16.5px}
+.cols pre{background:var(--panel);padding:12px 14px;border-radius:6px;margin:0 0 14px;white-space:pre-wrap}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(28px,5vw,72px)}
+table{border-collapse:collapse;width:100%}td{border-top:1px solid var(--line);padding:15px 0;vertical-align:top}tr:last-child td{border-bottom:1px solid var(--line)}
+td+td{padding-left:20px;text-align:right;font-weight:700;white-space:nowrap}td span{display:block;color:var(--soft);font-size:16px}.no{color:var(--no)}.ok{color:var(--ok)}
+dl{margin:0}dl div{border-top:1px solid var(--line);padding:15px 0}dt{font-weight:700}dd{margin:2px 0 0;color:var(--soft)}
+footer{background:var(--blue);color:#dbe5ff;padding-block:36px;font-size:16px}footer a{color:#fff}footer p{margin:0 0 10px}footer .links{display:flex;flex-wrap:wrap;gap:8px 24px}
+@media(max-width:860px){.hero,.split,.cols{grid-template-columns:minmax(0,1fr)}nav .name{width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<nav aria-label="Main"><a class="name" href="{{repo}}"><svg viewBox="92 78 216 244" aria-hidden="true" fill="none" stroke="#fff" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"><path d="M200 92C168 108 136 114 112 116c-8 1-12 6-11 14 1 98 33 146 99 178 66-32 98-80 99-178 1-8-3-13-11-14-24-2-56-8-88-24Z"/><path d="M161 146v78M161 146l42 40-42 38M203 186l40-14" stroke-width="10"/><path d="M262 135v74" stroke-width="12"/><g fill="#fff" stroke="none"><circle cx="161" cy="146" r="18"/><circle cx="161" cy="224" r="18"/><circle cx="204" cy="186" r="17"/><path d="M233 158l20 11-14 19z"/></g></svg>raivana</a>
+<a href="#how">How it works</a><a href="#attacks">Attacks</a><a href="servers/index.html">Servers</a><a href="{{repo}}/blob/main/docs/guide.md">Docs</a><a href="{{repo}}">GitHub</a></nav>
+<div class="hero"><div>
+<h1>Stop a hijacked AI agent from leaking your data</h1>
+<p>Once an agent has read private data and text from an outsider, Raivana refuses the next tool call that could send data out.</p>
+<div class="cmd"><code id="cmd">uvx raivana scan</code><button id="copy" type="button">Copy</button></div>
+<p class="alt">Finds risky MCP setups on your machine. Runs offline, with no account. Or <a href="check/index.html">check a config in your browser</a>.</p>
+</div>
+<div class="attack"><h2>A real attack on the GitHub MCP server, replayed</h2><ol>{{steps}}</ol></div>
+</div></div></header>
+<main>
+<section id="how"><div class="in"><h2>Each tool is fine. The combination leaks.</h2>
+<p>An agent that can read your private data, read text written by strangers, and send data out can be told by that text to send your data away. Simon Willison named this the <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">lethal trifecta</a>.</p>
+<div class="cols">
+<div><h3>Find it</h3><pre>uvx raivana scan</pre><p>Reads your MCP configs and shows which servers combine into that chain. It doesn’t start them or connect to them.</p></div>
+<div><h3>Block it</h3><pre>uvx raivana guard install</pre><p>Adds a check before each MCP tool call in Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and Devin Desktop.</p></div>
+<div><h3>Run it on your policy engine</h3><pre>uvx raivana translate</pre><p>Turns plain-English rules into <a href="opa/index.html">OPA</a> or Cedar policy. Gateways can ask it for decisions over <a href="authzen/index.html">AuthZEN</a>.</p></div>
+</div><p class="soft" style="margin:26px 0 0">Decisions come from fixed rules, never from a model, so the same calls always get the same answer.</p></div></section>
+<section id="attacks" class="fill"><div class="in split"><div><h2>Published attacks, including one it misses</h2>
+<p>These are the tool calls from public write-ups, sent through the guard you install. They run again each time this page is built.</p>
+<p><a href="{{repo}}/tree/main/examples/exploit_gallery">Run them yourself</a></p></div>
+<table><tbody>{{attacks}}</tbody></table></div></section>
+<section><div class="in split"><div><h2>What it doesn’t do</h2><p class="soft">Know these before you rely on it.</p></div><dl>
+<div><dt>It doesn’t see shell commands</dt><dd>The guard covers MCP tool calls. Use your client’s sandbox for the shell.</dd></div>
+<div><dt>It doesn’t detect injected instructions</dt><dd>It stops the step where data could leave, whatever the text said.</dd></div>
+<div><dt>It sometimes refuses work you wanted</dt><dd>After reading a public issue and a private file, a pull request you asked for is refused too. Start a new session for that step.</dd></div>
+<div><dt>It watches one session at a time</dt><dd>Data passed in a message between separate agent sessions isn’t tracked.</dd></div>
+</dl></div></section>
+<section class="fill"><div class="in split"><div><h2>Check us before you trust us</h2><p class="soft">A security tool should be easy to verify.</p></div><dl>
+<div><dt><a href="https://pypi.org/project/raivana/#files">Releases you can trace</a></dt><dd>Each package on PyPI carries a signed record of the GitHub build that made it.</dd></div>
+<div><dt><a href="https://www.bestpractices.dev/projects/18498">OpenSSF Best Practices: passing</a></dt><dd>Our answers to every criterion are public. See also our <a href="https://scorecard.dev/viewer/?uri=github.com/michaelcgood/raivana">OpenSSF Scorecard</a>.</dd></div>
+<div><dt><a href="{{repo}}/security/advisories">We publish our own security bugs</a></dt><dd>With affected versions and the fix. <a href="{{repo}}/blob/main/SECURITY.md">Report one privately</a>.</dd></div>
+<div><dt>Reviewed and listed elsewhere</dt><dd>In the <a href="https://www.openpolicyagent.org/ecosystem/entry/raivana">Open Policy Agent ecosystem</a>, the <a href="https://github.com/oxsecurity/megalinter/pull/9983">MegaLinter plugin catalog</a> and <a href="https://marketplace.dify.ai/plugins/michaelcgood/raivana">Dify’s plugin marketplace</a>.</dd></div>
+</dl></div></section>
+<section><div class="in split"><div><h2>Who makes it</h2></div><div>
+<p>Raivana is made by Michael Good and Benjamin Coffinberger, the inventors of <a href="https://patents.google.com/patent/US10606957B1/en">US patent 10,606,957</a> on turning written policy into access rules.</p>
+<p>It is open source under Apache 2.0, which <a href="{{repo}}/blob/main/PATENTS.md">includes a patent license</a>. Commercial support is available from <a href="https://vectoraccessgroup.com">Vector Access Group</a>.</p></div></div></section>
+</main>
+<footer><div class="in"><p class="links"><a href="{{repo}}#getting-started">Get started</a><a href="check/index.html">Browser check</a><a href="servers/index.html">Server catalog</a><a href="opa/index.html">OPA guide</a><a href="authzen/index.html">AuthZEN guide</a><a href="policies.html">Policy output and sample audit</a><a href="{{repo}}/blob/main/CHANGELOG.md">Changelog</a></p><p>Raivana is a trademark of its authors.</p></div></footer>
+<script>{const b=document.getElementById('copy');b.onclick=async()=>{try{await navigator.clipboard.writeText('uvx raivana scan');b.textContent='Copied'}catch{getSelection().selectAllChildren(document.getElementById('cmd'));b.textContent='Selected'}setTimeout(()=>b.textContent='Copy',1800)}}</script>
+</body>
+</html>

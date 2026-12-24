@@ -37,7 +37,7 @@ uvx raivana scan
 or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
 
 To try it without installing anything, paste a config into the
-[in-browser checker](https://michaelcgood.github.io/raivana/check/). It runs the same code in your browser, and nothing
+[in-browser checker](https://raivana.dev/check/). It runs the same code in your browser, and nothing
 you paste leaves the page.
 
 raivana looks for configs from Claude Code (user and project), Claude Desktop, Cursor, VS Code, Copilot CLI,
@@ -234,7 +234,7 @@ filesystem, fetch, git, GitHub, GitLab, Azure DevOps, Atlassian (Jira and Conflu
 Slack, WhatsApp, Telegram, Playwright, Chrome DevTools, Context7, Supabase, Brave Search, Exa, Firecrawl, Tavily,
 PostgreSQL, Postgres MCP Pro, MySQL, DBHub, Kubernetes, Grafana, Desktop Commander, memory, Obsidian and Figma
 (Framelink). For other servers raivana guesses from the
-package name and arguments and marks the finding as `RVN002`. The [server catalog](https://michaelcgood.github.io/raivana/servers/)
+package name and arguments and marks the finding as `RVN002`. The [server catalog](https://raivana.dev/servers/)
 shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
 [request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
@@ -273,7 +273,7 @@ the session, or that a page is on your internal network: keep the default if the
 The same rule can run outside the client. `raivana serve-authzen` is a decision point that implements the
 [OpenID AuthZEN](https://openid.net/specs/authorization-api-1_0.html) Authorization API for MCP tool calls. The
 gateway sends the session's state with each request, so the server itself keeps none. It can evaluate with its
-built-in engine, Rego or Cedar. See the [AuthZEN guide](https://michaelcgood.github.io/raivana/authzen/) and the
+built-in engine, Rego or Cedar. See the [AuthZEN guide](https://raivana.dev/authzen/) and the
 [test vectors](examples/authzen/).
 
 | Where | How |
@@ -305,11 +305,11 @@ raivana started as a policy compiler, and that part is still here:
   NGAC. `raivana check` reports conflicting or unreachable rules, and `raivana verify` runs the generated Rego and
   Cedar through OPA and Cedar and compares their decisions. Cedar output comes with a schema, and `verify` runs
   Cedar's strict validator with it. See the
-  [OPA guide](https://michaelcgood.github.io/raivana/opa/).
+  [OPA guide](https://raivana.dev/opa/).
 - `raivana scan --aws`, `--github`, `--okta` and `--entra` list non-human identities, such as service accounts and
   tokens, without changing anything. `raivana audit` checks them against a written policy and maps the results to
   the OWASP NHI Top 10. `raivana demo-audit` produces a
-  [sample report](https://michaelcgood.github.io/raivana/sample_audit_report.html) for a made-up company.
+  [sample report](https://raivana.dev/sample_audit_report.html) for a made-up company.
 - `raivana mcp` runs raivana as an MCP server. `raivana serve` starts a local web UI and REST API.
 
 Install options, engine details, accuracy numbers and known limitations are in [docs/guide.md](docs/guide.md).

@@ -47,14 +47,14 @@ def test_site_numbers_come_from_the_generated_files(site):
     assert stats["identities"] == 30 and stats["findings"] == 70
     assert stats["verified"] == stats["high_critical"] > 0 and stats["conflicts"] == 0
     assert stats["trifecta"] == {"exfiltrated_without": 3, "exfiltrated_with": 0}
-    index = (out / "index.html").read_text(encoding="utf-8")
+    index = (out / "policies.html").read_text(encoding="utf-8")
     assert f"<b>{stats['verified']} / {stats['high_critical']}</b>" in index
     assert 'content="https://example.test/raivana/sample_audit_report.png"' in index
 
 
 def test_every_relative_link_on_the_landing_page_resolves(site):
     out, _ = site
-    index = (out / "index.html").read_text(encoding="utf-8")
+    index = (out / "policies.html").read_text(encoding="utf-8")
     assert "A non-human identity (NHI) is" in index and 'href="opa/index.html"' in index
     links = re.findall(r'(?:href|src)="([^"#:]+)"', index)
     assert len(links) > 15
@@ -64,7 +64,7 @@ def test_every_relative_link_on_the_landing_page_resolves(site):
 
 def test_hero_traces_one_request_from_input_to_opa_decision(site):
     out, _ = site
-    index = (out / "index.html").read_text(encoding="utf-8")
+    index = (out / "policies.html").read_text(encoding="utf-8")
     hero = index[index.index("<header>"):index.index("</header>")]
     assert "uvx raivana scan" in hero and "servers/index.html" in hero
     assert "A non-human identity (NHI) is" in index and "--target rego" in index and "No Cedar" in index
@@ -139,3 +139,16 @@ def test_browser_checker_ships_the_wheel_it_loads(site):
     assert re.fullmatch(r"raivana-[\w.]+-py3-none-any\.whl", wheel) and (root / "check" / wheel).is_file()
     assert 'href="check/index.html"' in (root / "index.html").read_text(encoding="utf-8")
     assert "check/index.html" in (root / "sitemap.xml").read_text(encoding="utf-8")
+
+
+def test_homepage_shows_the_guards_own_decisions(site):
+    out, _ = site
+    page = (out / "index.html").read_text(encoding="utf-8")
+    assert "{{" not in page and "<title>Raivana: stop AI agents from leaking your data</title>" in page
+    assert re.findall(r'<li class="(\w+)">', page) == ["allow", "allow", "deny"]
+    assert page.count(">Blocked</td>") == 3 and page.count(">Not blocked</td>") == 1
+    assert '<link rel="canonical" href="https://example.test/raivana/">' in page
+    links = re.findall(r'(?:href|src)="([^"#:]+)"', page)
+    assert "policies.html" in links and all((out / link).is_file() for link in links)
+    # nothing is loaded from another site
+    assert not re.findall(r'<(?:script|img|iframe)[^>]+src="https?:|<link rel="(?:stylesheet|preconnect)', page)
