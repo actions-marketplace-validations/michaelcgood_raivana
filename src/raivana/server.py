@@ -16,11 +16,11 @@ import secrets
 import uuid
 from collections import OrderedDict
 from importlib import resources
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from . import __version__
 from .analysis import analyze, evaluate
@@ -29,7 +29,7 @@ from .composer import ENGINES, PolicyComposer, TranslationResult
 from .config import load_env
 from .engines.llm import MODEL_ALIASES, llm_available
 from .generators import FORMATS, generate_all
-from .ir import AccessRequest, Policy
+from .ir import AccessRequest, Policy, check_policy_id
 from .validate import check_policy
 
 load_env()
@@ -72,6 +72,9 @@ def _payload(sid: str, result: TranslationResult) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- models
+PolicyId = Annotated[str, AfterValidator(check_policy_id)]
+
+
 class TranslateBody(BaseModel):
     text: str
     engine: str = "auto"
@@ -79,7 +82,7 @@ class TranslateBody(BaseModel):
     route: str = "fixed"
     effort: str = "medium"
     formats: list[str] = Field(default_factory=lambda: list(FORMATS))
-    policy_id: Optional[str] = None
+    policy_id: Optional[PolicyId] = None
     threshold: float = 0.6
 
 
@@ -104,7 +107,7 @@ class ReportBody(BaseModel):
     engine: str = "rules"
     title: Optional[str] = None
     prepared_for: Optional[str] = None
-    policy_id: Optional[str] = None
+    policy_id: Optional[PolicyId] = None
     n: int = 300
 
 
