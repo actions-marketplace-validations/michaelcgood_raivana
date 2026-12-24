@@ -52,9 +52,9 @@ ignore:
     servers: [playwright]
     reason: e2e browser tests
   - rule: RVN001
-    servers: [fetch]
+    servers: [filesystem, fetch]
     client: claude_code
-    reason: fetch only reaches public docs
+    reason: docs-only filesystem root
   - rule: RVN005
     servers: fetch
     reason: pinned in the devcontainer image
@@ -86,13 +86,13 @@ def test_partial_acceptance_still_fails_on_the_rest(repo):
     write_ignore(repo, "ignore:\n  - rule: RVN001\n    servers: [playwright]\n    reason: e2e tests\n")
     result = scan(".", "--fail-on", "low")
     assert result.exit_code == 1
-    assert len(re.findall(COUNT_REGEX, result.output)) == 2  # fetch alone, and RVN005
+    assert len(re.findall(COUNT_REGEX, result.output)) == 2  # fetch + filesystem, and RVN005
     assert scan(".", "--fail-on", "low", "--format", "json").exit_code == 1
 
 
 def test_servers_must_match_exactly(repo):
-    # a different server set is a different finding (fetch alone is the trifecta now)
-    write_ignore(repo, "ignore:\n  - rule: RVN001\n    servers: [filesystem, fetch]\n    reason: x\n")
+    # a subset of the trifecta's servers is a different finding
+    write_ignore(repo, "ignore:\n  - rule: RVN001\n    servers: [fetch]\n    reason: x\n")
     result = scan(".", "--fail-on", "low")
     assert result.exit_code == 1
     assert "matches no finding" in result.output

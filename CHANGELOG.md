@@ -7,6 +7,13 @@
   were invisible, so a call that completed the trifecta was allowed. Such a session now counts as holding private data
   and untrusted input, and tools that can send data out are refused. Send the full history to have it checked.
 - **LiteLLM guardrail: a tool that matches no setting is logged once**, because its calls are not checked.
+- **MegaLinter plugin** installs raivana 0.3.11. Native lock regenerated.
+
+## 0.3.11 - 2026-12-23
+
+- **Guard: a second web fetch is no longer refused on its own.** 0.3.10 counted `fetch` as a private read, because a
+  URL can point to an internal service. That gave the one server all three legs, so any session was blocked at its
+  second fetch. It is untrusted input and egress again, and is still refused once the session holds private data.
 - **MegaLinter plugin** installs raivana 0.3.10. Native lock regenerated.
 
 ## 0.3.10 - 2026-12-23
