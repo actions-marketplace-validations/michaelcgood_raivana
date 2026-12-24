@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from enum import Enum
 from typing import Any, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Category = Literal["subject", "resource", "action", "environment"]
 DataType = Literal["string", "integer", "double", "boolean"]
@@ -146,6 +147,13 @@ class Rule(BaseModel):
         return [*self.subject, *self.resource, *self.environment]
 
 
+def check_policy_id(value: str) -> str:
+    """Refuse a policy id that is not a plain name: it becomes a file name and a comment in generated code."""
+    if value in (".", "..") or re.search(r"[/\\]|^[A-Za-z]:", value) or not value.isprintable():
+        raise ValueError("policy id must be a plain name: no slashes, drive letters, control characters, '.' or '..'")
+    return value
+
+
 class Policy(BaseModel):
     """A policy: an ordered set of rules plus a rule-combining algorithm."""
 
@@ -159,6 +167,11 @@ class Policy(BaseModel):
     policy_type: str = "general"
     source_text: str = ""
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("id")
+    @classmethod
+    def _plain_id(cls, value: str) -> str:
+        return check_policy_id(value)
 
     def fingerprint(self) -> str:
         payload = self.model_dump(mode="json", exclude={"metadata"})

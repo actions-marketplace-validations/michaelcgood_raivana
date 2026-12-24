@@ -43,9 +43,16 @@ def _formats(value: str) -> list[str]:
 def _load_policy(ref: str) -> Policy:
     p = Path(ref)
     if p.exists():
-        return Policy.load(str(p))
+        try:
+            return Policy.load(str(p))
+        except ValueError as e:  # not a policy, or one with an id that is a path
+            raise click.ClickException(f"{ref} is not a valid policy file: {e}") from e
     arch = PolicyArchive()
-    if arch.versions(ref):
+    try:
+        archived = arch.versions(ref)
+    except ValueError:  # a mistyped path, not an archive id
+        archived = []
+    if archived:
         return arch.load(ref)
     raise click.ClickException(f"No policy file or archived policy named '{ref}'.")
 
