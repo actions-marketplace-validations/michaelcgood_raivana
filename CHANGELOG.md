@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.11 - 2026-12-23
 
 - **Guard: a second web fetch is no longer refused on its own.** 0.3.10 counted `fetch` as a private read, because a
   URL can point to an internal service. That gave the one server all three legs, so any session was blocked at its
