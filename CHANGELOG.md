@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Guard: ordinary local edits are allowed.** Looking up documentation, then editing a file or committing, was
+  refused, because every write counted as sending data out. File writes through the official filesystem server, and
+  `git_add` and `git_commit` through the official git server (2026.11.11 or later), are now allowed on ordinary local
+  paths. Hidden, system, synced and remote paths, deletes, checkouts and merges are still refused. The scan and the generated
+  policies are unchanged.
 - **Guard: a signed-out browser can browse.** Playwright started with `--isolated`, and Chrome DevTools started with
   `--isolated`, `--fileNavigations=false` and config file discovery off, begin with no login, so their pages no longer
   count as private data. Until now the second visit or first click was refused. Other setups are treated as before, and

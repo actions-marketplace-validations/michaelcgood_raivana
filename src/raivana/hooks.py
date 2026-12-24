@@ -80,13 +80,21 @@ BUILTINS = __BUILTINS__
 __STATE__
 
 
-def legs_for(tool):
+def legs_for(tool, arguments=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
         for server in sorted(TABLE, key=len, reverse=True):
             if rest.startswith(server + "__"):
                 spec = TABLE[server]
-                return spec["tools"].get(rest[len(server) + 2:], spec["default"]), spec["finding"], spec.get("hint", "")
+                name = rest[len(server) + 2:]
+                legs, hint = spec["tools"].get(name, spec["default"]), spec.get("hint", "")
+                local = spec.get("local_edits")
+                if local and name in local["tools"]:
+                    if stays_local(arguments, local["tools"][name]):
+                        legs = [x for x in legs if x != "E"]
+                    else:
+                        hint = local["hint"]
+                return legs, spec["finding"], hint
         return None, None, ""
     if tool in BUILTINS:
         return BUILTINS[tool], "builtin", ""
@@ -98,7 +106,7 @@ def main():
 __RESOLVE__    tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
-    legs, finding, hint = legs_for(tool)
+    legs, finding, hint = legs_for(tool, data.get("tool_input"))
     if legs is None:
         return 0  # not a tool this hook governs
     session = data.get("session_id")
@@ -346,6 +354,9 @@ def resolve_table(data):
                                     for t, legs in table[name]["tools"].items()}
         elif browser:
             table[name]["hint"] = browser["hint"]
+        local = m.get("local_edits")
+        if local and edits_locally(cfg, local):
+            table[name]["local_edits"] = local
     return table
 '''
 
@@ -360,6 +371,8 @@ def plugin_catalog() -> list[dict[str, Any]]:
                  "default": sorted(m.unknown_tool.legs)}
         if m.signed_out:
             entry["signed_out"] = {**m.signed_out.model_dump(exclude={"public"}), "public": sorted(m.public_tools)}
+        if m.local_edits:
+            entry["local_edits"] = m.local_edits.model_dump()
         out.append(entry)
     return out
 
