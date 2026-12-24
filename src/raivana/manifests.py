@@ -24,7 +24,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ._hook_runtime import pick_manifest, read_only_on, words
+from ._hook_runtime import pick_manifest, read_only_on, signed_out, words
 
 SCHEMA = "raivana.capability-manifest/v1"
 EGRESS_ACTIONS = {"share", "send", "write", "create", "update", "delete", "execute", "upload", "post"}
@@ -94,6 +94,20 @@ class ToolCapability(BaseModel):
                                         "ingests_untrusted"}, exclude_none=True)
 
 
+class SignedOut(BaseModel):
+    """How a browser server is started so that it holds no login: then what its pages show is not private data.
+    Matched by `_hook_runtime.signed_out`; anything not listed here counts as signed in."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    package: str  # regex: the npx package, with the versions that support these options
+    env: str  # prefix of the environment variables the server reads
+    requires: list[str]  # regexes over one option or NAME=value; each must be set
+    harmless: list[str]  # regexes: options that cannot bring in a login, a profile, a config file or local files
+    public: list[str]  # resource types whose content is then not private
+    hint: str  # added to a refusal, for the user
+
+
 class CapabilityManifest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -105,6 +119,7 @@ class CapabilityManifest(BaseModel):
     match: list[str]  # regexes over the URL, package or program that launches the server (case-insensitive)
     names: list[str] = []  # configured server names that identify it when nothing else matches (stored lower case)
     read_only_switches: list[str] = []  # regexes, each matched against one whole setting (see switch_words)
+    signed_out: SignedOut | None = None  # browsers only
     tools: dict[str, ToolCapability]
     unknown_tool: ToolCapability  # what a tool missing from `tools` is assumed to do (conservative)
     notes: list[str] = []
@@ -128,11 +143,20 @@ class CapabilityManifest(BaseModel):
             re.compile(p)
         return v
 
-    def legs(self, read_only: bool = False) -> dict[str, list[str]]:
+    @property
+    def public_tools(self) -> set[str]:
+        """Tools whose private read is only what a page shows: none when the browser is signed out."""
+        public = self.signed_out.public if self.signed_out else []
+        return {n for n, t in self.tools.items() if t.reads_private and t.resource_type in public}
+
+    def tool_legs(self, tool: str, read_only: bool = False, signed_out: bool = False) -> set[str]:
+        return self.tools[tool].legs_for(read_only) - ({"P"} if signed_out and tool in self.public_tools else set())
+
+    def legs(self, read_only: bool = False, signed_out: bool = False) -> dict[str, list[str]]:
         """leg -> tools that supply it (write tools dropped when a read-only switch is on)."""
         out: dict[str, list[str]] = {leg: [] for leg in LEGS}
-        for name, t in self.tools.items():
-            for leg in t.legs_for(read_only):
+        for name in self.tools:
+            for leg in self.tool_legs(name, read_only, signed_out):
                 out[leg].append(name)
         return {k: v for k, v in out.items() if v}
 
@@ -145,6 +169,9 @@ class CapabilityManifest(BaseModel):
         if isinstance(config, str):
             config = {"args": words(config), "url": config if "://" in config else None}
         return read_only_on(config, self.read_only_switches)
+
+    def starts_signed_out(self, config: dict[str, Any]) -> bool:
+        return self.signed_out is not None and signed_out(config, self.signed_out.model_dump())
 
     def to_catalog(self, server: str, read_only: bool = False, vocabulary: str = "guard") -> dict[str, Any]:
         """AuthZEN catalog entries, keyed by the MCP client's tool id `mcp__<server>__<tool>`. `vocabulary="guard"`

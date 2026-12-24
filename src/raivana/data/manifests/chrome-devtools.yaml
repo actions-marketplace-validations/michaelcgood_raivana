@@ -8,7 +8,25 @@ names: [chrome-devtools]
 read_only_switches: []
 notes:
   - "Every page is untrusted input. Navigating to a caller-chosen URL, mocking network responses and running scripts in the page are egress channels."
-  - "By default the server keeps a persistent Chrome profile, so pages may be signed in: snapshots, screenshots, network requests, console output and heap snapshots are private data. With --isolated (a temporary profile) and no sign-ins, drop reads_private from them."
+  - "By default the server keeps a persistent Chrome profile, so pages may be signed in: snapshots, screenshots, network requests, console output and heap snapshots are private data. new_page and navigate_page also open file:// pages, that is local files."
+  - "Started with --isolated and --fileNavigations=false, config file discovery off (CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY=1) and no option that connects to another browser or loads a profile, the browser is signed out, so its pages are not counted as private data. Raivana does not see a sign-in during the session, or that a page is on your internal network."
+signed_out:
+  # 1.11.0 added --fileNavigations and config file discovery
+  package: 'chrome-devtools-mcp(@(latest|1\.(1[1-9]|[2-9]\d|\d{3,})\.\d+|([2-9]|[1-9]\d+)\.\d+\.\d+))?'
+  env: CHROME_DEVTOOLS_MCP_
+  requires:
+    - '--isolated(=true)?'
+    - '--(fileNavigations|file-navigations)=false|--no-(fileNavigations|file-navigations)'
+    - 'CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY=.+'
+  harmless:
+    - '--(headless|slim)(=(true|false))?'
+    - '--(channel|viewport)(=.*)?'
+    - '--(blocked|allowed)(UrlPattern|-url-pattern)(=.*)?'
+    - '--(category(Input|Navigation|Emulation|Performance|Network|Debugging|Memory)|category-(input|navigation|emulation|performance|network|debugging|memory))(=(true|false))?'
+    - '--(no-)?(usageStatistics|usage-statistics|performanceCrux|performance-crux|redactNetworkHeaders|redact-network-headers|javascriptEvaluation|javascript-evaluation)(=(true|false))?'
+    - 'CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=.*'
+  public: [web_page]
+  hint: "If this browser does not need a login, the user can start its server with --isolated and --fileNavigations=false, and with CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY=1 in its environment: its pages then no longer count as private data."
 tools:
   navigate_page: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
   new_page: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
@@ -46,7 +64,7 @@ tools:
   lighthouse_audit: {action: read, resource_type: web_page, ingests_untrusted: true}
   open_devtools: {action: execute, resource_type: web_page}
   reveal_in_devtools: {action: execute, resource_type: web_page}
-  get_devtools_comments: {action: read, resource_type: web_page, reads_private: true}
+  get_devtools_comments: {action: read, resource_type: comment, reads_private: true}
   resolve_devtools_comment: {action: write, resource_type: web_page}
   screencast_start: {action: read, resource_type: web_page}
   screencast_stop: {action: read, resource_type: web_page, reads_private: true, ingests_untrusted: true}

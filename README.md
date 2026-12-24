@@ -238,6 +238,25 @@ package name and arguments and marks the finding as `RVN002`. The [server catalo
 shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
 [request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
+### Browsers
+
+Playwright and Chrome DevTools keep a browser profile that may be signed in, so what a page shows counts as private
+data. After the first page, the guard refuses the next visit or click. If the agent's browser needs no login, start
+it signed out, and it can browse freely until the session reads private data somewhere else:
+
+```json
+{"mcpServers": {
+  "playwright": {"command": "npx", "args": ["-y", "@playwright/mcp@latest", "--isolated"]},
+  "chrome-devtools": {"command": "npx",
+    "args": ["-y", "chrome-devtools-mcp@latest", "--isolated", "--fileNavigations=false"],
+    "env": {"CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY": "1"}}
+}}
+```
+
+This needs Playwright MCP 0.0.55 or Chrome DevTools MCP 1.11.0, or later. An option that could load a login or a
+profile, or one raivana does not know, makes the browser count as signed in. Raivana does not see a sign-in during
+the session, or that a page is on your internal network: keep the default if the agent will do either.
+
 ## Using it with a gateway or agent framework
 
 The same rule can run outside the client. `raivana serve-authzen` is a decision point that implements the

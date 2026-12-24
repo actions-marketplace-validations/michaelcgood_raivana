@@ -60,6 +60,7 @@ class ServerLegs:
     basis: str  # "manifest:<id>", "heuristic:<resource type>" or "unknown"
     legs: dict[str, list[str]] = field(default_factory=dict)  # leg -> tools / reasons
     read_only: bool = False
+    signed_out: bool = False  # a browser that starts with no profile, login or config file
     disabled: bool = False
 
     @property
@@ -97,7 +98,8 @@ def server_legs(entity: Any, manifests: tuple[CapabilityManifest, ...] | None = 
     if m:
         out.read_only = m.read_only(md)
         out.basis = f"manifest:{m.id}"
-        out.legs = m.legs(out.read_only)
+        out.signed_out = m.starts_signed_out(md)
+        out.legs = m.legs(out.read_only, out.signed_out)
         return out
     perms = list(entity.permissions)
     rtype = perms[0].resource_type if perms else None

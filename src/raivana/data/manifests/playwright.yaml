@@ -8,7 +8,20 @@ names: [playwright]
 read_only_switches: []
 notes:
   - "Every page is untrusted input. Navigation to a caller-chosen URL is also an egress channel."
-  - "Snapshots, screenshots and network logs of pages where the browser profile is signed in are private data. With an isolated, signed-out profile, drop reads_private from them."
+  - "By default the browser keeps a persistent profile that may be signed in, so everything a page shows is private data. browser_navigate returns the page too, or a file with it."
+  - "Started with --isolated and no option that loads a login, a profile or a config file, the browser is signed out, so its pages are not counted as private data. Raivana does not see a sign-in during the session, or that a page is on your internal network."
+signed_out:
+  # 0.0.55 is the first version that refuses file:// pages by default
+  package: '@playwright/mcp(@(latest|0\.0\.(5[5-9]|[6-9]\d|\d{3,})|0\.[1-9]\d*\.\d+|[1-9]\d*\.\d+\.\d+))?'
+  env: PLAYWRIGHT_MCP_
+  requires: ['--isolated|PLAYWRIGHT_MCP_ISOLATED=(true|1)']
+  harmless:
+    - '--(headless|no-sandbox|sandbox|mobile|ignore-https-errors|block-service-workers|ignore-roots|snapshot-boxes|no-webmcp|save-session)'
+    - '--(browser|viewport-size|device|user-agent|console-level|codegen|output-dir|output-max-size|image-responses|snapshot-mode|file-paths|test-id-attribute|idle-timeout|timeout-(action|navigation|settle)|allowed-origins|blocked-origins)(=.*)?'
+    - '--caps=(vision|pdf)(,(vision|pdf))*'  # not storage: it loads a saved login from a file
+    - 'PLAYWRIGHT_MCP_(HEADLESS|BROWSER|VIEWPORT_SIZE|DEVICE|USER_AGENT|CONSOLE_LEVEL|OUTPUT_DIR|SANDBOX|IGNORE_HTTPS_ERRORS)=.*'
+  public: [web_page]
+  hint: "If this browser does not need a login, the user can start its server with --isolated: its pages then no longer count as private data."
 tools:
   browser_navigate: {action: fetch, resource_type: web_page, url_arg: url, reads_private: true, ingests_untrusted: true, egress: true}
   browser_navigate_back: {action: fetch, resource_type: web_page, reads_private: true, ingests_untrusted: true}

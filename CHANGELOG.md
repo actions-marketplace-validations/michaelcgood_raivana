@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Guard: a signed-out browser can browse.** Playwright started with `--isolated`, and Chrome DevTools started with
+  `--isolated`, `--fileNavigations=false` and config file discovery off, begin with no login, so their pages no longer
+  count as private data. Until now the second visit or first click was refused. Other setups are treated as before, and
+  the refusal now names the setting. See "Browsers" in the README for what this does not cover.
 - **MegaLinter plugin** installs raivana 0.3.12. Native lock regenerated.
 
 ## 0.3.12 - 2026-12-24

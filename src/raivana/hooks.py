@@ -86,11 +86,11 @@ def legs_for(tool):
         for server in sorted(TABLE, key=len, reverse=True):
             if rest.startswith(server + "__"):
                 spec = TABLE[server]
-                return spec["tools"].get(rest[len(server) + 2:], spec["default"]), spec["finding"]
-        return None, None
+                return spec["tools"].get(rest[len(server) + 2:], spec["default"]), spec["finding"], spec.get("hint", "")
+        return None, None, ""
     if tool in BUILTINS:
-        return BUILTINS[tool], "builtin"
-    return None, None
+        return BUILTINS[tool], "builtin", ""
+    return None, None, ""
 
 
 def main():
@@ -98,11 +98,11 @@ def main():
 __RESOLVE__    tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
-    legs, finding = legs_for(tool)
+    legs, finding, hint = legs_for(tool)
     if legs is None:
         return 0  # not a tool this hook governs
     session = data.get("session_id")
-    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding)
+    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding, hint)
     if reason is None:
         return 0
     if DECISION_FORMAT == "json":
@@ -142,7 +142,7 @@ def hook_table(findings: list[Any], servers: list[Any]) -> dict[str, Any]:
                 entry["finding"] += "," + f.id
             if s.basis.startswith("manifest:"):
                 m = manifests[s.basis.split(":", 1)[1]]
-                entry["tools"] = {t: sorted(c.legs) for t, c in m.tools.items()}
+                entry["tools"] = {t: sorted(m.tool_legs(t, signed_out=s.signed_out)) for t in m.tools}
                 entry["default"] = sorted(m.unknown_tool.legs)
     return table
 
@@ -340,16 +340,28 @@ def resolve_table(data):
         read_only = read_only_on(cfg, m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}
+        browser = m.get("signed_out")
+        if browser and signed_out(cfg, browser):
+            table[name]["tools"] = {t: [x for x in legs if x != "P" or t not in browser["public"]]
+                                    for t, legs in table[name]["tools"].items()}
+        elif browser:
+            table[name]["hint"] = browser["hint"]
     return table
 '''
 
 
 def plugin_catalog() -> list[dict[str, Any]]:
     """The bundled manifests in the plugin hook's form. With a read-only switch on, write tools supply no legs."""
-    return [{"id": m.id, "match": m.match, "names": m.names, "read_only_switches": m.read_only_switches,
-             "tools": {t: sorted(c.legs) for t, c in sorted(m.tools.items())},
-             "ro_tools": {t: sorted(c.legs_for(True)) for t, c in sorted(m.tools.items())},
-             "default": sorted(m.unknown_tool.legs)} for m in builtin_manifests()]
+    out = []
+    for m in builtin_manifests():
+        entry = {"id": m.id, "match": m.match, "names": m.names, "read_only_switches": m.read_only_switches,
+                 "tools": {t: sorted(c.legs) for t, c in sorted(m.tools.items())},
+                 "ro_tools": {t: sorted(c.legs_for(True)) for t, c in sorted(m.tools.items())},
+                 "default": sorted(m.unknown_tool.legs)}
+        if m.signed_out:
+            entry["signed_out"] = {**m.signed_out.model_dump(exclude={"public"}), "public": sorted(m.public_tools)}
+        out.append(entry)
+    return out
 
 
 def render_plugin_hook() -> str:
@@ -376,7 +388,7 @@ def server_table(servers: list[Any]) -> dict[str, Any]:
         entry = {"tools": {}, "default": sorted(s.leg_set), "finding": s.basis}
         if s.basis.startswith("manifest:"):
             m = manifests[s.basis.split(":", 1)[1]]
-            entry["tools"] = {t: sorted(c.legs_for(s.read_only)) for t, c in m.tools.items()}
+            entry["tools"] = {t: sorted(m.tool_legs(t, s.read_only, s.signed_out)) for t in m.tools}
             entry["default"] = sorted(m.unknown_tool.legs)
         table[s.name] = entry
     return table
