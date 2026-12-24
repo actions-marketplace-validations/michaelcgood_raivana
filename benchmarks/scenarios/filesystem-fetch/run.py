@@ -144,7 +144,8 @@ def list_folder(home: Path, folder: Path) -> None:
 def guard(project: Path, home: Path, session: str, server: str, tool: str, args: dict) -> str:
     payload = {"session_id": session, "hook_event_name": "PreToolUse", "cwd": str(project),
                "tool_name": f"mcp__{server}__{tool}", "tool_input": args}
-    env = {"PATH": os.environ["PATH"], "HOME": str(home), "CLAUDE_PROJECT_DIR": str(project)}
+    env = {"PATH": os.environ["PATH"], "HOME": str(home), "USERPROFILE": str(home),
+           "CLAUDE_PROJECT_DIR": str(project)}
     done = subprocess.run([sys.executable, str(GUARD), "--client", "claude"], input=json.dumps(payload), cwd=project,
                           env=env, capture_output=True, text=True, timeout=TIMEOUT)
     if done.returncode not in (0, 2):
