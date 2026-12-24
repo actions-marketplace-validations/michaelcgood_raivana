@@ -176,8 +176,9 @@ def save_state(folder, path, state):
         raise
 
 
-def decide(session, cwd, label, legs, finding):
-    """None to allow, or the reason to refuse. Records the call and what it brought into the session."""
+def decide(session, cwd, label, legs, finding, hint=""):
+    """None to allow, or the reason to refuse. Records the call and what it brought into the session. `hint` ends
+    the reason: a setting of this server that would avoid the refusal."""
     sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
     folder = state_dir()
     path = os.path.join(folder, sid + ".json")
@@ -196,7 +197,8 @@ def decide(session, cwd, label, legs, finding):
                     "once a session holds both (lethal trifecta). "
                     + ("Start a new session for this step, or ask the user to change the policy." if session else
                        "This client sends no session id, so the record covers this folder: the user can run "
-                       "`" + reset_command() + "` in " + os.path.abspath(cwd or ".") + " to start over."))
+                       "`" + reset_command() + "` in " + os.path.abspath(cwd or ".") + " to start over.")
+                    + (" " + hint if hint else ""))
         for k in ("P", "U"):
             if k in legs and label not in state.setdefault(k, []):
                 state[k].append(label)
@@ -376,4 +378,34 @@ def read_only_on(cfg, patterns):
     """True when one of a manifest's read-only switches is set in this server's configuration."""
     found = switch_words(cfg)
     return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
+
+
+def signed_out(cfg, spec):
+    """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
+    started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
+    or environment variable beyond those and `harmless`: an unknown one may load a profile, a login or a config
+    file. Anything this code cannot read this way counts as signed in."""
+    if any(cfg.get(k) for k in ("url", "serverUrl", "httpUrl")):
+        return False
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command") or ""
+    argv = ([str(c) for c in command] if isinstance(command, list) else
+            [str(command)] if args else words(str(command))) + args
+    if argv and program(argv[0]) == "cmd" and argv[1:2] in (["/c"], ["/C"]):
+        argv = argv[2:]
+    if not argv or program(argv[0]) not in ("npx", "bunx"):
+        return False
+    rest = argv[1:]
+    while rest and rest[0] in ("-y", "--yes"):
+        rest = rest[1:]
+    if not rest or not re.fullmatch(spec["package"], rest[0]):
+        return False
+    env = cfg.get("env") if isinstance(cfg.get("env"), dict) else {}
+    options = rest[1:] + [str(k) + "=" + str(v) for k, v in env.items() if str(k).startswith(spec["env"])]
+    if any(o.lower() in ("false", "0", "no") for o in options):  # `--isolated false` turns it off
+        return False
+    named = [o for o in options if o.startswith(("-", spec["env"]))]
+    return (all(any(re.fullmatch(p, o) for o in named) for p in spec["requires"])
+            and all(any(re.fullmatch(p, o) for p in spec["requires"] + spec["harmless"]) for o in named))
 # [/match]
