@@ -312,6 +312,18 @@ These tools can be used together: a description scanner looks for poisoned tools
 combine, and your gateway or client enforces the result. The other projects are described from their READMEs as
 of December 2026. If something here is wrong, please open an issue.
 
+## Design partners and pilots
+
+Rolling out coding agents across a team? We are working with a small number
+of platform and AppSec teams as design partners. Run `uvx raivana scan`
+against your team's configs, then book a 15-minute readout: we walk the
+findings together — what is noise, what is real, and what you would want
+governed centrally. The findings are yours either way.
+[Book a readout](mailto:michael@vectoraccessgroup.com?subject=Raivana%20design-partner%20readout) · Commercial support: [Vector Access Group](https://vectoraccessgroup.com)
+
+If raivana found a chain in your setup, a star helps other developers find
+it before their agent does.
+
 ## Contributing
 
 Bug reports and false positives are welcome as issues. For code, see [CONTRIBUTING.md](CONTRIBUTING.md).
