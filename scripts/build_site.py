@@ -59,7 +59,7 @@ GALLERY = ROOT / "examples" / "exploit_gallery" / "run.py"
 AUTHZEN_DIR = ROOT / "examples" / "authzen"
 SNIPPET_POLICY = "AI agents can read customer records.\nAI agents cannot delete anything.\n"
 REPO_URL = "https://github.com/michaelcgood/raivana"
-SITE_URL = "https://michaelcgood.github.io/raivana/"
+SITE_URL = "https://raivana.dev/"
 
 # served as text so a click shows the file instead of downloading it (GitHub Pages types .cedar/.rego as binary)
 TEXT_COPIES = (".cedar", ".cedarschema", ".rego", ".jsonl")

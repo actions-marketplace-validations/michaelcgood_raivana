@@ -1,7 +1,7 @@
 name: Pages
 
-# Publishes the sample audit report and every file behind it to GitHub Pages
-# (https://michaelcgood.github.io/raivana/), rebuilt from source by running Raivana itself.
+# Publishes the homepage, the guides and the sample audit report to GitHub Pages
+# (https://raivana.dev/), rebuilt from source by running Raivana itself.
 on:
   push:
     branches: [main]

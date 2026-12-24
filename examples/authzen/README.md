@@ -6,7 +6,7 @@ or resource read may proceed. The answer comes from a compiled policy evaluated 
 (Rego v1) or Cedar. No language model is in the decision path.
 
 This folder holds eleven vectors that pin down that behavior, plus the Rego the policy compiles to.
-Site guide: <https://michaelcgood.github.io/raivana/authzen/>
+Site guide: <https://raivana.dev/authzen/>
 
 ```bash
 raivana serve-authzen --as-of 2026-12-01T12:00:00Z      # the vectors' fixed clock; omit for real time
