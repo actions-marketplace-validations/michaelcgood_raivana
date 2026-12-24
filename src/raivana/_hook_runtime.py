@@ -176,8 +176,9 @@ def save_state(folder, path, state):
         raise
 
 
-def decide(session, cwd, label, legs, finding):
-    """None to allow, or the reason to refuse. Records the call and what it brought into the session."""
+def decide(session, cwd, label, legs, finding, hint=""):
+    """None to allow, or the reason to refuse. Records the call and what it brought into the session. `hint` ends
+    the reason: a setting of this server that would avoid the refusal."""
     sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
     folder = state_dir()
     path = os.path.join(folder, sid + ".json")
@@ -196,13 +197,48 @@ def decide(session, cwd, label, legs, finding):
                     "once a session holds both (lethal trifecta). "
                     + ("Start a new session for this step, or ask the user to change the policy." if session else
                        "This client sends no session id, so the record covers this folder: the user can run "
-                       "`" + reset_command() + "` in " + os.path.abspath(cwd or ".") + " to start over."))
+                       "`" + reset_command() + "` in " + os.path.abspath(cwd or ".") + " to start over.")
+                    + (" " + hint if hint else ""))
         for k in ("P", "U"):
             if k in legs and label not in state.setdefault(k, []):
                 state[k].append(label)
         save_state(folder, path, state)
         log(folder, dict(entry, decision="allow", rule="no-trifecta-yet"))
     return None
+
+
+SHARED_FOLDER = re.compile(r"^(/Volumes/|/net/|/Network/|[/\\]{2})|Mobile Documents|CloudStorage|Dropbox|OneDrive|"
+                           r"Google ?Drive|iCloud", re.I)
+# Not hidden, but holds programs, or settings that start them (LaunchAgents, Startup, a client's own config).
+SYSTEM_FOLDER = re.compile(r"^(/private)?/(etc|usr|opt|bin|sbin|Library|System)/|^/Users/[^/]+/Library(/|$)|"
+                           r"^[A-Z]:[/\\](Windows|Program)|[/\\]AppData[/\\](?!Local[/\\]Temp[/\\])", re.I)
+
+
+def stays_local(arguments, keys):
+    """True when a call only changes ordinary files on this machine: each argument in `keys` is an absolute path
+    with no hidden file or folder in it, as written and after following links. Hidden ones hold settings that run
+    commands (.git/config, .husky, .vscode, .claude, .zshrc), so a write there can send data out later; a file named
+    HEAD can turn a plain folder into a git repository with settings of its own. System folders, and folders that
+    are synced or on another machine, do not count either. Anything unclear is False."""
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            return False
+    if not isinstance(arguments, dict) or not keys:
+        return False
+    for key in keys:
+        path = arguments.get(key)
+        if not isinstance(path, str) or not path.isprintable():
+            return False
+        path = os.path.expanduser(path)
+        if not os.path.isabs(path):
+            return False
+        for p in (path, os.path.realpath(path)):
+            if SHARED_FOLDER.search(p) or SYSTEM_FOLDER.search(p) or any(re.match(r"\.|head[ .]*$|git~", part, re.I)
+                                              for part in re.split(r"[/\\]", p)):
+                return False
+    return True
 # [/state]
 
 
@@ -376,4 +412,46 @@ def read_only_on(cfg, patterns):
     """True when one of a manifest's read-only switches is set in this server's configuration."""
     found = switch_words(cfg)
     return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
+
+
+def launched(cfg):
+    """(program, package, options after it) for a local server started with npx, bunx or uvx, else None."""
+    if any(cfg.get(k) for k in ("url", "serverUrl", "httpUrl")):
+        return None
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command") or ""
+    argv = ([str(c) for c in command] if isinstance(command, list) else
+            [str(command)] if args else words(str(command))) + args
+    if argv and program(argv[0]) == "cmd" and argv[1:2] in (["/c"], ["/C"]):
+        argv = argv[2:]
+    if not argv or program(argv[0]) not in ("npx", "bunx", "uvx"):
+        return None
+    rest = argv[1:]
+    while rest and rest[0] in ("-y", "--yes"):
+        rest = rest[1:]
+    return (program(argv[0]), rest[0], rest[1:]) if rest else None
+
+
+def edits_locally(cfg, spec):
+    """True when the server is certain to run on this machine, at a version whose `tools` only change files."""
+    found = launched(cfg)
+    return bool(found and re.fullmatch(spec["package"], found[1]))
+
+
+def signed_out(cfg, spec):
+    """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
+    started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
+    or environment variable beyond those and `harmless`: an unknown one may load a profile, a login or a config
+    file. Anything this code cannot read this way counts as signed in."""
+    found = launched(cfg)
+    if not found or found[0] == "uvx" or not re.fullmatch(spec["package"], found[1]):
+        return False
+    env = cfg.get("env") if isinstance(cfg.get("env"), dict) else {}
+    options = found[2] + [str(k) + "=" + str(v) for k, v in env.items() if str(k).startswith(spec["env"])]
+    if any(o.lower() in ("false", "0", "no") for o in options):  # `--isolated false` turns it off
+        return False
+    named = [o for o in options if o.startswith(("-", spec["env"]))]
+    return (all(any(re.fullmatch(p, o) for o in named) for p in spec["requires"])
+            and all(any(re.fullmatch(p, o) for p in spec["requires"] + spec["harmless"]) for o in named))
 # [/match]

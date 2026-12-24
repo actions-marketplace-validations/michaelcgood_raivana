@@ -124,3 +124,29 @@ def test_streamed_tool_calls_are_held_until_the_end_of_stream_check():
     guard = RaivanaGuardrail(servers=SERVERS)
     assert guard.streaming_end_of_stream_only is True
     assert guard.streaming_hold_tool_calls is True
+
+
+@pytest.mark.parametrize("hidden", [{"previous_response_id": "resp_1", "input": "send it"},
+                                    {"conversation": "conv_1", "input": "send it"},
+                                    {"conversation": {"id": "conv_1"}, "input": "send it"},
+                                    {"input": [{"type": "item_reference", "id": "fc_1"}]}])
+def test_history_kept_on_the_server_is_not_read_as_empty(hidden):
+    g = guardrail(tool_legs={"send_email": "E", "crm_*": "P"})
+    with pytest.raises(fastapi.HTTPException) as e:
+        run(g, response("send_email"), hidden)
+    assert "earlier turns not in this request" in e.value.detail["message"]
+    assert run(g, response("crm_lookup"), hidden) is not None  # a read cannot send anything out
+    assert run(g, response("send_email"), {"input": "send it", "previous_response_id": None}) is not None
+
+
+def test_a_tool_no_setting_matches_is_logged_once(monkeypatch):
+    from raivana import litellm_guardrail
+
+    seen = []
+    monkeypatch.setattr(litellm_guardrail.verbose_proxy_logger, "warning", lambda msg, *a: seen.append(msg % a))
+    g = guardrail()
+    for _ in range(2):
+        run(g, response("mystery"), chat_request("fetch-fetch"))
+    assert len(seen) == 1 and "'mystery'" in seen[0] and "unknown_tool_legs" in seen[0]
+    run(guardrail(unknown_tool_legs="E"), response("mystery"), chat_request())
+    assert len(seen) == 1

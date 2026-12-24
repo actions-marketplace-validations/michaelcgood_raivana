@@ -155,7 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.11
+      - uses: michaelcgood/raivana@v0.3.13
 ```
 
 | Input | Default | Description |
@@ -207,7 +207,7 @@ To check before each commit, add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/michaelcgood/raivana
-    rev: v0.3.11
+    rev: v0.3.13
     hooks:
       - id: raivana-scan
 ```
@@ -237,6 +237,36 @@ PostgreSQL, Postgres MCP Pro, MySQL, DBHub, Kubernetes, Grafana, Desktop Command
 package name and arguments and marks the finding as `RVN002`. The [server catalog](https://michaelcgood.github.io/raivana/servers/)
 shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
 [request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
+
+### Local edits
+
+Writes count as sending data out, because a file can be synced, shared or run later. The guard looks closer at the
+official filesystem and git servers: writing an ordinary file on this machine, `git_add` and `git_commit` stay
+allowed. It still refuses deletes, checkouts and merges, and any path with a hidden file or folder, such as
+`.git/config` or `.claude/settings.json`, or in a system folder such as
+`~/Library`, because those can run commands. Synced folders are refused when the path shows it
+(Dropbox, OneDrive, iCloud Drive), but a synced Desktop or Documents folder looks like any other. Nor can the guard tell
+whether you will later run or publish what was written: review it first. The scan does not see paths, so it still
+reports these servers.
+
+### Browsers
+
+Playwright and Chrome DevTools keep a browser profile that may be signed in, so what a page shows counts as private
+data. After the first page, the guard refuses the next visit or click. If the agent's browser needs no login, start
+it signed out, and it can browse freely until the session reads private data somewhere else:
+
+```json
+{"mcpServers": {
+  "playwright": {"command": "npx", "args": ["-y", "@playwright/mcp@latest", "--isolated"]},
+  "chrome-devtools": {"command": "npx",
+    "args": ["-y", "chrome-devtools-mcp@latest", "--isolated", "--fileNavigations=false"],
+    "env": {"CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY": "1"}}
+}}
+```
+
+This needs Playwright MCP 0.0.55 or Chrome DevTools MCP 1.11.0, or later. An option that could load a login or a
+profile, or one raivana does not know, makes the browser count as signed in. Raivana does not see a sign-in during
+the session, or that a page is on your internal network: keep the default if the agent will do either.
 
 ## Using it with a gateway or agent framework
 

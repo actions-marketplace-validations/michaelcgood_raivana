@@ -1186,6 +1186,56 @@ CATALOG = [
     "U"
    ]
   },
+  "signed_out": {
+   "env": "CHROME_DEVTOOLS_MCP_",
+   "harmless": [
+    "--(headless|slim)(=(true|false))?",
+    "--(channel|viewport)(=.*)?",
+    "--(blocked|allowed)(UrlPattern|-url-pattern)(=.*)?",
+    "--(category(Input|Navigation|Emulation|Performance|Network|Debugging|Memory)|category-(input|navigation|emulation|performance|network|debugging|memory))(=(true|false))?",
+    "--(no-)?(usageStatistics|usage-statistics|performanceCrux|performance-crux|redactNetworkHeaders|redact-network-headers|javascriptEvaluation|javascript-evaluation)(=(true|false))?",
+    "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS=.*"
+   ],
+   "hint": "If this browser does not need a login, the user can start its server with --isolated and --fileNavigations=false, and with CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY=1 in its environment: its pages then no longer count as private data.",
+   "package": "chrome-devtools-mcp(@(latest|1\\.(1[1-9]|[2-9]\\d|\\d{3,})\\.\\d+|([2-9]|[1-9]\\d+)\\.\\d+\\.\\d+))?",
+   "public": [
+    "analyze_heapsnapshot_contexts",
+    "compare_heapsnapshots",
+    "evaluate",
+    "evaluate_script",
+    "execute_3p_developer_tool",
+    "execute_webmcp_tool",
+    "get_console_message",
+    "get_heapsnapshot_class_nodes",
+    "get_heapsnapshot_details",
+    "get_heapsnapshot_dominators",
+    "get_heapsnapshot_duplicate_strings",
+    "get_heapsnapshot_edges",
+    "get_heapsnapshot_object_details",
+    "get_heapsnapshot_retainers",
+    "get_heapsnapshot_retaining_paths",
+    "get_heapsnapshot_summary",
+    "get_network_request",
+    "list_console_messages",
+    "list_network_requests",
+    "list_pages",
+    "navigate",
+    "navigate_page",
+    "new_page",
+    "performance_stop_trace",
+    "query_heapsnapshot_objects",
+    "screencast_stop",
+    "screenshot",
+    "take_heapsnapshot",
+    "take_screenshot",
+    "take_snapshot"
+   ],
+   "requires": [
+    "--isolated(=true)?",
+    "--(fileNavigations|file-navigations)=false|--no-(fileNavigations|file-navigations)",
+    "CHROME_DEVTOOLS_MCP_NO_CONFIG_DISCOVERY=.+"
+   ]
+  },
   "tools": {
    "analyze_heapsnapshot_contexts": [
     "P",
@@ -1810,6 +1860,32 @@ CATALOG = [
    "P"
   ],
   "id": "filesystem",
+  "local_edits": {
+   "hint": "Edits to ordinary local files are allowed: use absolute paths, with no hidden, system or synced folder.",
+   "package": "@modelcontextprotocol/server-filesystem(@[\\w.\\-]+)?",
+   "tools": {
+    "append_file": [
+     "path"
+    ],
+    "copy_file": [
+     "source",
+     "destination"
+    ],
+    "create_directory": [
+     "path"
+    ],
+    "edit_file": [
+     "path"
+    ],
+    "move_file": [
+     "source",
+     "destination"
+    ],
+    "write_file": [
+     "path"
+    ]
+   }
+  },
   "match": [
    "server-filesystem"
   ],
@@ -2001,6 +2077,18 @@ CATALOG = [
    "P"
   ],
   "id": "git",
+  "local_edits": {
+   "hint": "Local commits are allowed: use an absolute repo_path, with no hidden, system or synced folder.",
+   "package": "mcp-server-git((@|==)(2026\\.1[12]\\.\\d+|20(2[7-9]|[3-9]\\d)\\.\\d+\\.\\d+)|@latest)?",
+   "tools": {
+    "git_add": [
+     "repo_path"
+    ],
+    "git_commit": [
+     "repo_path"
+    ]
+   }
+  },
   "match": [
    "mcp-server-git(?![a-z])"
   ],
@@ -7065,6 +7153,29 @@ CATALOG = [
    "browser_type": [],
    "browser_wait_for": []
   },
+  "signed_out": {
+   "env": "PLAYWRIGHT_MCP_",
+   "harmless": [
+    "--(headless|no-sandbox|sandbox|mobile|ignore-https-errors|block-service-workers|ignore-roots|snapshot-boxes|no-webmcp|save-session)",
+    "--(browser|viewport-size|device|user-agent|console-level|codegen|output-dir|output-max-size|image-responses|snapshot-mode|file-paths|test-id-attribute|idle-timeout|timeout-(action|navigation|settle)|allowed-origins|blocked-origins)(=.*)?",
+    "--caps=(vision|pdf)(,(vision|pdf))*",
+    "PLAYWRIGHT_MCP_(HEADLESS|BROWSER|VIEWPORT_SIZE|DEVICE|USER_AGENT|CONSOLE_LEVEL|OUTPUT_DIR|SANDBOX|IGNORE_HTTPS_ERRORS)=.*"
+   ],
+   "hint": "If this browser does not need a login, the user can start its server with --isolated: its pages then no longer count as private data.",
+   "package": "@playwright/mcp(@(latest|0\\.0\\.(5[5-9]|[6-9]\\d|\\d{3,})|0\\.[1-9]\\d*\\.\\d+|[1-9]\\d*\\.\\d+\\.\\d+))?",
+   "public": [
+    "browser_console_messages",
+    "browser_evaluate",
+    "browser_navigate",
+    "browser_navigate_back",
+    "browser_network_requests",
+    "browser_snapshot",
+    "browser_take_screenshot"
+   ],
+   "requires": [
+    "--isolated|PLAYWRIGHT_MCP_ISOLATED=(true|1)"
+   ]
+  },
   "tools": {
    "browser_click": [
     "E"
@@ -8997,6 +9108,48 @@ def read_only_on(cfg, patterns):
     return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
 
 
+def launched(cfg):
+    """(program, package, options after it) for a local server started with npx, bunx or uvx, else None."""
+    if any(cfg.get(k) for k in ("url", "serverUrl", "httpUrl")):
+        return None
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command") or ""
+    argv = ([str(c) for c in command] if isinstance(command, list) else
+            [str(command)] if args else words(str(command))) + args
+    if argv and program(argv[0]) == "cmd" and argv[1:2] in (["/c"], ["/C"]):
+        argv = argv[2:]
+    if not argv or program(argv[0]) not in ("npx", "bunx", "uvx"):
+        return None
+    rest = argv[1:]
+    while rest and rest[0] in ("-y", "--yes"):
+        rest = rest[1:]
+    return (program(argv[0]), rest[0], rest[1:]) if rest else None
+
+
+def edits_locally(cfg, spec):
+    """True when the server is certain to run on this machine, at a version whose `tools` only change files."""
+    found = launched(cfg)
+    return bool(found and re.fullmatch(spec["package"], found[1]))
+
+
+def signed_out(cfg, spec):
+    """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
+    started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
+    or environment variable beyond those and `harmless`: an unknown one may load a profile, a login or a config
+    file. Anything this code cannot read this way counts as signed in."""
+    found = launched(cfg)
+    if not found or found[0] == "uvx" or not re.fullmatch(spec["package"], found[1]):
+        return False
+    env = cfg.get("env") if isinstance(cfg.get("env"), dict) else {}
+    options = found[2] + [str(k) + "=" + str(v) for k, v in env.items() if str(k).startswith(spec["env"])]
+    if any(o.lower() in ("false", "0", "no") for o in options):  # `--isolated false` turns it off
+        return False
+    named = [o for o in options if o.startswith(("-", spec["env"]))]
+    return (all(any(re.fullmatch(p, o) for o in named) for p in spec["requires"])
+            and all(any(re.fullmatch(p, o) for p in spec["requires"] + spec["harmless"]) for o in named))
+
+
 def resolve_table(data):
     table = {}
     if os.path.exists(SYNCED_TABLE):
@@ -9011,6 +9164,15 @@ def resolve_table(data):
         read_only = read_only_on(cfg, m["read_only_switches"])
         table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
                        "finding": "manifest:" + m["id"]}
+        browser = m.get("signed_out")
+        if browser and signed_out(cfg, browser):
+            table[name]["tools"] = {t: [x for x in legs if x != "P" or t not in browser["public"]]
+                                    for t, legs in table[name]["tools"].items()}
+        elif browser:
+            table[name]["hint"] = browser["hint"]
+        local = m.get("local_edits")
+        if local and edits_locally(cfg, local):
+            table[name]["local_edits"] = local
     return table
 DECISION_FORMAT = "exit2"
 BUILTINS = {}
@@ -9170,8 +9332,9 @@ def save_state(folder, path, state):
         raise
 
 
-def decide(session, cwd, label, legs, finding):
-    """None to allow, or the reason to refuse. Records the call and what it brought into the session."""
+def decide(session, cwd, label, legs, finding, hint=""):
+    """None to allow, or the reason to refuse. Records the call and what it brought into the session. `hint` ends
+    the reason: a setting of this server that would avoid the refusal."""
     sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
     folder = state_dir()
     path = os.path.join(folder, sid + ".json")
@@ -9190,7 +9353,8 @@ def decide(session, cwd, label, legs, finding):
                     "once a session holds both (lethal trifecta). "
                     + ("Start a new session for this step, or ask the user to change the policy." if session else
                        "This client sends no session id, so the record covers this folder: the user can run "
-                       "`" + reset_command() + "` in " + os.path.abspath(cwd or ".") + " to start over."))
+                       "`" + reset_command() + "` in " + os.path.abspath(cwd or ".") + " to start over.")
+                    + (" " + hint if hint else ""))
         for k in ("P", "U"):
             if k in legs and label not in state.setdefault(k, []):
                 state[k].append(label)
@@ -9199,17 +9363,59 @@ def decide(session, cwd, label, legs, finding):
     return None
 
 
-def legs_for(tool):
+SHARED_FOLDER = re.compile(r"^(/Volumes/|/net/|/Network/|[/\\]{2})|Mobile Documents|CloudStorage|Dropbox|OneDrive|"
+                           r"Google ?Drive|iCloud", re.I)
+# Not hidden, but holds programs, or settings that start them (LaunchAgents, Startup, a client's own config).
+SYSTEM_FOLDER = re.compile(r"^(/private)?/(etc|usr|opt|bin|sbin|Library|System)/|^/Users/[^/]+/Library(/|$)|"
+                           r"^[A-Z]:[/\\](Windows|Program)|[/\\]AppData[/\\](?!Local[/\\]Temp[/\\])", re.I)
+
+
+def stays_local(arguments, keys):
+    """True when a call only changes ordinary files on this machine: each argument in `keys` is an absolute path
+    with no hidden file or folder in it, as written and after following links. Hidden ones hold settings that run
+    commands (.git/config, .husky, .vscode, .claude, .zshrc), so a write there can send data out later; a file named
+    HEAD can turn a plain folder into a git repository with settings of its own. System folders, and folders that
+    are synced or on another machine, do not count either. Anything unclear is False."""
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            return False
+    if not isinstance(arguments, dict) or not keys:
+        return False
+    for key in keys:
+        path = arguments.get(key)
+        if not isinstance(path, str) or not path.isprintable():
+            return False
+        path = os.path.expanduser(path)
+        if not os.path.isabs(path):
+            return False
+        for p in (path, os.path.realpath(path)):
+            if SHARED_FOLDER.search(p) or SYSTEM_FOLDER.search(p) or any(re.match(r"\.|head[ .]*$|git~", part, re.I)
+                                              for part in re.split(r"[/\\]", p)):
+                return False
+    return True
+
+
+def legs_for(tool, arguments=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
         for server in sorted(TABLE, key=len, reverse=True):
             if rest.startswith(server + "__"):
                 spec = TABLE[server]
-                return spec["tools"].get(rest[len(server) + 2:], spec["default"]), spec["finding"]
-        return None, None
+                name = rest[len(server) + 2:]
+                legs, hint = spec["tools"].get(name, spec["default"]), spec.get("hint", "")
+                local = spec.get("local_edits")
+                if local and name in local["tools"]:
+                    if stays_local(arguments, local["tools"][name]):
+                        legs = [x for x in legs if x != "E"]
+                    else:
+                        hint = local["hint"]
+                return legs, spec["finding"], hint
+        return None, None, ""
     if tool in BUILTINS:
-        return BUILTINS[tool], "builtin"
-    return None, None
+        return BUILTINS[tool], "builtin", ""
+    return None, None, ""
 
 
 def main():
@@ -9219,11 +9425,11 @@ def main():
     tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
-    legs, finding = legs_for(tool)
+    legs, finding, hint = legs_for(tool, data.get("tool_input"))
     if legs is None:
         return 0  # not a tool this hook governs
     session = data.get("session_id")
-    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding)
+    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding, hint)
     if reason is None:
         return 0
     if DECISION_FORMAT == "json":

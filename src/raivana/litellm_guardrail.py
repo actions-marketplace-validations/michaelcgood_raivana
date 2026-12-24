@@ -3,7 +3,8 @@
 When a model response asks for a tool call, the guardrail works out what the conversation's earlier tool calls
 already gave the session: private data (P), untrusted input (U) and egress (E). It blocks the response if the call
 it asks for can send data out (E) while the session already holds both P and U. The client never receives a tool
-call that would complete the chain. Everything is decided locally from configuration and Raivana's bundled capability
+call that would complete the chain. A request that only points to earlier turns (``previous_response_id``,
+``conversation``) hides their tool calls, so the session counts as holding P and U. Everything is decided locally from configuration and Raivana's bundled capability
 manifests: no network call, no model call, no API key.
 
 Proxy config (LiteLLM loads it as ``guardrail: raivana``, or by class path)::
@@ -86,6 +87,17 @@ def history_tool_names(request_data: Mapping[str, Any]) -> list[str]:
     return names
 
 
+def missing_history(request_data: Mapping[str, Any]) -> str | None:
+    """The request field that stands for earlier turns kept by the server, so their tool calls cannot be seen here."""
+    for key in ("previous_response_id", "conversation"):
+        if request_data.get(key):
+            return key
+    items = request_data.get("input")
+    if isinstance(items, list) and any(_get(item, "type") == "item_reference" for item in items):
+        return "item_reference"
+    return None
+
+
 class RaivanaGuardrail(CustomGuardrail):
     """Blocks a model response whose tool call would complete the lethal trifecta for the session."""
 
@@ -102,6 +114,7 @@ class RaivanaGuardrail(CustomGuardrail):
         self.tool_legs = {pattern: _legs(spec) for pattern, spec in (tool_legs or {}).items()}
         self.unknown_tool_legs = _legs(unknown_tool_legs)
         self.enforcement = enforcement
+        self._warned: set[str] = set()
         kwargs.setdefault("supported_event_hooks", [GuardrailEventHooks.post_call])
         super().__init__(**kwargs)
         # Streamed responses: the decision needs complete tool calls, so check once when the stream ends,
@@ -124,15 +137,24 @@ class RaivanaGuardrail(CustomGuardrail):
                     manifest = self.servers[prefix]
                     cap = manifest.tools.get(tool[len(prefix) + len(sep):], manifest.unknown_tool)
                     return frozenset(cap.legs)
+        if not self.unknown_tool_legs and tool not in self._warned and len(self._warned) < 1000:
+            self._warned.add(tool)
+            verbose_proxy_logger.warning("Raivana guardrail: tool %r matches no entry in servers or tool_legs, so its "
+                                         "calls are not checked. Add it, or set unknown_tool_legs.", tool)
         return self.unknown_tool_legs
 
-    def violations(self, history: Iterable[str], calls: Iterable[str]) -> list[dict[str, Any]]:
+    def violations(self, history: Iterable[str], calls: Iterable[str],
+                   unseen: str | None = None) -> list[dict[str, Any]]:
         """Each requested call that sends data out once the session already holds private data and untrusted
-        input. Calls are taken in order, so an earlier call in the same response counts toward the session."""
+        input. Calls are taken in order, so an earlier call in the same response counts toward the session.
+        `unseen` names the request field that hides earlier turns: they may have held both."""
         session: dict[str, str] = {}
         for tool in history:
             for leg in self.legs_for(tool):
                 session.setdefault(leg, tool)
+        if unseen:
+            for leg in ("P", "U"):
+                session.setdefault(leg, f"earlier turns not in this request ({unseen})")
         found = []
         for tool in calls:
             legs = self.legs_for(tool)
@@ -149,7 +171,7 @@ class RaivanaGuardrail(CustomGuardrail):
         calls = [n for c in (inputs.get("tool_calls") or []) if (n := call_name(c))]
         if not calls:
             return inputs
-        found = self.violations(history_tool_names(request_data), calls)
+        found = self.violations(history_tool_names(request_data), calls, missing_history(request_data))
         if not found:
             return inputs
         first = found[0]

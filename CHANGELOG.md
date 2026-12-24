@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+- **MegaLinter plugin** installs raivana 0.3.13. Native lock regenerated.
+
+## 0.3.13 - 2026-12-24
+
+- **Guard: ordinary local edits are allowed.** Looking up documentation, then editing a file or committing, was
+  refused, because every write counted as sending data out. File writes through the official filesystem server, and
+  `git_add` and `git_commit` through the official git server (2026.11.11 or later), are now allowed on ordinary local
+  paths. Hidden, system, synced and remote paths, deletes, checkouts and merges are still refused. The scan and the generated
+  policies are unchanged.
+- **Guard: a signed-out browser can browse.** Playwright started with `--isolated`, and Chrome DevTools started with
+  `--isolated`, `--fileNavigations=false` and config file discovery off, begin with no login, so their pages no longer
+  count as private data. Until now the second visit or first click was refused. Other setups are treated as before, and
+  the refusal now names the setting. See "Browsers" in the README for what this does not cover.
+- **MegaLinter plugin** installs raivana 0.3.12. Native lock regenerated.
+
+## 0.3.12 - 2026-12-24
+
+- **LiteLLM guardrail: hidden history is no longer read as empty.** With the Responses API, a request can point to
+  earlier turns (`previous_response_id`, `conversation`, `item_reference`) instead of repeating them. Their tool calls
+  were invisible, so a call that completed the trifecta was allowed. Such a session now counts as holding private data
+  and untrusted input, and tools that can send data out are refused. Send the full history to have it checked.
+- **LiteLLM guardrail: a tool that matches no setting is logged once**, because its calls are not checked.
 - **MegaLinter plugin** installs raivana 0.3.11. Native lock regenerated.
 
 ## 0.3.11 - 2026-12-23

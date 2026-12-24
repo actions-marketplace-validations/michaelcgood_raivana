@@ -209,23 +209,36 @@ def synced_table():
     return data
 
 
-def classify(server, tool, cfgs):
-    """(legs, finding) for one MCP tool, or (None, None) when nothing classifies its server. A server defined in
+def classify(server, tool, cfgs, own=(), arguments=None):
+    """(legs, finding, hint) for one MCP tool; legs is None when nothing classifies its server. A server defined in
     several of this client's configs (user and project, CLI and editor) gets every leg any of them gives it: which
-    one the client runs cannot be told from here, so none of them may take a leg away."""
-    legs, findings = set(), []
+    one the client runs cannot be told from here, so none of them may take a leg away. A browser counts as signed
+    out only if the payload and every definition in `own` say so: a payload may leave out the environment. The same goes for a file edit that stays on this machine."""
+    legs, findings, hint = set(), [], ""
     for cfg in cfgs or [{}]:
         m = pick_manifest(server, cfg, CATALOG)
         if m is not None:
             tools = m["ro_tools"] if read_only_on(cfg, m["read_only_switches"]) else m["tools"]
-            legs |= set(tools.get(tool, m["default"]))
+            found = set(tools.get(tool, m["default"]))
+            browser = m.get("signed_out")
+            if browser and not all(signed_out(c, browser) for c in [cfg, *own]):
+                hint = browser["hint"]
+            elif browser and tool in browser["public"]:
+                found.discard("P")
+            local = m.get("local_edits")
+            if local and tool in local["tools"] and all(edits_locally(c, local) for c in [cfg, *own]):
+                if stays_local(arguments, local["tools"][tool]):
+                    found.discard("E")
+                else:
+                    hint = local["hint"]
+            legs |= found
             findings.append("manifest:" + m["id"])
     if findings:
-        return sorted(legs), "+".join(dict.fromkeys(findings))
+        return sorted(legs), "+".join(dict.fromkeys(findings)), hint
     entry = synced_table().get(server)
     if isinstance(entry, dict):
-        return entry["tools"].get(tool, entry["default"]), entry["finding"]
-    return None, None
+        return entry["tools"].get(tool, entry["default"]), entry["finding"], ""
+    return None, None, ""
 
 
 # ----------------------------------------------------------------------------------------- payloads
@@ -309,7 +322,8 @@ def parse(client, data):
     if not server or not tool:
         return None
     return {"session": client + ":" + str(session) if session else "", "cwd": cwd, "server": str(server),
-            "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, [])}
+            "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, []), "own": own.get(server, []),
+            "arguments": next((data[k] for k in ("tool_input", "toolArgs", "tool_args") if data.get(k)), None)}
 
 
 __STATE__
@@ -361,11 +375,12 @@ def main(argv):
     call = parse(client, data)
     if call is None:
         return respond(client, None)
-    legs, finding = classify(call["server"], call["tool"], call["cfgs"])
+    legs, finding, hint = classify(call["server"], call["tool"], call["cfgs"], call["own"],
+                                   call["arguments"])
     if legs is None:
         return respond(client, None)  # not a server the manifests or the synced table classify
     label = call["server"] + "." + call["tool"]
-    return respond(client, decide(call["session"], call["cwd"], label, legs, finding))
+    return respond(client, decide(call["session"], call["cwd"], label, legs, finding, hint))
 
 
 if __name__ == "__main__":
