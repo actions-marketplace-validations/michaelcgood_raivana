@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **MegaLinter plugin** installs raivana 0.3.12. Native lock regenerated.
+
 ## 0.3.12 - 2026-12-24
 
 - **LiteLLM guardrail: hidden history is no longer read as empty.** With the Responses API, a request can point to
