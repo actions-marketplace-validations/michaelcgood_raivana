@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.12 - 2026-12-24
 
 - **LiteLLM guardrail: hidden history is no longer read as empty.** With the Responses API, a request can point to
   earlier turns (`previous_response_id`, `conversation`, `item_reference`) instead of repeating them. Their tool calls
