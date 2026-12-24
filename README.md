@@ -238,6 +238,17 @@ package name and arguments and marks the finding as `RVN002`. The [server catalo
 shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
 [request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
+### Local edits
+
+Writes count as sending data out, because a file can be synced, shared or run later. The guard looks closer at the
+official filesystem and git servers: writing an ordinary file on this machine, `git_add` and `git_commit` stay
+allowed. It still refuses deletes, checkouts and merges, and any path with a hidden file or folder, such as
+`.git/config` or `.claude/settings.json`, or in a system folder such as
+`~/Library`, because those can run commands. Synced folders are refused when the path shows it
+(Dropbox, OneDrive, iCloud Drive), but a synced Desktop or Documents folder looks like any other. Nor can the guard tell
+whether you will later run or publish what was written: review it first. The scan does not see paths, so it still
+reports these servers.
+
 ### Browsers
 
 Playwright and Chrome DevTools keep a browser profile that may be signed in, so what a page shows counts as private

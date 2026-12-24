@@ -1869,6 +1869,32 @@ CATALOG = [
    "P"
   ],
   "id": "filesystem",
+  "local_edits": {
+   "hint": "Edits to ordinary local files are allowed: use absolute paths, with no hidden, system or synced folder.",
+   "package": "@modelcontextprotocol/server-filesystem(@[\\w.\\-]+)?",
+   "tools": {
+    "append_file": [
+     "path"
+    ],
+    "copy_file": [
+     "source",
+     "destination"
+    ],
+    "create_directory": [
+     "path"
+    ],
+    "edit_file": [
+     "path"
+    ],
+    "move_file": [
+     "source",
+     "destination"
+    ],
+    "write_file": [
+     "path"
+    ]
+   }
+  },
   "match": [
    "server-filesystem"
   ],
@@ -2060,6 +2086,18 @@ CATALOG = [
    "P"
   ],
   "id": "git",
+  "local_edits": {
+   "hint": "Local commits are allowed: use an absolute repo_path, with no hidden, system or synced folder.",
+   "package": "mcp-server-git((@|==)(2026\\.1[12]\\.\\d+|20(2[7-9]|[3-9]\\d)\\.\\d+\\.\\d+)|@latest)?",
+   "tools": {
+    "git_add": [
+     "repo_path"
+    ],
+    "git_commit": [
+     "repo_path"
+    ]
+   }
+  },
   "match": [
    "mcp-server-git(?![a-z])"
   ],
@@ -9172,13 +9210,10 @@ def read_only_on(cfg, patterns):
     return any(re.fullmatch(p, w, re.I) for p in patterns for w in found)
 
 
-def signed_out(cfg, spec):
-    """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
-    started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
-    or environment variable beyond those and `harmless`: an unknown one may load a profile, a login or a config
-    file. Anything this code cannot read this way counts as signed in."""
+def launched(cfg):
+    """(program, package, options after it) for a local server started with npx, bunx or uvx, else None."""
     if any(cfg.get(k) for k in ("url", "serverUrl", "httpUrl")):
-        return False
+        return None
     args = cfg.get("args") or []
     args = [args] if isinstance(args, str) else [str(a) for a in args]
     command = cfg.get("command") or ""
@@ -9186,15 +9221,30 @@ def signed_out(cfg, spec):
             [str(command)] if args else words(str(command))) + args
     if argv and program(argv[0]) == "cmd" and argv[1:2] in (["/c"], ["/C"]):
         argv = argv[2:]
-    if not argv or program(argv[0]) not in ("npx", "bunx"):
-        return False
+    if not argv or program(argv[0]) not in ("npx", "bunx", "uvx"):
+        return None
     rest = argv[1:]
     while rest and rest[0] in ("-y", "--yes"):
         rest = rest[1:]
-    if not rest or not re.fullmatch(spec["package"], rest[0]):
+    return (program(argv[0]), rest[0], rest[1:]) if rest else None
+
+
+def edits_locally(cfg, spec):
+    """True when the server is certain to run on this machine, at a version whose `tools` only change files."""
+    found = launched(cfg)
+    return bool(found and re.fullmatch(spec["package"], found[1]))
+
+
+def signed_out(cfg, spec):
+    """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
+    started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
+    or environment variable beyond those and `harmless`: an unknown one may load a profile, a login or a config
+    file. Anything this code cannot read this way counts as signed in."""
+    found = launched(cfg)
+    if not found or found[0] == "uvx" or not re.fullmatch(spec["package"], found[1]):
         return False
     env = cfg.get("env") if isinstance(cfg.get("env"), dict) else {}
-    options = rest[1:] + [str(k) + "=" + str(v) for k, v in env.items() if str(k).startswith(spec["env"])]
+    options = found[2] + [str(k) + "=" + str(v) for k, v in env.items() if str(k).startswith(spec["env"])]
     if any(o.lower() in ("false", "0", "no") for o in options):  # `--isolated false` turns it off
         return False
     named = [o for o in options if o.startswith(("-", spec["env"]))]
@@ -9211,11 +9261,11 @@ def synced_table():
     return data
 
 
-def classify(server, tool, cfgs, own=()):
+def classify(server, tool, cfgs, own=(), arguments=None):
     """(legs, finding, hint) for one MCP tool; legs is None when nothing classifies its server. A server defined in
     several of this client's configs (user and project, CLI and editor) gets every leg any of them gives it: which
     one the client runs cannot be told from here, so none of them may take a leg away. A browser counts as signed
-    out only if the payload and every definition in `own` say so: a payload may leave out the environment."""
+    out only if the payload and every definition in `own` say so: a payload may leave out the environment. The same goes for a file edit that stays on this machine."""
     legs, findings, hint = set(), [], ""
     for cfg in cfgs or [{}]:
         m = pick_manifest(server, cfg, CATALOG)
@@ -9227,6 +9277,12 @@ def classify(server, tool, cfgs, own=()):
                 hint = browser["hint"]
             elif browser and tool in browser["public"]:
                 found.discard("P")
+            local = m.get("local_edits")
+            if local and tool in local["tools"] and all(edits_locally(c, local) for c in [cfg, *own]):
+                if stays_local(arguments, local["tools"][tool]):
+                    found.discard("E")
+                else:
+                    hint = local["hint"]
             legs |= found
             findings.append("manifest:" + m["id"])
     if findings:
@@ -9318,7 +9374,8 @@ def parse(client, data):
     if not server or not tool:
         return None
     return {"session": client + ":" + str(session) if session else "", "cwd": cwd, "server": str(server),
-            "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, []), "own": own.get(server, [])}
+            "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, []), "own": own.get(server, []),
+            "arguments": next((data[k] for k in ("tool_input", "toolArgs", "tool_args") if data.get(k)), None)}
 
 
 # ----------------------------------------------------------------------------------------- session state and log
@@ -9507,6 +9564,40 @@ def decide(session, cwd, label, legs, finding, hint=""):
     return None
 
 
+SHARED_FOLDER = re.compile(r"^(/Volumes/|/net/|/Network/|[/\\]{2})|Mobile Documents|CloudStorage|Dropbox|OneDrive|"
+                           r"Google ?Drive|iCloud", re.I)
+# Not hidden, but holds programs, or settings that start them (LaunchAgents, Startup, a client's own config).
+SYSTEM_FOLDER = re.compile(r"^(/private)?/(etc|usr|opt|bin|sbin|Library|System)/|^/Users/[^/]+/Library(/|$)|"
+                           r"^[A-Z]:[/\\](Windows|Program)|[/\\]AppData[/\\](?!Local[/\\]Temp[/\\])", re.I)
+
+
+def stays_local(arguments, keys):
+    """True when a call only changes ordinary files on this machine: each argument in `keys` is an absolute path
+    with no hidden file or folder in it, as written and after following links. Hidden ones hold settings that run
+    commands (.git/config, .husky, .vscode, .claude, .zshrc), so a write there can send data out later; a file named
+    HEAD can turn a plain folder into a git repository with settings of its own. System folders, and folders that
+    are synced or on another machine, do not count either. Anything unclear is False."""
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            return False
+    if not isinstance(arguments, dict) or not keys:
+        return False
+    for key in keys:
+        path = arguments.get(key)
+        if not isinstance(path, str) or not path.isprintable():
+            return False
+        path = os.path.expanduser(path)
+        if not os.path.isabs(path):
+            return False
+        for p in (path, os.path.realpath(path)):
+            if SHARED_FOLDER.search(p) or SYSTEM_FOLDER.search(p) or any(re.match(r"\.|head[ .]*$|git~", part, re.I)
+                                              for part in re.split(r"[/\\]", p)):
+                return False
+    return True
+
+
 # ----------------------------------------------------------------------------------------- answering
 def respond(client, reason):
     """Write the client's answer; return the exit code."""
@@ -9553,7 +9644,8 @@ def main(argv):
     call = parse(client, data)
     if call is None:
         return respond(client, None)
-    legs, finding, hint = classify(call["server"], call["tool"], call["cfgs"], call["own"])
+    legs, finding, hint = classify(call["server"], call["tool"], call["cfgs"], call["own"],
+                                   call["arguments"])
     if legs is None:
         return respond(client, None)  # not a server the manifests or the synced table classify
     label = call["server"] + "." + call["tool"]

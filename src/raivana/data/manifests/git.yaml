@@ -9,6 +9,13 @@ read_only_switches: []
 notes:
   - "Working-tree contents, diffs and history are private data. Commit messages and code written by others are not counted as leg U here; add it if the repository takes outside contributions you have not reviewed."
   - "The server has no push or fetch tool, so nothing leaves the machine through it. Commits, resets, checkouts and merges change local state and count as leg E."
+  - "The runtime guard allows git_add and git_commit in an ordinary local repository, because git_commit does not run the repository's hooks (since 2026.11.11). git_checkout and git_merge do run them, so they are still refused."
+local_edits:
+  package: 'mcp-server-git((@|==)(2026\.1[12]\.\d+|20(2[7-9]|[3-9]\d)\.\d+\.\d+)|@latest)?'
+  tools:
+    git_add: [repo_path]
+    git_commit: [repo_path]
+  hint: "Local commits are allowed: use an absolute repo_path, with no hidden, system or synced folder."
 tools:
   git_status: {action: read, resource_type: repository, reads_private: true}
   git_diff_unstaged: {action: read, resource_type: repository, reads_private: true}

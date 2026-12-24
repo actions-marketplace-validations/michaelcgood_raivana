@@ -108,6 +108,18 @@ class SignedOut(BaseModel):
     hint: str  # added to a refusal, for the user
 
 
+class LocalEdits(BaseModel):
+    """Tools that only change files on this machine. The runtime guard looks at the paths of each call and does not
+    count it as egress when they are ordinary local files (`_hook_runtime.stays_local`). Everything that does not see
+    the arguments (the scan, the policies, the AuthZEN catalog) still counts these tools as egress."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    package: str  # regex: the npx or uvx package, with the versions this holds for
+    tools: dict[str, list[str]]  # tool -> the arguments that hold paths; each must be given
+    hint: str  # added to a refusal
+
+
 class CapabilityManifest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -120,6 +132,7 @@ class CapabilityManifest(BaseModel):
     names: list[str] = []  # configured server names that identify it when nothing else matches (stored lower case)
     read_only_switches: list[str] = []  # regexes, each matched against one whole setting (see switch_words)
     signed_out: SignedOut | None = None  # browsers only
+    local_edits: LocalEdits | None = None
     tools: dict[str, ToolCapability]
     unknown_tool: ToolCapability  # what a tool missing from `tools` is assumed to do (conservative)
     notes: list[str] = []
