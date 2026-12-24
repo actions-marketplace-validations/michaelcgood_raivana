@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **MegaLinter plugin** installs raivana 0.3.13. Native lock regenerated.
+
 ## 0.3.13 - 2026-12-24
 
 - **Guard: ordinary local edits are allowed.** Looking up documentation, then editing a file or committing, was
