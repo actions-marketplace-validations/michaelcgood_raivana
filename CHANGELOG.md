@@ -1,7 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.3.11 - 2026-12-23
 
+- **Guard: a second web fetch is no longer refused on its own.** 0.3.10 counted `fetch` as a private read, because a
+  URL can point to an internal service. That gave the one server all three legs, so any session was blocked at its
+  second fetch. It is untrusted input and egress again, and is still refused once the session holds private data.
 - **MegaLinter plugin** installs raivana 0.3.10. Native lock regenerated.
 
 ## 0.3.10 - 2026-12-23
