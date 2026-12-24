@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **MegaLinter plugin** installs raivana 0.3.10. Native lock regenerated.
+
 ## 0.3.10 - 2026-12-23
 
 - **Security: a policy id can no longer be a path.** A crafted id (`../x`, `/x`) in a policy file or API request made
