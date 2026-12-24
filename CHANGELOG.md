@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **LiteLLM guardrail: hidden history is no longer read as empty.** With the Responses API, a request can point to
+  earlier turns (`previous_response_id`, `conversation`, `item_reference`) instead of repeating them. Their tool calls
+  were invisible, so a call that completed the trifecta was allowed. Such a session now counts as holding private data
+  and untrusted input, and tools that can send data out are refused. Send the full history to have it checked.
+- **LiteLLM guardrail: a tool that matches no setting is logged once**, because its calls are not checked.
 - **MegaLinter plugin** installs raivana 0.3.10. Native lock regenerated.
 
 ## 0.3.10 - 2026-12-23
