@@ -49,18 +49,16 @@ Example output:
 
 ```console
 $ uvx raivana scan
-  RVN-D35E78CE  single-server lethal trifecta  Claude Code (user-level, every project)
-    servers: fetch
-    P private data    fetch: fetch
+  RVN-D35E78CE  cross-server lethal trifecta  Claude Code (user-level, every project)
+    servers: fetch + filesystem
+    P private data    filesystem: read_text_file, read_multiple_files, ...
     U untrusted input fetch: fetch
-    E egress          fetch: fetch
+    E egress          fetch: fetch; filesystem: write_file, edit_file, ...
     fix: raivana hook export --finding RVN-D35E78CE --install --scope user
 ```
 
-Here the fetch server alone completes the chain: it can load a page an attacker controls, read an internal
-service whose response is private, and send data to any URL. Other findings span servers — a filesystem server
-that reads your files loaded alongside a browser or search server that ingests untrusted content and can send
-data out.
+Here the filesystem server can read your files, and the fetch server can both load a page an attacker controls and
+send data to any URL. Either server alone is fine. Loaded together in Claude Code, they make the chain.
 
 ## Blocking a finding
 

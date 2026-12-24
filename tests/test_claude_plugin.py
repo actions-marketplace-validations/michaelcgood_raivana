@@ -177,6 +177,6 @@ def test_hook_sync_writes_the_table_the_plugin_reads(tmp_path, monkeypatch):
     r = CliRunner().invoke(main, ["hook", "sync", "-o", str(out)])
     assert r.exit_code == 0, r.output
     table = json.loads(out.read_text())
-    assert table["fetch"]["finding"] == "manifest:fetch" and table["fetch"]["tools"]["fetch"] == ["E", "P", "U"]
+    assert table["fetch"]["finding"] == "manifest:fetch" and table["fetch"]["tools"]["fetch"] == ["E", "U"]
     assert table["pg"]["tools"]["query"] == ["P", "U"]
     assert "mystery" not in table

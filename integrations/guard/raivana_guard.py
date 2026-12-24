@@ -1756,7 +1756,6 @@ CATALOG = [
  {
   "default": [
    "E",
-   "P",
    "U"
   ],
   "id": "fetch",
@@ -1771,14 +1770,12 @@ CATALOG = [
   "ro_tools": {
    "fetch": [
     "E",
-    "P",
     "U"
    ]
   },
   "tools": {
    "fetch": [
     "E",
-    "P",
     "U"
    ]
   }
