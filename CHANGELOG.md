@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.10 - 2026-12-23
 
 - **Security: a policy id can no longer be a path.** A crafted id (`../x`, `/x`) in a policy file or API request made
   `raivana generate --out`, `--archive` and `POST /api/archive` write outside the chosen folder. Such ids are now
