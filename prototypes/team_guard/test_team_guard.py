@@ -1,5 +1,6 @@
 """python -m pytest prototypes/team_guard"""
 import random
+import subprocess
 import sys
 from pathlib import Path
 
@@ -99,3 +100,9 @@ def test_random_teams_match_an_independent_checker(policy):
                 log.append((t, ("place", p), me, False))
     print(f"\n{sends} sends or fetches, {refused} refused")
     assert sends > 3000 and 300 < refused < sends
+
+
+def test_demo_shows_the_leak_and_the_fix():
+    """Exits 1 if the counts are not 0 (one agent), 3 (two guarded agents) and 0 (team guard)."""
+    p = subprocess.run([sys.executable, str(Path(__file__).parent / "demo.py"), "--auto"], capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout + p.stderr

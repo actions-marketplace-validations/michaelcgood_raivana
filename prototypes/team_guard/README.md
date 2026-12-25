@@ -3,8 +3,12 @@
 Not shipped, not supported. It asks whether raivana can stop a leak split across several agents without stopping
 their ordinary work.
 
+    cd prototypes/team_guard && uv run demo.py --auto          # the leak in 30 lines of output; needs uv
     PYTHONPATH=src python prototypes/team_guard/run.py          # add "cedar" to decide with the Cedar engine
     PYTHONPATH=src python -m pytest prototypes/team_guard
+
+`demo.py` first shows the installed guard, unmodified: it stops one agent, but lets three customer records out when the
+same steps are split between two agents. The agents are scripts and the tools are fakes; nothing leaves the machine.
 
 | | One guard per agent | One record for the team | This prototype |
 |---|---|---|---|
