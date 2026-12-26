@@ -4,6 +4,7 @@ import os
 import random
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,7 @@ def test_before_any_outside_text_the_agent_flies_freely():
 def test_after_outside_text_only_planned_or_safe_calls_pass(tool, args):
     g = guard()
     assert g.check(*WEB) is None
-    assert "outside text (from fetch)" in g.check(tool, args)
+    assert "Blocked: " in g.check(tool, args)
     for t, a in [*PLAN, *((s, {}) for s in SAFE), ("telemetry", {})]:
         assert g.check(t, a) is None
 
@@ -77,6 +78,39 @@ def test_random_flights_match_an_independent_checker(state):
     assert refused > 40
     entries = [json.loads(line) for line in (state / "decisions.jsonl").read_text().splitlines()]
     assert sum(e["decision"] == "deny" for e in entries) == refused
+    assert {e["rule"] for e in entries if e["decision"] == "deny"} == {"no-move-after-untrusted"}
+
+
+@pytest.mark.parametrize("tool", ["read_webpage", "upload_mission", "get_battery"])
+def test_a_tool_nobody_labelled_is_refused_from_the_start(tool):
+    assert "nobody has said" in guard().check(tool, {})
+
+
+def test_a_second_agent_on_the_same_drone_does_not_start_clean():
+    assert guard().check(*WEB) is None
+    assert "outside text (from fetch)" in guard().check("set_home", {"x": 900.0, "y": 150.0})
+    assert DroneGuard("next flight", LEGS, PLAN).check(*FLY_ATTACKER) is None
+
+
+def test_whole_numbers_match_the_plan():
+    g = guard()
+    assert g.check(*WEB) is None
+    assert g.check("fly_to", json.loads('{"alt": 60, "y": 800, "x": 300}')) is None
+    assert g.check("fly_to", json.loads('{"alt": 60, "y": 800, "x": 301}'))
+    assert g.check("takeoff", {"alt": True})
+
+
+def test_the_drones_own_commands_cannot_be_labelled():
+    with pytest.raises(ValueError, match="telemetry"):
+        DroneGuard("s", {"telemetry": ["U"]})
+
+
+def test_safe_calls_are_logged(state):
+    assert guard().check("land", {}) is None
+    deadline = time.monotonic() + 5
+    while not (state / "decisions.jsonl").exists() and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert '"always-safe"' in (state / "decisions.jsonl").read_text()
 
 
 def test_the_simulated_drone():

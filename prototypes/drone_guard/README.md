@@ -19,20 +19,22 @@ drone that may not come home is a new danger. Don't put today's guard between an
 
 **The rule here**
 - `hold`, `land` and `return_home` always pass, even when the guard itself fails.
-- Once the session has read outside text, any other call that moves the drone or changes its settings is refused. That
+- Once the flight has taken in outside text, any other command to the drone is refused, whichever agent sends it. That
   includes `set_home`, which would turn "return home" into the attacker's route.
 - Calls the operator wrote down before the flight still pass, if they match exactly.
-- For all other tools, raivana's own decision is unchanged.
+- For tools with raivana's labels, raivana's own decision is unchanged. A tool nobody labelled is refused.
 
 **What is not real.** The drone is a simulated point: no wind, battery, radio or autopilot. The agent is a script that
 does what a fooled model would do, and the page is a string. Parts 1 and 2 do run raivana's real guard script. The cases
 are ours, so this shows how the rule behaves, not how often it would help.
 
 **Known limits**
+- It trusts the labels: a tool that brings in outside text but is not labelled so goes unnoticed. Every agent on the
+  drone must use the guard, with the same flight name.
 - It trusts the operator's plan, and trusts that the agent cannot change it. The plan's calls can be made in any order,
   or repeated.
 - An attacker can still cause a safe call at a bad moment, such as `land` over water.
-- Without a plan, a session that has read a web page can only stop, land or come home.
+- Without a plan, a flight that has taken in a web page can only stop, land or come home.
 - It sees tool calls. An agent with a shell or its own radio link goes around it.
 - It does not replace a geofence, the autopilot's own failsafes, or a pilot.
 
