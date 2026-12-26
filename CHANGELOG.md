@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Guard: strict mode.** By default the guard allows an MCP server it knows nothing about. `raivana guard strict on`
+  refuses it until you say what it can do, for example `raivana guard label crm --private --sends`. Off by default.
+  Labels also work without strict mode. Rerun `raivana guard install`, or update the plugin.
+
 ## 0.3.14 - 2026-12-25
 
 - **Website: <https://raivana.dev/>**, with a new homepage. What it says about each replayed attack comes from running

@@ -9254,6 +9254,8 @@ def resolve_table(data):
         if not isinstance(synced, dict):
             raise ValueError("synced table is not a JSON object")
         table.update(synced)
+    for name, legs in server_settings()["labels"].items():  # the user's label beats a guess, not a manifest
+        table[name] = {"tools": {}, "default": legs, "finding": "label"}
     for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
         m = pick_manifest(name, cfg, CATALOG)
         if m is None:
@@ -9496,6 +9498,42 @@ def stays_local(arguments, keys):
     return True
 
 
+def server_settings():
+    """What the user set with `raivana guard strict` and `raivana guard label`: {"strict": bool, "labels": {server:
+    legs}}. A file that cannot be read is an error, which refuses the call: ignoring it would drop a protection."""
+    path = os.path.join(os.path.expanduser("~"), ".raivana", "guard-servers.json")
+    if not os.path.lexists(path):
+        return {"strict": False, "labels": {}}
+    with open(path, encoding="utf-8") as fh:
+        try:
+            data = json.load(fh)
+        except ValueError:
+            data = None
+    if not (isinstance(data, dict) and isinstance(data.get("strict"), bool) and isinstance(data.get("labels"), dict)
+            and all(isinstance(v, list) and all(x in ("P", "U", "E") for x in v) for v in data["labels"].values())):
+        raise ValueError(path + " is not a raivana settings file: the user can fix or delete it")
+    return data
+
+
+def refuse_unlabeled(session, cwd, label, server):
+    """The reason to refuse a call to a server nothing classifies, in strict mode; None when strict mode is off."""
+    if not server_settings()["strict"]:
+        return None
+    import shlex
+    sid = hashlib.sha256(session_key(session, cwd).encode()).hexdigest()[:16]
+    folder = state_dir()
+    with Locked(folder):
+        log(folder, {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "session": sid,
+                     "tool": label, "legs": [], "finding": "strict", "decision": "deny",
+                     "rule": "strict-unlabeled-server"})
+    if not server:
+        return ("Blocked by raivana (strict mode): it cannot tell which MCP server " + label + " belongs to. The user "
+                "can turn strict mode off with `raivana guard strict off`.")
+    return ("Blocked by raivana (strict mode): nothing says what the MCP server " + server + " can do. This is not "
+            "about this call, and trying again will not help. Ask the user to look at the server and label it: "
+            "`raivana guard label " + shlex.quote(server) + " --help`.")
+
+
 def untrusted_folders():
     """Folders the user listed with `raivana guard untrusted add`: what is read there also counts as untrusted
     input. A list that cannot be read is an error, which refuses the call: ignoring it would drop a protection."""
@@ -9614,10 +9652,13 @@ def main():
     if tool.startswith("mcp__"):  # a broken MCP config must not refuse other tools
         TABLE = resolve_table(data)
     legs, finding, hint = legs_for(tool, data.get("tool_input"), data.get("cwd"))
-    if legs is None:
+    session = str(data.get("session_id") or "")
+    if legs is not None:
+        reason = decide(session, data.get("cwd"), tool, legs, finding, hint)
+    elif tool.startswith("mcp__"):
+        reason = refuse_unlabeled(session, data.get("cwd"), tool, tool[5:].split("__")[0])
+    else:
         return 0  # not a tool this hook governs
-    session = data.get("session_id")
-    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding, hint)
     if reason is None:
         return 0
     if DECISION_FORMAT == "json":
@@ -9635,7 +9676,7 @@ if __name__ == "__main__":
     except BaseException as exc:  # fail closed: never allow because of an error
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
-        detail = ". " + str(exc) if "untrusted-folders.json" in str(exc) else ""
+        detail = ". " + str(exc) if "the user can fix or delete it" in str(exc) else ""
         sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)" + detail
                          + "\n")
         code = 2

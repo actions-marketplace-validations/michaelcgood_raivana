@@ -115,10 +115,13 @@ def main():
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
 __RESOLVE__    legs, finding, hint = legs_for(tool, data.get("tool_input"), data.get("cwd"))
-    if legs is None:
+    session = str(data.get("session_id") or "")
+    if legs is not None:
+        reason = decide(session, data.get("cwd"), tool, legs, finding, hint)
+    elif tool.startswith("mcp__"):
+        reason = refuse_unlabeled(session, data.get("cwd"), tool, tool[5:].split("__")[0])
+    else:
         return 0  # not a tool this hook governs
-    session = data.get("session_id")
-    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding, hint)
     if reason is None:
         return 0
     if DECISION_FORMAT == "json":
@@ -136,7 +139,7 @@ if __name__ == "__main__":
     except BaseException as exc:  # fail closed: never allow because of an error
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
-        detail = ". " + str(exc) if "untrusted-folders.json" in str(exc) else ""
+        detail = ". " + str(exc) if "the user can fix or delete it" in str(exc) else ""
         sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)" + detail
                          + "\n")
         code = 2
@@ -351,6 +354,8 @@ def resolve_table(data):
         if not isinstance(synced, dict):
             raise ValueError("synced table is not a JSON object")
         table.update(synced)
+    for name, legs in server_settings()["labels"].items():  # the user's label beats a guess, not a manifest
+        table[name] = {"tools": {}, "default": legs, "finding": "label"}
     for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
         m = pick_manifest(name, cfg, CATALOG)
         if m is None:
