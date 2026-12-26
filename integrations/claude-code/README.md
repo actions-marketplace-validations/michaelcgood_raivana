@@ -84,6 +84,7 @@ To avoid fetching from GitHub, mirror the repository internally and point `extra
 
 - It sees MCP tool calls, not what a server does inside one call. It also does not model Bash or built-in tools such as `Read` and `WebFetch`. For those, use `raivana hook export --include-builtins`, which writes a hook compiled for your machine.
 - Anyone who can edit your Claude Code settings can disable it. So can an agent with a shell or file-write tool, or one that edits the session state file. For an organization, deploy it through managed settings as shown above.
+- Files count as private data, not as untrusted input. For folders with cloned code or downloads, run `raivana guard untrusted add <folder>`; the plugin then counts what the filesystem and git servers read there as both.
 - It tracks one Claude Code session at a time. Data that crosses sessions, for example through files, is not followed.
 
 ## Source

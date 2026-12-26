@@ -8,7 +8,7 @@ names: [filesystem, fs]
 read_only_switches: []
 notes:
   - Reads and writes are confined to the directories passed as arguments. A broad root (~, /) makes every local secret readable.
-  - Files can hold attacker-written text (downloads, cloned repos). That is not counted as leg U here; add it if your roots hold such content.
+  - Files can hold attacker-written text (downloads, cloned repos). That is not counted as leg U here. List such folders with `raivana guard untrusted add`, and the runtime guard counts reads from them as leg U.
   - "Writes count as leg E, because a file can be synced, shared, or run later. The runtime guard sees the path: writing an ordinary file on this machine is allowed. Deletes, hidden files and folders (.git, .husky, .claude and so on), system and synced folders and other machines are still refused."
 local_edits:
   package: '@modelcontextprotocol/server-filesystem(@[\w.\-]+)?'
@@ -20,6 +20,20 @@ local_edits:
     move_file: [source, destination]
     copy_file: [source, destination]
   hint: "Edits to ordinary local files are allowed: use absolute paths, with no hidden, system or synced folder."
+file_reads:
+  tools:
+    read_text_file: [path]
+    read_file: [path]
+    read_media_file: [path]
+    read_multiple_files: [paths]
+    list_directory: [path]
+    list_directory_with_sizes: [path]
+    directory_tree: [path]
+    search_files: [path]
+    edit_file: [path]
+    move_file: [source]
+    copy_file: [source]
+  recursive: [directory_tree, search_files]
 tools:
   read_text_file: {action: read, resource_type: file, reads_private: true}
   read_file: {action: read, resource_type: file, reads_private: true, note: "deprecated alias of read_text_file"}

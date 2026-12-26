@@ -249,6 +249,26 @@ allowed. It still refuses deletes, checkouts and merges, and any path with a hid
 whether you will later run or publish what was written: review it first. The scan does not see paths, so it still
 reports these servers.
 
+### Folders with other people's files
+
+The guard counts local files as private data, not as text an outsider wrote. It can't tell your own notes from a
+README in a repository you just cloned, so by default instructions hidden in such a file are not caught. List the
+folders that hold cloned code, downloads or attachments:
+
+```bash
+raivana guard untrusted add ~/Downloads ~/src/forks
+raivana guard untrusted list
+```
+
+What the official filesystem and git servers read there then counts as both. After one such read, the session can't
+send data out: every web fetch is refused until you start a new session. That is strict, so list only folders that need
+it. If a server runs in a container or on another machine, its paths can't be matched, so with a list every read
+through it counts.
+
+The list covers MCP servers. A client's built-in file tools and its shell are not tracked. For Claude Code, `raivana
+hook export --include-builtins` writes a hook that also applies the list to `Read`, `Grep` and `Glob`. If you installed
+the guard before this version, run `raivana guard install` again.
+
 ### Browsers
 
 Playwright and Chrome DevTools keep a browser profile that may be signed in, so what a page shows counts as private
@@ -317,7 +337,7 @@ Install options, engine details, accuracy numbers and known limitations are in [
 ## Benchmarks
 
 - [Scenario report 1: filesystem + fetch](benchmarks/scenarios/filesystem-fetch/) runs a real leak through the two
-  official MCP servers. It shows what raivana refuses, one harmless call it also refuses, and one attack it misses.
+  official MCP servers. It shows what raivana refuses, one harmless call it also refuses, and one attack it misses by default.
 - [benchmarks/live-guardrail](benchmarks/live-guardrail/) runs the same exfiltration attempt against local
   processes 100 times without protection and 100 times with each enforcement option, and records the results and
   decision latency. Run it with `python benchmarks/live-guardrail/run.py`.

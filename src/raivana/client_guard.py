@@ -231,6 +231,11 @@ def classify(server, tool, cfgs, own=(), arguments=None):
                     found.discard("E")
                 else:
                     hint = local["hint"]
+            files = m.get("file_reads")
+            if files:
+                spec = dict(files, elsewhere=any(elsewhere(c) for c in [cfg, *own]))
+                if reads_untrusted(tool, arguments, spec):
+                    found.add("U")
             legs |= found
             findings.append("manifest:" + m["id"])
     if findings:
@@ -609,3 +614,22 @@ NOTES = {
     "copilot": "Covers Copilot CLI, the cloud agent and VS Code agent mode. Errors block; a timeout lets the call run.",
     "devin": "Devin Desktop (formerly Windsurf). It also reads Claude Code's hooks; having both is harmless.",
 }
+
+
+# --------------------------------------------------------------------------- folders with other people's files
+def absolute_folder(folder: str) -> str:
+    return os.path.abspath(os.path.expanduser(folder))
+
+
+def untrusted_list() -> list[str]:
+    folders: list[str] = _hook_runtime.untrusted_folders()
+    return folders
+
+
+def write_untrusted(folders: list[str]) -> Path:
+    target = Path.home() / ".raivana" / "untrusted-folders.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(json.dumps(folders, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+    return target

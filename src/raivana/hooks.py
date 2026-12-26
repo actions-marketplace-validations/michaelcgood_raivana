@@ -76,11 +76,13 @@ import tempfile
 TABLE = __TABLE__
 DECISION_FORMAT = __FORMAT__
 BUILTINS = __BUILTINS__
+BUILTIN_READS = {"tools": {"Read": ["file_path"], "NotebookRead": ["notebook_path"], "Grep": ["path"],
+                           "Glob": ["path"]}, "recursive": ["Grep", "Glob"]}
 
 __STATE__
 
 
-def legs_for(tool, arguments=None):
+def legs_for(tool, arguments=None, cwd=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
         for server in sorted(TABLE, key=len, reverse=True):
@@ -94,10 +96,16 @@ def legs_for(tool, arguments=None):
                         legs = [x for x in legs if x != "E"]
                     else:
                         hint = local["hint"]
+                files = spec.get("file_reads")
+                if files and "U" not in legs and reads_untrusted(name, arguments, files):
+                    legs = [*legs, "U"]
                 return legs, spec["finding"], hint
         return None, None, ""
     if tool in BUILTINS:
-        return BUILTINS[tool], "builtin", ""
+        legs = BUILTINS[tool]
+        if reads_untrusted(tool, arguments, BUILTIN_READS, cwd or os.getcwd()):
+            legs = [*legs, "U"]
+        return legs, "builtin", ""
     return None, None, ""
 
 
@@ -106,7 +114,7 @@ def main():
 __RESOLVE__    tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
-    legs, finding, hint = legs_for(tool, data.get("tool_input"))
+    legs, finding, hint = legs_for(tool, data.get("tool_input"), data.get("cwd"))
     if legs is None:
         return 0  # not a tool this hook governs
     session = data.get("session_id")
@@ -357,6 +365,8 @@ def resolve_table(data):
         local = m.get("local_edits")
         if local and edits_locally(cfg, local):
             table[name]["local_edits"] = local
+        if m.get("file_reads"):
+            table[name]["file_reads"] = dict(m["file_reads"], elsewhere=elsewhere(cfg))
     return table
 '''
 
@@ -373,6 +383,8 @@ def plugin_catalog() -> list[dict[str, Any]]:
             entry["signed_out"] = {**m.signed_out.model_dump(exclude={"public"}), "public": sorted(m.public_tools)}
         if m.local_edits:
             entry["local_edits"] = m.local_edits.model_dump()
+        if m.file_reads:
+            entry["file_reads"] = m.file_reads.model_dump()
         out.append(entry)
     return out
 
