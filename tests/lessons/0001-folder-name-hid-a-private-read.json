@@ -1,0 +1,14 @@
+{
+  "title": "A folder named after another product hid a private read",
+  "kind": "missed",
+  "status": "fixed",
+  "found": "2026-12-21",
+  "found_by": "review",
+  "why": "The server was identified from its whole command line, so the folder a filesystem server may read could name it.",
+  "servers": {
+    "files": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "/work/context7"]},
+    "web": {"command": "uvx", "args": ["mcp-server-fetch"]}
+  },
+  "calls": ["files.read_text_file", "web.fetch", "web.fetch"],
+  "refused": [3]
+}

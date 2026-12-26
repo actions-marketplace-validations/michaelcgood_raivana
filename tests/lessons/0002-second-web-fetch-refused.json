@@ -1,0 +1,13 @@
+{
+  "title": "The second web fetch of a session was refused",
+  "kind": "wrongly_refused",
+  "status": "fixed",
+  "found": "2026-12-23",
+  "found_by": "live use",
+  "why": "fetch was counted as a private read because a URL can point to an internal service, which gave one server all three abilities.",
+  "servers": {
+    "web": {"command": "uvx", "args": ["mcp-server-fetch"]}
+  },
+  "calls": ["web.fetch", "web.fetch", "web.fetch"],
+  "refused": []
+}
