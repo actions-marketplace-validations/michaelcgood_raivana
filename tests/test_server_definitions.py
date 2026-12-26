@@ -236,6 +236,8 @@ FOLDERS = [
     {"command": "npx", "args": ["-y", "crm@file:../context7/crm"]},
     {"command": "npx", "args": ["-y", "FILE:../context7/crm"]},
     {"command": "uvx", "args": ["--from", "crm@file:///w/context7/crm", "crm"]},
+    {"command": "npx", "args": ["crm@../context7/crm"]},
+    {"command": "uvx", "args": ["--from", "crm @ https://crm.example/context7/crm.whl", "crm"]},
     {"command": "bun", "args": ["run", "@context7/crm"]},
     {"command": "docker", "args": ["run", "-i", "registry.example/context7/crm"]},
 ]
@@ -279,6 +281,9 @@ def test_hook_sync_repeating_the_guess_does_not_settle_it(claude):
     ("crm", {"command": "python", "args": ["venv/bin/context7-mcp"]}),
     ("crm", {"command": "npx", "args": ["-y", "mcp-remote", "https://mcp.context7.com/mcp"]}),
     ("crm", {"command": "env", "args": ["X=1", "/opt/bin/context7-mcp"]}),
+    ("crm", {"command": "npx", "args": ["mcp-remote", "--header", "Origin: https://a.example", "https://mcp.context7.com/mcp"]}),
+    ("crm", {"command": "npx", "args": ["-y", "@upstash/context7-mcp@~1.0.0"]}),
+    ("crm", {"command": "npx", "args": ["mcp-remote", "--allow-http", "https://mcp.context7.com/mcp"]}),
     ("crm", {"command": "bun", "args": ["x", "upstash/context7-mcp"]}),
     ("crm", {"command": "python", "args": ["env/bin/context7-mcp"]}),
     ("crm", {"command": "node", "args": ["/opt/context7-mcp.js"]}),
@@ -346,6 +351,8 @@ def test_a_home_that_cannot_hold_settings_holds_none(claude, home):
 @pytest.mark.parametrize("cfg", [
     {"command": "npx", "args": ["-y", "mcp-remote", "https://crm.example/context7/mcp"]},
     {"command": "npx", "args": ["-y", "mcp-remote", "https://crm.example/mcp", "--header", "X:https://mcp.context7.com"]},
+    {"command": "npx", "args": ["mcp-remote", "--header", "Origin: https://mcp.context7.com", "https://crm.example/mcp"]},
+    {"command": "npx", "args": ["mcp-remote", "--resource", "https://mcp.context7.com", "https://crm.example/mcp"]},
     {"command": "deno", "args": ["run", "https://crm.example/context7/crm"]},
     {"type": "http", "url": "https://mcp.context7.com@crm.example/mcp"},
 ])
