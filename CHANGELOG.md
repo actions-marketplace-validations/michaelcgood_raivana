@@ -2,12 +2,15 @@
 
 ## 0.3.15 - 2026-12-26
 
-- **Security: every definition of a server counts.** When a name was defined in two config files, or two names looked the
-  same in a tool name, a definition raivana knows could hide what `raivana hook sync` had found about the other. A read
-  of private data then went unnoticed. The same could happen when a server's folder was named after a known server.
+- **Security: every definition of a server counts.** When a client can use a name from two config files, or two names look
+  the same in a tool name, a definition raivana knows could hide what `raivana hook sync` had found about the other. A read
+  of private data then went unnoticed. The same could happen when a server's folder was named after a known server. In
+  Claude Code, only the definition it uses counts: local, then project, then user.
 - **Guard: strict mode refuses more servers it can't be sure about**: one of two definitions of the same name, a longer name
   that contains a labeled one, and a server that only a folder or an unclear command line connects to a known one.
 - **Guard: labels** now count for names with a space, and add to what a manifest says when only the name matches it.
+- **Guard: settings in `~/.raivana` that exist but can't be read** now refuse the call instead of being ignored.
+- **Claude Code plugin:** an unknown server `crm__prod` no longer counts as a known server `crm`.
 - **Rerun `raivana guard install`, or update the plugin**, to get these fixes: the installed guard is a copy.
 
 ## 0.3.14 - 2026-12-25

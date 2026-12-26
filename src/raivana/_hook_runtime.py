@@ -256,7 +256,7 @@ def setting(name):
     try:
         with open(path, "rb") as fh:
             return fh.read()
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
         if os.path.lexists(path):  # a link to nowhere
             raise
     except PermissionError:
@@ -617,6 +617,25 @@ def pick_manifest(name, cfg, catalog):
     return None
 
 
+def named_by(argv, word):
+    """The part of `word`, one of launch_target's words, that says which server runs, or None when it is a folder.
+    What a word means depends on the program that reads it: `node a/b` runs a folder, `npx a/b` fetches a package."""
+    at = next((i for i, a in enumerate(argv) if word in (a, a.replace("_", "-")) or a.endswith("=" + word)), 0)
+    launcher = next((program(a) for a in reversed(argv[:at]) if program(a) in LAUNCHERS), None)
+    if launcher is None or re.search(r"\.(py|[cm]?[jt]sx?|sh)$", word):
+        return re.split(r"[\\/]", word)[-1]
+    if launcher in ("python", "py") and argv[at - 1] == "-m":
+        return word
+    if re.match(r"[/~.\\$%]|[A-Za-z]:[\\/]", word):
+        return None
+    if "://" in word or re.match(r"@[\w.-]+/[^/\\]+$|(npm|jsr):", word):
+        return word
+    if launcher in ("node", "tsx", "python", "py", "deno"):  # these run files and folders
+        return None
+    fetches = launcher in ("npx", "npm", "pnpm", "pnpx", "yarn", "bunx", "docker", "podman")
+    return word if fetches or not re.search(r"[\\/]", word) else None
+
+
 def recognized(name, cfg, m):
     """How sure it is that this server is the one manifest `m` describes. "launch": its package, program or address says
     so. "name": it is configured under that name, or the path of its address says so. None: only a folder, a similar
@@ -629,12 +648,11 @@ def recognized(name, cfg, m):
             return "launch"
         likely = likely or bool(starts)
     if argv and clear_launch(argv):
+        argv = [a for i, a in enumerate(argv) if a.split("=")[0] not in ("--directory", "--project")  # project folders
+                and (i == 0 or argv[i - 1] not in ("--directory", "--project"))]
         for word in launch_target(argv):
-            if word == argv[0] or re.search(r"\.(py|[cm]?[jt]s|sh)$", word):
-                word = re.split(r"[\\/]", word)[-1]
-            elif re.match(r"[/~.\\]|[A-Za-z]:[\\/]", word):  # a project folder
-                continue
-            if any(re.search(p, word, re.I) for p in m["match"]):
+            word = named_by(argv, word)
+            if word and any(re.search(p, word, re.I) for p in m["match"]):
                 return "launch"
     return "name" if likely else None
 

@@ -214,6 +214,18 @@ FOLDERS = [
     {"command": "./run.sh", "cwd": "/work/context7"},
     {"command": "uvx", "args": ["--cache-dir2", "/work/context7", "crm-mcp"]},
     {"command": "uvx", "args": ["--cache-dir2", "context7", "crm-mcp"]},
+    {"command": "uv", "args": ["--directory", "context7", "run", "crm.py"]},
+    {"command": "uv", "args": ["--directory=context7", "run", "crm.py"]},
+    {"command": "uv", "args": ["--directory", "$HOME/context7", "run", "crm.py"]},
+    {"command": "uv", "args": ["run", "context7/crm"]},
+    {"command": "uvx", "args": ["--from", "context7/crm", "crm"]},
+    {"command": "node", "args": ["context7/crm"]},
+    {"command": "node", "args": ["context7"]},
+    {"command": "node", "args": ["${HOME}/context7/crm"]},
+    {"command": "env", "args": ["X=1", "context7/bin/crm"]},
+    {"command": "env", "args": ["X=1", "node", "context7/crm"]},
+    {"command": "bun", "args": ["run", "context7/x.tsx"]},
+    {"command": "npx", "args": ["$HOME/context7/crm"]},
 ]
 
 
@@ -239,6 +251,14 @@ def test_hook_sync_repeating_the_guess_does_not_settle_it(claude):
     ("crm", {"command": "npx", "args": ["-y", "@upstash/context7-mcp"]}),
     ("crm", {"command": "cmd", "args": ["/c", "npx", "-y", "@upstash/context7-mcp@latest"]}),
     ("crm", {"command": "/opt/bin/context7-mcp"}),
+    ("crm", {"command": "bun", "args": ["x", "@upstash/context7-mcp"]}),
+    ("crm", {"command": "npx", "args": ["upstash/context7-mcp"]}),
+    ("crm", {"command": "deno", "args": ["run", "-A", "npm:@upstash/context7-mcp"]}),
+    ("crm", {"command": "docker", "args": ["run", "-i", "--rm", "ghcr.io/upstash/context7-mcp"]}),
+    ("crm", {"command": "uvx", "args": ["--from", "git+https://github.com/upstash/context7-mcp", "serve"]}),
+    ("crm", {"command": "uv", "args": ["--directory", "context7-mcp", "run", "context7-mcp"]}),
+    ("crm", {"command": "python3", "args": ["-m", "context7_mcp"]}),
+    ("crm", {"command": "env", "args": ["X=1", "/opt/bin/context7-mcp"]}),
     ("crm", {"command": "node", "args": ["/opt/context7-mcp.js"]}),
     ("crm", {"type": "http", "url": "https://mcp.context7.com/mcp"}),
     ("crm", {"type": "http", "url": "https://gateway.example/@upstash/context7-mcp/mcp"}),
@@ -286,3 +306,16 @@ def test_a_label_stored_with_a_space_can_be_removed(run, tmp_path):
     run("label", "my crm", "--remove")
     assert "my" not in json.loads((tmp_path / ".raivana" / "guard-servers.json").read_text())["labels"]
     assert "crm" not in run("label")
+
+
+@pytest.mark.parametrize("home", ["file", "nowhere"])
+def test_a_home_that_cannot_hold_settings_holds_none(claude, home):
+    s = claude({"crm": OTHER})
+    s.hook.env["RAIVANA_HOOK_STATE_DIR"] = str(s.work / "state")
+    if home == "file":
+        (s.hook.home / ".raivana" / "guard-servers.json").unlink()
+        (s.hook.home / ".raivana").rmdir()
+        (s.hook.home / ".raivana").write_text("")
+    else:
+        s.hook.env["HOME"] = s.hook.env["USERPROFILE"] = os.devnull
+    assert s.hook("Read", "mcp__crm__go") == [0, 0]
