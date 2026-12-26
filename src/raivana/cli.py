@@ -1239,7 +1239,8 @@ def guard_group() -> None:
     Clients: Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot (CLI, VS Code, cloud agent), Devin Desktop
     (Windsurf). The guard is one standard-library Python script run by each client's pre-tool hook. It needs no
     network and keeps no data beyond a local decision log. Servers with a bundled capability manifest are covered out
-    of the box; run `raivana hook sync` to cover the rest.
+    of the box; run `raivana hook sync` or `raivana guard label` to cover the rest. A server nothing covers is
+    allowed, unless you turn on `raivana guard strict`.
     """
 
 
@@ -1366,6 +1367,98 @@ def guard_untrusted_list() -> None:
 
     for f in untrusted_list():
         click.echo(f)
+
+
+def _settings() -> dict[str, Any]:
+    from ._hook_runtime import server_settings
+
+    try:
+        settings: dict[str, Any] = server_settings()
+    except ValueError as e:
+        raise click.ClickException(str(e)) from e
+    return settings
+
+
+@guard_group.command("strict")
+@click.argument("state", required=False, type=click.Choice(["on", "off"]))
+def guard_strict(state: str | None) -> None:
+    """Refuse MCP servers that nothing classifies (off by default).
+
+    Without strict mode the guard allows a server it knows nothing about. With it, every call to such a server is
+    refused until you label it with `raivana guard label`. Servers with a bundled manifest, a label of yours, or an
+    entry from `raivana hook sync` (which may be a guess) work as before.
+
+    \b
+    raivana guard strict          # is it on, and which of your servers would be refused here
+    raivana guard strict on
+    raivana guard strict off
+    """
+    from .client_guard import outdated_scripts, write_server_settings
+    from .hooks import SYNCED_TABLE
+
+    settings = _settings()
+    if state:
+        settings["strict"] = state == "on"
+        write_server_settings(settings)
+    console.print(f"strict mode: {'on' if settings['strict'] else 'off'}")
+    if state == "off":
+        return
+    for path in outdated_scripts():
+        console.print(f"[yellow]{escape(str(path))} is from before strict mode and ignores it: run "
+                      "raivana guard install[/]", highlight=False)
+    synced = SYNCED_TABLE.expanduser()
+    known = set(settings["labels"]) | (set(json.loads(synced.read_text(encoding="utf-8"))) if synced.is_file()
+                                       else set())
+    _, _, analysis = _local_mcp((), False)
+    names = sorted({s.name for s in analysis["servers"]
+                    if not s.disabled and not s.basis.startswith("manifest:") and s.name not in known})
+    if names:
+        console.print("Refused in strict mode until you label them:" if settings["strict"] else
+                      "Strict mode would refuse these until you label them:")
+        for name in names:
+            console.print(f"  {escape(name)}", highlight=False)
+
+
+@guard_group.command("label")
+@click.argument("server", required=False)
+@click.option("--private", is_flag=True, help="It can read private data.")
+@click.option("--untrusted", is_flag=True, help="It returns text an outsider could have written.")
+@click.option("--sends", is_flag=True, help="It can send data out, or change something.")
+@click.option("--none", "nothing", is_flag=True, help="None of these.")
+@click.option("--remove", is_flag=True, help="Remove your label.")
+def guard_label(server: str | None, private: bool, untrusted: bool, sends: bool, nothing: bool, remove: bool) -> None:
+    """Say what an MCP server can do, for servers without a bundled manifest. With no server: show your labels.
+
+    The label covers all the server's tools, in every client and with or without strict mode. It goes by the name the
+    server is configured under, so another project's server with the same name gets it too. A bundled manifest wins
+    over a label; a label wins over `raivana hook sync`.
+
+    \b
+    raivana guard label crm --private --sends
+    raivana guard label calculator --none
+    raivana guard label crm --remove
+    """
+    from .client_guard import write_server_settings
+
+    settings = _settings()
+    labels = settings["labels"]
+    legs = [leg for leg, on in (("P", private), ("U", untrusted), ("E", sends)) if on]
+    if not server:
+        if legs or nothing or remove:
+            raise click.UsageError("name the server")
+        for name, has in sorted(labels.items()):
+            click.echo(f"{name}  {'/'.join(has) or 'none'}")
+        return
+    if bool(legs) + nothing + remove != 1:
+        raise click.UsageError("give --private, --untrusted or --sends (any that apply), or only --none, or only "
+                               "--remove")
+    if remove:
+        if server not in labels:
+            raise click.ClickException(f"no label for {server}")
+        del labels[server]
+    else:
+        labels[server] = legs
+    write_server_settings(settings)
 
 
 @guard_group.command("print")

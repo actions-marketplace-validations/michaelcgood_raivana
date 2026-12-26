@@ -238,6 +238,23 @@ package name and arguments and marks the finding as `RVN002`. The [server catalo
 shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
 [request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
+### Strict mode
+
+The guard allows an MCP server it knows nothing about. To refuse those until you have looked at them:
+
+```bash
+raivana guard strict on                      # also lists the servers it will refuse
+raivana guard label crm --private --sends    # what the server can do; or --untrusted, or --none
+```
+
+It is off by default, because each server without a manifest needs a label first. A label covers all of a server's
+tools and works without strict mode too. It goes by the server's name, so another project's server with the same name
+gets it as well. A server that `raivana hook sync` classified counts as known, even where that was a guess. Strict
+mode covers MCP servers only, not a client's own tools or its shell. Don't use the guard, strict or not, for an
+agent that controls a machine: it could refuse the call that stops it. In Copilot CLI, a server that is not in your config
+files can look like a built-in tool, and is then not refused. If you installed the guard before this version, run
+`raivana guard install` again.
+
 ### Local edits
 
 Writes count as sending data out, because a file can be synced, shared or run later. The guard looks closer at the

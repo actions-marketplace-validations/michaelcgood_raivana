@@ -240,6 +240,9 @@ def classify(server, tool, cfgs, own=(), arguments=None):
             findings.append("manifest:" + m["id"])
     if findings:
         return sorted(legs), "+".join(dict.fromkeys(findings)), hint
+    labels = server_settings()["labels"]  # the user's label beats a guess, not a manifest
+    if server in labels:
+        return labels[server], "label", ""
     entry = synced_table().get(server)
     if isinstance(entry, dict):
         return entry["tools"].get(tool, entry["default"]), entry["finding"], ""
@@ -286,7 +289,8 @@ def split_copilot(name, known):
 
 
 def parse(client, data):
-    """{session, server, tool, cfg} for an MCP tool call, or None for any other tool."""
+    """{session, server, tool, cfg} for an MCP tool call, or None for any other tool. `server` is empty when the
+    call is an MCP call but its server cannot be told."""
     cwd = (data.get("cwd") or (data.get("workspace_roots") or [None])[0] or os.environ.get("CLAUDE_PROJECT_DIR")
            or os.environ.get("GEMINI_PROJECT_DIR") or os.environ.get("DEVIN_PROJECT_DIR") or os.getcwd())
     session = (data.get("session_id") or data.get("sessionId") or data.get("conversation_id")
@@ -297,7 +301,7 @@ def parse(client, data):
     if client == "copilot" and not re.search(r"^mcp_|[-/.]", called):
         return None
     own = configured_servers(client, cwd)
-    known = set(own) | set(synced_table())
+    known = set(own) | set(synced_table()) | set(server_settings()["labels"])
     if client == "copilot":  # host-provided servers have no config; their names still split qualified tool names
         known |= set(HOST_SERVERS) | {alias for m in CATALOG for alias in (m["id"], *m["names"])}
     server = tool = None
@@ -325,7 +329,9 @@ def parse(client, data):
         if server is None and client == "copilot":
             server, tool = split_copilot(name, known)
     if not server or not tool:
-        return None
+        if client != "cursor" and not called.startswith("mcp_") and not isinstance(data.get("mcp_context"), dict):
+            return None
+        server, tool = "", called
     return {"session": client + ":" + str(session) if session else "", "cwd": cwd, "server": str(server),
             "tool": str(tool), "cfgs": [cfg] if cfg else own.get(server, []), "own": own.get(server, []),
             "arguments": next((data[k] for k in ("tool_input", "toolArgs", "tool_args") if data.get(k)), None)}
@@ -388,10 +394,10 @@ def main(argv):
     if call is None:
         return respond(client, None)
     legs, finding, hint = classify(call["server"], call["tool"], call["cfgs"], call["own"],
-                                   call["arguments"])
-    if legs is None:
-        return respond(client, None)  # not a server the manifests or the synced table classify
-    label = call["server"] + "." + call["tool"]
+                                   call["arguments"]) if call["server"] else (None, None, "")
+    label = call["server"] + "." + call["tool"] if call["server"] else call["tool"]
+    if legs is None:  # nothing classifies its server: allowed, unless the user turned strict mode on
+        return respond(client, refuse_unlabeled(call["session"], call["cwd"], label, call["server"]))
     return respond(client, decide(call["session"], call["cwd"], label, legs, finding, hint))
 
 
@@ -405,7 +411,7 @@ if __name__ == "__main__":
         message = "raivana guard error (" + type(exc).__name__ + "): blocking this call (fail closed)"
         if isinstance(exc, OSError):
             message += ". " + str(exc)[:300] + ". Set RAIVANA_HOOK_STATE_DIR to a folder only you can write to"
-        elif "untrusted-folders.json" in str(exc):
+        elif "the user can fix or delete it" in str(exc):
             message += ". " + str(exc)[:300]
         if "cursor" in argv:
             sys.stdout.write(json.dumps({"permission": "deny", "user_message": message, "agent_message": message}))
@@ -625,6 +631,17 @@ NOTES = {
 }
 
 
+# --------------------------------------------------------------------------- strict mode and the user's labels
+def write_server_settings(settings: dict[str, Any]) -> Path:
+    return _write_setting("guard-servers.json", settings)
+
+
+def outdated_scripts(home: str | Path | None = None, project_dir: str | Path | None = None) -> list[Path]:
+    """Installed guard scripts from before strict mode: they ignore the setting, so they must be installed again."""
+    found = [script_path("user", home=home), script_path("project", project_dir)]
+    return [p for p in found if p.is_file() and "strict-unlabeled-server" not in p.read_text(encoding="utf-8")]
+
+
 # --------------------------------------------------------------------------- folders with other people's files
 def absolute_folder(folder: str) -> str:
     return os.path.abspath(os.path.expanduser(folder))
@@ -636,9 +653,13 @@ def untrusted_list() -> list[str]:
 
 
 def write_untrusted(folders: list[str]) -> Path:
-    target = Path.home() / ".raivana" / "untrusted-folders.json"
+    return _write_setting("untrusted-folders.json", folders)
+
+
+def _write_setting(name: str, value: Any) -> Path:
+    target = Path.home() / ".raivana" / name
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
-    tmp.write_text(json.dumps(folders, indent=1) + "\n", encoding="utf-8")
+    tmp.write_text(json.dumps(value, indent=1) + "\n", encoding="utf-8")
     os.replace(tmp, target)
     return target
