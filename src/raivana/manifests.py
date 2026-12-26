@@ -24,7 +24,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ._hook_runtime import pick_manifest, read_only_on, signed_out, words
+from ._hook_runtime import pick_manifests, read_only_on, signed_out, tool_prefix, words
 
 SCHEMA = "raivana.capability-manifest/v1"
 EGRESS_ACTIONS = {"share", "send", "write", "create", "update", "delete", "execute", "upload", "post"}
@@ -120,6 +120,17 @@ class LocalEdits(BaseModel):
     hint: str  # added to a refusal
 
 
+class FileReads(BaseModel):
+    """Tools that return what is in a file or folder. When the path is in a folder the user listed with `raivana
+    guard untrusted add`, the runtime guard also counts the call as untrusted input (`_hook_runtime.reads_untrusted`).
+    The scan and the policies do not see paths, so nothing changes there."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tools: dict[str, list[str]]  # tool -> the arguments that hold paths
+    recursive: list[str] = []  # tools that also read the folders below that path
+
+
 class CapabilityManifest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -133,6 +144,7 @@ class CapabilityManifest(BaseModel):
     read_only_switches: list[str] = []  # regexes, each matched against one whole setting (see switch_words)
     signed_out: SignedOut | None = None  # browsers only
     local_edits: LocalEdits | None = None
+    file_reads: FileReads | None = None
     tools: dict[str, ToolCapability]
     unknown_tool: ToolCapability  # what a tool missing from `tools` is assumed to do (conservative)
     notes: list[str] = []
@@ -190,6 +202,7 @@ class CapabilityManifest(BaseModel):
         """AuthZEN catalog entries, keyed by the MCP client's tool id `mcp__<server>__<tool>`. `vocabulary="guard"`
         (default) maps onto the bundled trifecta policy; `"manifest"` keeps the manifest's own action names."""
         conv = (lambda t: t.guard_profile()) if vocabulary == "guard" else (lambda t: t.profile())
+        server = tool_prefix(server)
         return {f"mcp__{server}__{n}": conv(t.read_only_variant() if read_only else t) for n, t in self.tools.items()}
 
 
@@ -216,10 +229,11 @@ def builtin_manifests() -> tuple[CapabilityManifest, ...]:
 
 def match_server(name: str, config: dict[str, Any],
                  manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
-    """The manifest for a configured MCP server (`command`, `args`, `url`), or None. Same code as the runtime guard."""
+    """The manifest for a configured MCP server (`command`, `args`, `url`), or None: the likeliest one when
+    the launch is unclear. Same code as the runtime guard, which then counts every one it may be."""
     ms = manifests if manifests is not None else builtin_manifests()
-    found = pick_manifest(name, config, [{"match": m.match, "names": m.names, "manifest": m} for m in ms])
-    return found["manifest"] if found else None
+    found = pick_manifests(name, config, [{"match": m.match, "names": m.names, "manifest": m} for m in ms])
+    return found[0]["manifest"] if found else None
 
 
 def find_manifest(blob: str, name: str,

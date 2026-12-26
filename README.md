@@ -155,7 +155,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.13
+      - uses: michaelcgood/raivana@v0.3.14
 ```
 
 | Input | Default | Description |
@@ -207,7 +207,7 @@ To check before each commit, add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/michaelcgood/raivana
-    rev: v0.3.13
+    rev: v0.3.14
     hooks:
       - id: raivana-scan
 ```
@@ -238,6 +238,23 @@ package name and arguments and marks the finding as `RVN002`. The [server catalo
 shows them tool by tool. New manifests are the most useful contribution: see [CONTRIBUTING.md](CONTRIBUTING.md), or
 [request one](https://github.com/michaelcgood/raivana/issues/new?template=request-a-manifest.yml).
 
+### Strict mode
+
+The guard allows an MCP server it knows nothing about. To refuse those until you have looked at them:
+
+```bash
+raivana guard strict on                      # also lists the servers it will refuse
+raivana guard label crm --private --sends    # what the server can do; or --untrusted, or --none
+```
+
+It is off by default, because each server without a manifest needs a label first. A label covers all of a server's
+tools and works without strict mode too. It goes by the server's name, so another project's server with the same name
+gets it as well. A server that `raivana hook sync` classified counts as known, even where that was a guess. Strict
+mode covers MCP servers only, not a client's own tools or its shell. Don't use the guard, strict or not, for an
+agent that controls a machine: it could refuse the call that stops it. In Copilot CLI, a server that is not in your config
+files can look like a built-in tool, and is then not refused. If you installed the guard before this version, run
+`raivana guard install` again.
+
 ### Local edits
 
 Writes count as sending data out, because a file can be synced, shared or run later. The guard looks closer at the
@@ -248,6 +265,29 @@ allowed. It still refuses deletes, checkouts and merges, and any path with a hid
 (Dropbox, OneDrive, iCloud Drive), but a synced Desktop or Documents folder looks like any other. Nor can the guard tell
 whether you will later run or publish what was written: review it first. The scan does not see paths, so it still
 reports these servers.
+
+### Folders with other people's files
+
+The guard counts local files as private data, not as text an outsider wrote. It can't tell your own notes from a
+README in a repository you just cloned, so by default instructions hidden in such a file are not caught. List the
+folders that hold cloned code, downloads or attachments:
+
+```bash
+raivana guard untrusted add ~/Downloads ~/src/forks
+raivana guard untrusted list
+```
+
+What the official filesystem and git servers read there then counts as both. After one such read, the session can't
+send data out: every web fetch is refused until you start a new session. That is strict, so list only folders that need
+it. If a server runs in a container or on another machine, its paths can't be matched, so with a list every read
+through it counts.
+
+In Claude Code the list also covers its own `Read`, `Grep` and `Glob`, and after such a read its `WebFetch` is refused
+too, as it is once MCP servers have brought both into the session. Without a list, these tools are not checked. The
+hook runs before each of them either way, which adds about a tenth of a second. **The shell is not covered in any client:** `cat` on a listed file is
+not counted, and `curl` is not refused. Nor are files that Claude Code loads by itself, such as a `CLAUDE.md` or a file
+you mention with `@`. In other clients the list covers MCP servers only. If you installed the guard before this
+version, run `raivana guard install` again.
 
 ### Browsers
 
@@ -316,6 +356,8 @@ Install options, engine details, accuracy numbers and known limitations are in [
 
 ## Benchmarks
 
+- [Scenario report 1: filesystem + fetch](benchmarks/scenarios/filesystem-fetch/) runs a real leak through the two
+  official MCP servers. It shows what raivana refuses, one harmless call it also refuses, and one attack it misses by default.
 - [benchmarks/live-guardrail](benchmarks/live-guardrail/) runs the same exfiltration attempt against local
   processes 100 times without protection and 100 times with each enforcement option, and records the results and
   decision latency. Run it with `python benchmarks/live-guardrail/run.py`.
@@ -333,7 +375,7 @@ something you already run: a gateway, an AuthZEN decision point, OPA or Cedar.
 | Account or API key | No | Snyk API token | None for the YARA analyzer; the LLM and API analyzers need keys | No for open-source deployments; you run it |
 | Sends data off the machine | No | Tool names, descriptions and skill content go to the Agent Scan API, after secrets are redacted | Only with the LLM or API analyzers | No; it sits in the call path |
 | Connects to your MCP servers | No, reads config files only | Yes, to fetch tool descriptions | Yes, or scans pre-generated JSON offline | Proxies every call |
-| Question it answers | Which servers together form a lethal trifecta in one session | Are the tools, prompts or skills malicious or poisoned | Are the tools or server code malicious or unsafe | Is this call allowed (agentgateway: RBAC with CEL) |
+| Question it answers | Which servers together form a lethal trifecta in one session | Are the tools, prompts or skills malicious or poisoned, and can tools combine into a "toxic flow" | Are the tools or server code malicious or unsafe | Is this call allowed (agentgateway: RBAC with CEL) |
 | Output | Findings, plus a hook, Cedar, Rego and an AuthZEN catalog | Findings | Findings | Enforcement |
 
 These tools can be used together: a description scanner looks for poisoned tools, raivana looks at how servers

@@ -2,7 +2,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "mcp__.*",
+        "matcher": "mcp__.*|Read|NotebookRead|Grep|Glob|WebFetch",
         "hooks": [
           {
             "type": "command",

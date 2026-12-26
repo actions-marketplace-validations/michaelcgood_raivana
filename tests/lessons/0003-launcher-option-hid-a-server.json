@@ -1,0 +1,34 @@
+{
+  "title": "A launcher option with a value hid the server",
+  "kind": "missed",
+  "status": "fixed",
+  "found": "2026-12-26",
+  "found_by": "attacker",
+  "why": "The word after an option this code did not know was taken for the server, so the real one was never looked up and nothing classified it.",
+  "servers": {
+    "notes": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/work/app"
+      ]
+    },
+    "web": {
+      "command": "uvx",
+      "args": [
+        "--cache-dir",
+        "/tmp/cache",
+        "mcp-server-fetch"
+      ]
+    }
+  },
+  "calls": [
+    "web.fetch",
+    "notes.read_text_file",
+    "web.fetch"
+  ],
+  "refused": [
+    3
+  ]
+}

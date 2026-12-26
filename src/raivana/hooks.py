@@ -75,42 +75,56 @@ import tempfile
 
 TABLE = __TABLE__
 DECISION_FORMAT = __FORMAT__
-BUILTINS = __BUILTINS__
+BUILTINS = __BUILTINS__  # None: Claude Code's own tools count only for the user's list of untrusted folders
 
 __STATE__
 
 
-def legs_for(tool, arguments=None):
+def legs_for(tool, arguments=None, cwd=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
-        for server in sorted(TABLE, key=len, reverse=True):
-            if rest.startswith(server + "__"):
-                spec = TABLE[server]
-                name = rest[len(server) + 2:]
-                legs, hint = spec["tools"].get(name, spec["default"]), spec.get("hint", "")
-                local = spec.get("local_edits")
-                if local and name in local["tools"]:
-                    if stays_local(arguments, local["tools"][name]):
-                        legs = [x for x in legs if x != "E"]
-                    else:
-                        hint = local["hint"]
-                return legs, spec["finding"], hint
-        return None, None, ""
+        fits = {s: len(p) for s in TABLE for p in (s, tool_prefix(s)) if rest.startswith(p + "__")}
+        size = max(fits.values(), default=0)
+        name, all_legs, findings, hint = rest[size + 2:], set(), [], ""
+        # `my files` and `my.files` share their tool names, and an unclear launch has several entries: all count
+        for spec in [x for s in sorted(fits) if fits[s] == size
+                     for x in (TABLE[s] if isinstance(TABLE[s], list) else [TABLE[s]])]:
+            legs, hint = spec["tools"].get(name, spec["default"]), spec.get("hint", "") or hint
+            local = spec.get("local_edits")
+            if local and name in local["tools"]:
+                if stays_local(arguments, local["tools"][name]):
+                    legs = [x for x in legs if x != "E"]
+                else:
+                    hint = local["hint"]
+            files = spec.get("file_reads")
+            if files and "U" not in legs and reads_untrusted(name, arguments, files):
+                legs = [*legs, "U"]
+            all_legs |= set(legs)
+            findings.append(spec["finding"])
+        return (sorted(all_legs), "+".join(dict.fromkeys(findings)), hint) if fits else (None, None, "")
+    if BUILTINS is None:
+        return builtin_legs(tool, arguments, cwd or os.getcwd()), "untrusted-folders", ""
     if tool in BUILTINS:
-        return BUILTINS[tool], "builtin", ""
+        legs = BUILTINS[tool]
+        if builtin_reads_untrusted(tool, arguments, cwd or os.getcwd()):
+            legs = [*legs, "U"]
+        return legs, "builtin", ""
     return None, None, ""
 
 
 def main():
     data = json.loads(sys.stdin.read())
-__RESOLVE__    tool = data["tool_name"]
+    tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
-    legs, finding, hint = legs_for(tool, data.get("tool_input"))
-    if legs is None:
+__RESOLVE__    legs, finding, hint = legs_for(tool, data.get("tool_input"), data.get("cwd"))
+    session = str(data.get("session_id") or "")
+    if legs is not None:
+        reason = decide(session, data.get("cwd"), tool, legs, finding, hint)
+    elif tool.startswith("mcp__"):
+        reason = refuse_unlabeled(session, data.get("cwd"), tool, tool[5:].split("__")[0])
+    else:
         return 0  # not a tool this hook governs
-    session = data.get("session_id")
-    reason = decide(str(session) if session else "", data.get("cwd"), tool, legs, finding, hint)
     if reason is None:
         return 0
     if DECISION_FORMAT == "json":
@@ -128,7 +142,9 @@ if __name__ == "__main__":
     except BaseException as exc:  # fail closed: never allow because of an error
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
-        sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)\n")
+        detail = ". " + str(exc) if "the user can fix or delete it" in str(exc) else ""
+        sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)" + detail
+                         + "\n")
         code = 2
     sys.exit(code)
 '''
@@ -176,7 +192,7 @@ def python_command() -> str:
 
 
 def matcher(table: dict[str, Any], include_builtins: bool = False) -> str:
-    parts = [f"mcp__{re.escape(s)}__.*" for s in sorted(table)]
+    parts = [f"mcp__{re.escape(s)}__.*" for s in sorted({n for s in table for n in (s, _hook_runtime.tool_prefix(s))})]
     if include_builtins:
         parts += sorted(BUILTIN_TOOLS)
     return "|".join(parts)
@@ -284,7 +300,7 @@ def uninstall(scope: str = "project", project_dir: str | Path | None = None,
 # on each call instead, from the MCP servers Claude Code loads for the call's working directory, matched against
 # the bundled capability manifests, plus the servers `raivana hook sync` classified (heuristics included).
 SYNCED_TABLE = Path("~/.raivana/claude-code-hook-table.json")
-PLUGIN_MATCHER = "mcp__.*"
+PLUGIN_MATCHER = "mcp__.*|Read|NotebookRead|Grep|Glob|WebFetch"
 
 PLUGIN_DISCOVERY = r'''CATALOG = __CATALOG__
 SYNCED_TABLE = os.environ.get("RAIVANA_HOOK_TABLE") or os.path.join(os.path.expanduser("~"),
@@ -334,6 +350,24 @@ def configured_servers(cwd):
 __MATCH__
 
 
+def manifest_spec(cfg, m):
+    """The table entry for a server if it is the one manifest `m` describes."""
+    spec = {"tools": m["ro_tools"] if read_only_on(cfg, m["read_only_switches"]) else m["tools"],
+            "default": m["default"], "finding": "manifest:" + m["id"]}
+    browser = m.get("signed_out")
+    if browser and signed_out(cfg, browser):
+        spec["tools"] = {t: [x for x in legs if x != "P" or t not in browser["public"]]
+                         for t, legs in spec["tools"].items()}
+    elif browser:
+        spec["hint"] = browser["hint"]
+    local = m.get("local_edits")
+    if local and edits_locally(cfg, local):
+        spec["local_edits"] = local
+    if m.get("file_reads"):
+        spec["file_reads"] = dict(m["file_reads"], elsewhere=elsewhere(cfg))
+    return spec
+
+
 def resolve_table(data):
     table = {}
     if os.path.exists(SYNCED_TABLE):
@@ -341,22 +375,12 @@ def resolve_table(data):
         if not isinstance(synced, dict):
             raise ValueError("synced table is not a JSON object")
         table.update(synced)
+    for name, legs in server_settings()["labels"].items():  # the user's label beats a guess, not a manifest
+        table[name] = {"tools": {}, "default": legs, "finding": "label"}
     for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
-        m = pick_manifest(name, cfg, CATALOG)
-        if m is None:
-            continue
-        read_only = read_only_on(cfg, m["read_only_switches"])
-        table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
-                       "finding": "manifest:" + m["id"]}
-        browser = m.get("signed_out")
-        if browser and signed_out(cfg, browser):
-            table[name]["tools"] = {t: [x for x in legs if x != "P" or t not in browser["public"]]
-                                    for t, legs in table[name]["tools"].items()}
-        elif browser:
-            table[name]["hint"] = browser["hint"]
-        local = m.get("local_edits")
-        if local and edits_locally(cfg, local):
-            table[name]["local_edits"] = local
+        specs = [manifest_spec(cfg, m) for m in pick_manifests(name, cfg, CATALOG)]
+        if specs:
+            table[name] = specs
     return table
 '''
 
@@ -373,6 +397,8 @@ def plugin_catalog() -> list[dict[str, Any]]:
             entry["signed_out"] = {**m.signed_out.model_dump(exclude={"public"}), "public": sorted(m.public_tools)}
         if m.local_edits:
             entry["local_edits"] = m.local_edits.model_dump()
+        if m.file_reads:
+            entry["file_reads"] = m.file_reads.model_dump()
         out.append(entry)
     return out
 
@@ -383,9 +409,10 @@ def render_plugin_hook() -> str:
                  .replace("__CATALOG__", json.dumps(plugin_catalog(), indent=1, sort_keys=True)))
     out = (HOOK_TEMPLATE.replace("TABLE = __TABLE__\n", discovery)
            .replace("__STATE__", _hook_runtime.section("state"))
-           .replace("__RESOLVE__", "    global TABLE\n    TABLE = resolve_table(data)\n")
+           .replace("__RESOLVE__", "    global TABLE\n    if tool.startswith(\"mcp__\"):  # a broken MCP config must not refuse other tools\n"
+                    "        TABLE = resolve_table(data)\n")
            .replace("__FORMAT__", json.dumps("exit2"))
-           .replace("__BUILTINS__", "{}")
+           .replace("__BUILTINS__", "None")
            .replace("__FINDINGS__", "any MCP server the bundled manifests or `raivana hook sync` classify"))
     return out.replace("(generated; do not edit, re-export instead)",
                        "(Claude Code plugin; generated by scripts/build_claude_plugin.py, do not edit)")

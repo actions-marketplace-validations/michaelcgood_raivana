@@ -1,0 +1,32 @@
+{
+  "title": "A server with a space or a dot in its name was not checked",
+  "kind": "missed",
+  "status": "fixed",
+  "found": "2026-12-26",
+  "found_by": "review",
+  "why": "Clients replace such characters with _ in tool names. The guard compared the tool name with the name as configured, found no server, and let every call through.",
+  "servers": {
+    "my files": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/work/app"
+      ]
+    },
+    "web": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ]
+    }
+  },
+  "calls": [
+    "my files.read_text_file",
+    "web.fetch",
+    "web.fetch"
+  ],
+  "refused": [
+    3
+  ]
+}

@@ -2,8 +2,30 @@
 
 ## Unreleased
 
+- **Guard: strict mode.** By default the guard allows an MCP server it knows nothing about. `raivana guard strict on`
+  refuses it until you say what it can do, for example `raivana guard label crm --private --sends`. Off by default.
+  Labels also work without strict mode. Rerun `raivana guard install`, or update the plugin.
+
+## 0.3.14 - 2026-12-25
+
+- **Security: the guard checks servers whose name has a space, a dot or another special character.** Clients write `my files` as
+  `my_files` in a tool name. The guard looked for the name as configured, did not find it, and allowed every call.
+- **Security: the guard no longer guesses which server an unclear command starts.** Behind a shell line, another program or an
+  option it does not know (`uvx --cache-dir DIR mcp-server-fetch`, `timeout 60 node /opt/server-filesystem/...`), it could
+  miss the server, or take a folder's name for it, and allow a call that sends private data out. It now counts every known
+  server the command mentions, so it can also refuse more in such setups. Starting the server directly with `npx` or
+  `uvx` and their usual options avoids that. A private script or program that starts a server without naming it is still not recognized.
+- **`scripts/attack_guard.py`** replays random sessions, with servers started in many valid ways, and compares each
+  decision with an independent copy of the rule. It runs in the tests, and every night with a new seed.
+- **Rerun `raivana guard install`, or update the plugin**, to get these fixes: the installed guard is a copy.
 - **Website: <https://raivana.dev/>**, with a new homepage. What it says about each replayed attack comes from running
   the guard when the page is built. The old homepage is now `policies.html`. Old addresses redirect.
+- **Guard: list folders that hold other people's files.** `raivana guard untrusted add ~/Downloads` makes the guard
+  count what the filesystem and git servers read there as untrusted input as well as private data, so instructions
+  hidden in a cloned repository or a download can't send your files out. Nothing changes until you add a folder. In
+  Claude Code, with the plugin or `raivana guard install`, the list also covers its own `Read`, `Grep` and `Glob`, and
+  `WebFetch` is then refused too. Its shell is not covered. Rerun `raivana guard install`, or update the plugin.
+- **Scenario report 1: filesystem + fetch.** A real leak through the two official servers, with and without raivana.
 - **MegaLinter plugin** installs raivana 0.3.13. Native lock regenerated.
 
 ## 0.3.13 - 2026-12-24
