@@ -39,7 +39,8 @@ sufficient.
 
 The guard never changes its own rules while it runs. It learns through the repository:
 
-- `tests/lessons/` holds every session the guard got wrong. Lessons are only added; CI refuses to drop or change one.
+- `tests/lessons/` holds sessions the guard got wrong, replayed on every run. Add one for each new mistake. CI fails a pull
+  request that drops one or changes what it expects; setting `open` to `fixed` is the one allowed edit.
 - A miss that is not fixed yet is a vulnerability. Keep it off GitHub until a maintainer approves the fix.
 - Before a pull request merges, an agent that did not write it tries to break it, and the result goes on the pull request.
 

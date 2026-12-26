@@ -22,4 +22,4 @@ It learns here, in the open, where every step can be checked and a person decide
 8. **Hand it to the maintainer**: what got through, since which version, the fix, what it now refuses that it did not, and
    whether it needs an advisory. Wait for their yes before pushing.
 
-Never loosen a check, edit an old lesson or approve your own change to make this pass.
+Never loosen a check, change what an old lesson expects or approve your own change to make this pass.

@@ -18,11 +18,16 @@ fixed cannot come back unnoticed.
 }
 ```
 
-`refused` lists the calls, counted from 1, that a correct guard refuses. An `open` lesson is a strict expected failure:
-when a change fixes it, the test fails until its status says `fixed`.
+`refused` lists the calls, counted from 1, that a correct guard refuses. When a call's arguments matter, write it as
+`{"call": "server.tool", "arguments": {...}}`. Sessions are replayed as Claude Code sends them; a mistake in how another
+client's messages are read gets an ordinary test in `tests/test_client_guard.py`.
 
-**Lessons are only added.** `scripts/check_lessons.py` fails a pull request that deletes a lesson, changes what it
-expects, or reopens one. If a lesson is wrong, a maintainer decides.
+An `open` lesson is one the guard still gets wrong. When a change fixes it, the test fails until its status says `fixed`.
+That is the only edit a lesson's expectations ever get.
+
+**Lessons are only added.** `scripts/check_lessons.py` fails a pull request that deletes a lesson, changes its session or
+what it expects, or reopens it. The check runs from the pull request itself, so a reviewer still looks at any change to
+that script. If a lesson is wrong, a maintainer decides. Two lessons may share a number.
 
 **An unfixed `missed` lesson is a vulnerability.** Don't push it. Keep it on a local branch, or in a private advisory
 (see SECURITY.md), until the fix is ready. The test refuses an open `missed` lesson for this reason.

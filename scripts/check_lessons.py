@@ -1,11 +1,12 @@
 """Check tests/lessons, and that no lesson the base branch has was dropped or changed.
 
-    python scripts/check_lessons.py [--base origin/main]
+    python scripts/check_lessons.py [--base REVISION]
 """
 
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import re
 import subprocess
@@ -19,22 +20,44 @@ TEXT = ("title", "found_by", "why")
 FROZEN = ("kind", "servers", "calls", "refused")
 
 
-def problems(name: str, lesson: dict[str, Any]) -> list[str]:
-    out = [f"{key} is empty" for key in TEXT if not lesson.get(key)]
+def call(entry: Any) -> tuple[str, str, dict[str, Any] | None]:
+    """A call is "server.tool", or {"call": "server.tool", "arguments": {...}} when the arguments matter."""
+    arguments = None
+    if isinstance(entry, dict) and set(entry) == {"call", "arguments"}:
+        entry, arguments = entry["call"], entry["arguments"]
+    server, _, tool = entry.partition(".") if isinstance(entry, str) else ("", "", "")
+    if not server or not tool or not (arguments is None or isinstance(arguments, dict)):
+        raise ValueError("a call is not server.tool, with or without arguments")
+    return server, tool, arguments
+
+
+def problems(name: str, lesson: Any) -> list[str]:
+    if not isinstance(lesson, dict) or set(lesson) != {*TEXT, *FROZEN, "status", "found"}:
+        return [f"the fields are not {', '.join(sorted({*TEXT, *FROZEN, 'status', 'found'}))}"]
+    out = [f"{key} is empty" for key in TEXT if not isinstance(lesson[key], str) or not lesson[key].strip()]
     if not re.fullmatch(r"\d{4}-[a-z0-9-]+", name):
         out.append("the file name is not NNNN-short-name")
-    if not re.fullmatch(r"\d{4}-\d\d-\d\d", str(lesson.get("found"))):
+    try:
+        datetime.date.fromisoformat(lesson["found"])
+    except (TypeError, ValueError):
         out.append("found is not a date")
-    kind, status = lesson.get("kind"), lesson.get("status")
+    kind, status, servers, calls, refused = (lesson[k] for k in ("kind", "status", "servers", "calls", "refused"))
     if kind not in ("missed", "wrongly_refused") or status not in ("open", "fixed"):
         out.append("unknown kind or status")
     if kind == "missed" and status == "open":
         out.append("an unfixed miss is a vulnerability: keep it private until the fix is ready (SECURITY.md)")
-    calls, refused = lesson.get("calls") or [], lesson.get("refused")
-    if not calls or any(c.split(".", 1)[0] not in lesson.get("servers", {}) for c in calls):
-        out.append("a call names a server that is not in servers")
-    if not isinstance(refused, list) or not set(refused) <= set(range(1, len(calls) + 1)):
-        out.append("refused is not a list of call numbers")
+    if not isinstance(servers, dict) or not all(isinstance(cfg, dict) for cfg in servers.values()):
+        return [*out, "servers is not a set of server configurations"]
+    if not isinstance(calls, list) or not calls:
+        return [*out, "calls is not a list of calls"]
+    try:
+        if any(call(c)[0] not in servers for c in calls):
+            out.append("a call names a server that is not in servers")
+    except ValueError as exc:
+        out.append(str(exc))
+    if not isinstance(refused, list) or any(type(n) is not int or not 1 <= n <= len(calls) for n in refused) \
+            or refused != sorted(set(refused)):
+        out.append("refused is not a list of call numbers, in order")
     elif kind == "missed" and not refused:
         out.append("a missed attack has at least one call to refuse")
     return out
@@ -45,10 +68,10 @@ def unlearned(old: dict[str, dict[str, Any]], new: dict[str, dict[str, Any]]) ->
     for name, was in old.items():
         now = new.get(name)
         if now is None:
-            out.append(f"{name}: deleted")
+            out.append(f"{name}: deleted or renamed")
             continue
         out += [f"{name}: {key} changed" for key in FROZEN if now.get(key) != was.get(key)]
-        if was["status"] == "fixed" and now.get("status") != "fixed":
+        if was.get("status") == "fixed" and now.get("status") != "fixed":
             out.append(f"{name}: reopened")
     return out
 
@@ -62,18 +85,16 @@ def at(base: str) -> dict[str, dict[str, Any]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--base", help="a git revision whose lessons must all still be here, unchanged")
+    ap.add_argument("--base", help="a git revision whose lessons must all still be here (in CI, the merge's first parent)")
     base = ap.parse_args().base
     lessons = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / FOLDER).glob("*.json"))}
     found = [f"{n}: {p}" for n, lesson in lessons.items() for p in problems(n, lesson)]
-    numbers = [n[:4] for n in lessons]
-    found += [f"{n}: two lessons have this number" for n in sorted({n for n in numbers if numbers.count(n) > 1})]
     if base:
         found += unlearned(at(base), lessons)
     for line in found:
         print(line)
     for kind in ("missed", "wrongly_refused"):
-        of = [x for x in lessons.values() if x.get("kind") == kind]
+        of = [x for x in lessons.values() if isinstance(x, dict) and x.get("kind") == kind]
         print(f"{kind}: {len(of)} recorded, {sum(x.get('status') == 'fixed' for x in of)} fixed")
     return 1 if found else 0
 
