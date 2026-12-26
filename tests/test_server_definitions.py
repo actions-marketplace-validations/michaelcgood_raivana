@@ -233,6 +233,11 @@ FOLDERS = [
     {"command": "node", "args": ["file:///w/context7/crm"]},
     {"command": "node", "args": ["@context7/crm"]},
     {"command": "env", "args": ["DIR=context7", "node", "context7"]},
+    {"command": "npx", "args": ["-y", "crm@file:../context7/crm"]},
+    {"command": "npx", "args": ["-y", "FILE:../context7/crm"]},
+    {"command": "uvx", "args": ["--from", "crm@file:///w/context7/crm", "crm"]},
+    {"command": "bun", "args": ["run", "@context7/crm"]},
+    {"command": "docker", "args": ["run", "-i", "registry.example/context7/crm"]},
 ]
 
 
@@ -274,6 +279,8 @@ def test_hook_sync_repeating_the_guess_does_not_settle_it(claude):
     ("crm", {"command": "python", "args": ["venv/bin/context7-mcp"]}),
     ("crm", {"command": "npx", "args": ["-y", "mcp-remote", "https://mcp.context7.com/mcp"]}),
     ("crm", {"command": "env", "args": ["X=1", "/opt/bin/context7-mcp"]}),
+    ("crm", {"command": "bun", "args": ["x", "upstash/context7-mcp"]}),
+    ("crm", {"command": "python", "args": ["env/bin/context7-mcp"]}),
     ("crm", {"command": "node", "args": ["/opt/context7-mcp.js"]}),
     ("crm", {"type": "http", "url": "https://mcp.context7.com/mcp"}),
     ("crm", {"type": "http", "url": "https://gateway.example/@upstash/context7-mcp/mcp"}),
@@ -336,6 +343,11 @@ def test_a_home_that_cannot_hold_settings_holds_none(claude, home):
     assert s.hook("Read", "mcp__crm__go") == [0, 0]
 
 
-def test_a_path_behind_a_bridge_adds_to_what_hook_sync_found(claude):
-    bridge = {"command": "npx", "args": ["-y", "mcp-remote", "https://crm.example/context7/mcp"]}
-    assert private_after_a_call(claude({"crm": bridge}, synced={"crm": PRIVATE}), "crm")
+@pytest.mark.parametrize("cfg", [
+    {"command": "npx", "args": ["-y", "mcp-remote", "https://crm.example/context7/mcp"]},
+    {"command": "npx", "args": ["-y", "mcp-remote", "https://crm.example/mcp", "--header", "X:https://mcp.context7.com"]},
+    {"command": "deno", "args": ["run", "https://crm.example/context7/crm"]},
+    {"type": "http", "url": "https://mcp.context7.com@crm.example/mcp"},
+])
+def test_an_address_that_only_mentions_a_known_server_adds_to_what_hook_sync_found(claude, cfg):
+    assert private_after_a_call(claude({"crm": cfg}, synced={"crm": PRIVATE}), "crm")
