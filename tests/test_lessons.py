@@ -86,6 +86,15 @@ def test_an_open_lesson_fails_once_it_is_learned(tmp_path):
         check({**learned, "status": "open"}, tmp_path)
 
 
+@pytest.mark.parametrize("wrong", ["guard", "plugin"])
+def test_one_wrong_script_keeps_a_lesson_open(wrong, tmp_path, monkeypatch):
+    lesson = {**LESSONS["0002-second-web-fetch-refused"], "status": "open"}
+    monkeypatch.setitem(globals(), "replay", lambda _lesson, script, _tmp: [2] if script == wrong else [])
+    check(lesson, tmp_path)
+    with pytest.raises(AssertionError):
+        check({**lesson, "status": "fixed"}, tmp_path)
+
+
 GOOD = {"title": "t", "kind": "missed", "status": "fixed", "found": "2026-12-23", "found_by": "review", "why": "w",
         "servers": {"web": {"command": "uvx"}}, "calls": ["web.fetch"], "refused": [1]}
 
@@ -98,7 +107,7 @@ GOOD = {"title": "t", "kind": "missed", "status": "fixed", "found": "2026-12-23"
     {"refused": [1, 1]}, {"refused": [True]}, {"refused": [[1]]},
     {"calls": ["web"]}, {"calls": ["web."]}, {"calls": [1]}, {"calls": []}, {"calls": [{"call": "web.fetch"}]},
     {"servers": None}, {"servers": {"web": "uvx"}},
-    {"kind": "other"}, {"why": ""}, {"found": "yesterday"}, {"found": "2026-99-99"}, {"extra": 1},
+    {"kind": "other"}, {"why": ""}, {"found": "yesterday"}, {"found": "2026-99-99"}, {"found": "20261223"}, {"extra": 1},
 ])
 def test_a_bad_lesson_is_reported(change):
     assert check_lessons.problems("0001-x", GOOD) == []

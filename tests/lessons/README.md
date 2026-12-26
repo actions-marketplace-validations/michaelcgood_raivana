@@ -20,7 +20,8 @@ fixed cannot come back unnoticed.
 
 `refused` lists the calls, counted from 1, that a correct guard refuses. When a call's arguments matter, write it as
 `{"call": "server.tool", "arguments": {...}}`. Sessions are replayed as Claude Code sends them; a mistake in how another
-client's messages are read gets an ordinary test in `tests/test_client_guard.py`.
+client's messages are read gets an ordinary test in `tests/test_client_guard.py`. So does a crash: the replay reports an error in the guard as an error,
+never as a refusal.
 
 An `open` lesson is one the guard still gets wrong. When a change fixes it, the test fails until its status says `fixed`.
 That is the only edit a lesson's expectations ever get.

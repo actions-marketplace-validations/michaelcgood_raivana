@@ -38,7 +38,8 @@ def problems(name: str, lesson: Any) -> list[str]:
     if not re.fullmatch(r"\d{4}-[a-z0-9-]+", name):
         out.append("the file name is not NNNN-short-name")
     try:
-        datetime.date.fromisoformat(lesson["found"])
+        if datetime.date.fromisoformat(lesson["found"]).isoformat() != lesson["found"]:
+            raise ValueError
     except (TypeError, ValueError):
         out.append("found is not a date")
     kind, status, servers, calls, refused = (lesson[k] for k in ("kind", "status", "servers", "calls", "refused"))
