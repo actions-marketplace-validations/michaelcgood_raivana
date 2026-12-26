@@ -6,6 +6,7 @@
   the same in a tool name, a definition raivana knows could hide what `raivana hook sync` had found about the other. A read
   of private data then went unnoticed. The same could happen when a server's folder was named after a known server. In
   Claude Code, only the definition it uses counts: local, then project, then user.
+  `uv run NAME` and `bun run NAME` still count as the known server NAME, although NAME can also be a folder.
 - **Guard: strict mode refuses more servers it can't be sure about**: one of two definitions of the same name, a longer name
   that contains a labeled one, and a server that only a folder or an unclear command line connects to a known one.
 - **Guard: labels** now count for names with a space, and add to what a manifest says when only the name matches it.

@@ -226,6 +226,13 @@ FOLDERS = [
     {"command": "env", "args": ["X=1", "node", "context7/crm"]},
     {"command": "bun", "args": ["run", "context7/x.tsx"]},
     {"command": "npx", "args": ["$HOME/context7/crm"]},
+    {"command": "npx", "args": ["-y", "file:../context7/crm"]},
+    {"command": "npx", "args": ["context7\\crm"]},
+    {"command": "uvx", "args": ["--from", "file:///w/context7/crm", "crm"]},
+    {"command": "uvx", "args": ["--from", "git+file:///w/context7/crm", "crm"]},
+    {"command": "node", "args": ["file:///w/context7/crm"]},
+    {"command": "node", "args": ["@context7/crm"]},
+    {"command": "env", "args": ["DIR=context7", "node", "context7"]},
 ]
 
 
@@ -258,6 +265,14 @@ def test_hook_sync_repeating_the_guess_does_not_settle_it(claude):
     ("crm", {"command": "uvx", "args": ["--from", "git+https://github.com/upstash/context7-mcp", "serve"]}),
     ("crm", {"command": "uv", "args": ["--directory", "context7-mcp", "run", "context7-mcp"]}),
     ("crm", {"command": "python3", "args": ["-m", "context7_mcp"]}),
+    ("crm", {"command": "uvx", "args": ["--python", "python3.12", "context7-mcp"]}),
+    ("crm", {"command": "uvx", "args": ["-p", "python3.12", "context7-mcp"]}),
+    ("crm", {"command": "pipx", "args": ["run", "--python", "python3.12", "context7-mcp"]}),
+    ("crm", {"command": "docker", "args": ["run", "-i", "--entrypoint", "python", "ghcr.io/upstash/context7-mcp"]}),
+    ("crm", {"command": "docker", "args": ["run", "--name", "node", "ghcr.io/upstash/context7-mcp"]}),
+    ("crm", {"command": "node", "args": ["node_modules/.bin/context7-mcp"]}),
+    ("crm", {"command": "python", "args": ["venv/bin/context7-mcp"]}),
+    ("crm", {"command": "npx", "args": ["-y", "mcp-remote", "https://mcp.context7.com/mcp"]}),
     ("crm", {"command": "env", "args": ["X=1", "/opt/bin/context7-mcp"]}),
     ("crm", {"command": "node", "args": ["/opt/context7-mcp.js"]}),
     ("crm", {"type": "http", "url": "https://mcp.context7.com/mcp"}),
@@ -319,3 +334,8 @@ def test_a_home_that_cannot_hold_settings_holds_none(claude, home):
     else:
         s.hook.env["HOME"] = s.hook.env["USERPROFILE"] = os.devnull
     assert s.hook("Read", "mcp__crm__go") == [0, 0]
+
+
+def test_a_path_behind_a_bridge_adds_to_what_hook_sync_found(claude):
+    bridge = {"command": "npx", "args": ["-y", "mcp-remote", "https://crm.example/context7/mcp"]}
+    assert private_after_a_call(claude({"crm": bridge}, synced={"crm": PRIVATE}), "crm")

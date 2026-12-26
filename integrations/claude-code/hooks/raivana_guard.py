@@ -9096,19 +9096,25 @@ def program(path):
 def launch_target(argv):
     """The words of a command line that name the server, best first. Arguments meant for the server itself, such as
     the folders a filesystem server may read, are left out: a folder can be called anything."""
+    return [word for _, _, word in launch_words(argv)]
+
+
+def launch_words(argv):
+    """launch_target's words as (launcher, option, word): the launcher that reads the word, None when the word is the
+    program itself, and the option it is the value of, "bridge" for what a bridge starts or reaches, or ""."""
     if not argv:
         return []
     prog, rest = program(argv[0]), argv[1:]
     if prog == "cmd":
-        return launch_target([a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")])
+        return launch_words([a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")])
     if prog in ("env", "sudo"):
         while rest and (rest[0].startswith("-") or re.match(r"\w+=", rest[0])):
             rest = rest[1:]
-        return launch_target(rest)
+        return launch_words(rest)
     if prog in ("bash", "sh", "zsh") and len(rest) > 1 and re.fullmatch(r"-\w*c", rest[0]):
-        return launch_target(words(rest[1]))
+        return launch_words(words(rest[1]))
     if prog not in LAUNCHERS:
-        return [argv[0]]
+        return [(None, "", argv[0])]
     named, i = [], 0
     while i < len(rest):
         arg = rest[i]
@@ -9116,21 +9122,21 @@ def launch_target(argv):
         if arg.startswith("-") and arg != "--":
             takes_name = flag in NAMING or (flag == "-p" and prog in ("npx", "npm"))
             if prog == "python" and flag == "-m":  # a module name: mcp_server_fetch is the package mcp-server-fetch
-                return [w for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
+                return [(prog, flag, w) for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
             if eq:
                 if takes_name:
-                    named.append(value)
+                    named.append((prog, flag, value))
             elif takes_name:
-                named += rest[i + 1:i + 2]
+                named += [(prog, flag, w) for w in rest[i + 1:i + 2]]
                 i += 1
             elif flag in VALUED.get(prog, ()):
                 i += 1
         elif arg != "--" and arg not in LAUNCHERS[prog]:
             if program(arg) in LAUNCHERS:  # uv run python -m server
-                return launch_target(rest[i:]) + named
+                return launch_words(rest[i:]) + named
             if any(b in arg for b in BRIDGES):
-                return [arg] + [w for a in rest[i + 1:] for w in words(a)]
-            return [arg] + named
+                return [(prog, "", arg)] + [(prog, "bridge", w) for a in rest[i + 1:] for w in words(a)]
+            return [(prog, "", arg)] + named
         i += 1
     return named
 
@@ -9242,23 +9248,23 @@ def pick_manifest(name, cfg, catalog):
     return None
 
 
-def named_by(argv, word):
-    """The part of `word`, one of launch_target's words, that says which server runs, or None when it is a folder.
-    What a word means depends on the program that reads it: `node a/b` runs a folder, `npx a/b` fetches a package."""
-    at = next((i for i, a in enumerate(argv) if word in (a, a.replace("_", "-")) or a.endswith("=" + word)), 0)
-    launcher = next((program(a) for a in reversed(argv[:at]) if program(a) in LAUNCHERS), None)
-    if launcher is None or re.search(r"\.(py|[cm]?[jt]sx?|sh)$", word):
+def named_by(launcher, option, word):
+    """The part of one of launch_words' words that says which server runs, or None when the word is a folder. What a
+    word means depends on the program that reads it: `node a/b` runs a folder, `npx a/b` fetches a package."""
+    if option in ("--directory", "--project"):
+        return None
+    installed = re.search(r"[\\/](\.bin|\.?venv[\\/](bin|Scripts))[\\/][^\\/]+$", "/" + word)
+    if launcher is None or installed or re.search(r"\.(py|[cm]?[jt]sx?|sh)$", word):
         return re.split(r"[\\/]", word)[-1]
-    if launcher in ("python", "py") and argv[at - 1] == "-m":
+    if option == "-m":
         return word
-    if re.match(r"[/~.\\$%]|[A-Za-z]:[\\/]", word):
+    if launcher in ("node", "tsx", "python", "py") or re.match(r"[/~.$%]|[A-Za-z]:[\\/]|(git\+)?(file|link|portal):", word) \
+            or "\\" in word:
         return None
-    if "://" in word or re.match(r"@[\w.-]+/[^/\\]+$|(npm|jsr):", word):
+    if "://" in word or re.match(r"@[\w.-]+/[^/]+$|(npm|jsr):", word):
         return word
-    if launcher in ("node", "tsx", "python", "py", "deno"):  # these run files and folders
-        return None
     fetches = launcher in ("npx", "npm", "pnpm", "pnpx", "yarn", "bunx", "docker", "podman")
-    return word if fetches or not re.search(r"[\\/]", word) else None
+    return word if fetches or not ("/" in word or launcher == "deno") else None
 
 
 def recognized(name, cfg, m):
@@ -9266,19 +9272,17 @@ def recognized(name, cfg, m):
     so. "name": it is configured under that name, or the path of its address says so. None: only a folder, a similar
     name or an unclear command line does, and a folder can be called anything."""
     argv, likely = command_line(cfg), tool_prefix(name.lower()) in [tool_prefix(n.lower()) for n in m["names"]]
-    for url in server_urls(cfg):
+    found_words = launch_words(argv) if clear_launch(argv) else []
+    for url in server_urls(cfg) + [w for _, option, w in found_words if option == "bridge" and "://" in w]:
         host = re.match(r"\w+://[^/?#]*", url)
         starts = [found.start() for p in m["match"] for found in re.finditer(p, url, re.I)]
         if starts and (not host or min(starts) < host.end()):
             return "launch"
         likely = likely or bool(starts)
-    if argv and clear_launch(argv):
-        argv = [a for i, a in enumerate(argv) if a.split("=")[0] not in ("--directory", "--project")  # project folders
-                and (i == 0 or argv[i - 1] not in ("--directory", "--project"))]
-        for word in launch_target(argv):
-            word = named_by(argv, word)
-            if word and any(re.search(p, word, re.I) for p in m["match"]):
-                return "launch"
+    for launcher, option, word in found_words:
+        word = None if option == "bridge" else named_by(launcher, option, word)
+        if word and any(re.search(p, word, re.I) for p in m["match"]):
+            return "launch"
     return "name" if likely else None
 
 
