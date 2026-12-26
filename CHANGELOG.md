@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **`raivana guard log`** shows what the guard refused, on every client of this machine, and which earlier calls had brought in
+  the private data and the untrusted input. `--all` adds the allowed calls, `--json` prints one object per line.
+
 ## 0.3.15 - 2026-12-26
 
 - **Security: every definition of a server counts.** When a client can use a name from two config files, or two names look
