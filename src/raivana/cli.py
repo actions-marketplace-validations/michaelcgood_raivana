@@ -1316,6 +1316,58 @@ def guard_status(scope: str, project_dir: str | None) -> None:
                       highlight=False)
 
 
+@guard_group.group("untrusted")
+def guard_untrusted() -> None:
+    """Folders that hold other people's files: cloned code, downloads, attachments.
+
+    \b
+    raivana guard untrusted add ~/Downloads ~/src/forks
+    raivana guard untrusted list
+    raivana guard untrusted remove ~/Downloads
+
+    The guard counts files as private data only. For a folder on this list it also counts what the filesystem and
+    git servers read there as untrusted input. After one such read, the session can no longer send data out. In
+    Claude Code this includes its own Read, Grep, Glob and WebFetch. Shell commands are not covered in any client.
+    The list is ~/.raivana/untrusted-folders.json. It takes effect at the next call and covers every client.
+    """
+
+
+@guard_untrusted.command("add")
+@click.argument("folders", nargs=-1, required=True, type=click.Path(exists=True, file_okay=False))
+def guard_untrusted_add(folders: tuple[str, ...]) -> None:
+    """Add folders to the list."""
+    from .client_guard import absolute_folder, untrusted_list, write_untrusted
+
+    listed = untrusted_list()
+    listed += [f for f in dict.fromkeys(absolute_folder(f) for f in folders) if f not in listed]
+    write_untrusted(listed)
+    for f in listed:
+        console.print(f"  {escape(f)}", highlight=False)
+
+
+@guard_untrusted.command("remove")
+@click.argument("folders", nargs=-1, required=True, type=click.Path())
+def guard_untrusted_remove(folders: tuple[str, ...]) -> None:
+    """Remove folders from the list."""
+    from .client_guard import absolute_folder, untrusted_list, write_untrusted
+
+    listed = untrusted_list()
+    gone = {absolute_folder(f) for f in folders}
+    missing = sorted(gone - set(listed))
+    if missing:
+        raise click.ClickException("not on the list: " + ", ".join(missing))
+    write_untrusted([f for f in listed if f not in gone])
+
+
+@guard_untrusted.command("list")
+def guard_untrusted_list() -> None:
+    """Show the list."""
+    from .client_guard import untrusted_list
+
+    for f in untrusted_list():
+        click.echo(f)
+
+
 @guard_group.command("print")
 def guard_print() -> None:
     """Print the guard script, for review or to install it by hand (`--client <name>` selects the client)."""

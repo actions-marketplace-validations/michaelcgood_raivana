@@ -7,7 +7,7 @@ match: ['mcp-server-git(?![a-z])']
 names: [git]
 read_only_switches: []
 notes:
-  - "Working-tree contents, diffs and history are private data. Commit messages and code written by others are not counted as leg U here; add it if the repository takes outside contributions you have not reviewed."
+  - "Working-tree contents, diffs and history are private data. Commit messages and code written by others are not counted as leg U here. If the repository takes outside contributions you have not reviewed, list its folder with `raivana guard untrusted add`, and the runtime guard counts reads from it as leg U."
   - "The server has no push or fetch tool, so nothing leaves the machine through it. Commits, resets, checkouts and merges change local state and count as leg E."
   - "The runtime guard allows git_add and git_commit in an ordinary local repository, because git_commit does not run the repository's hooks (since 2026.11.11). git_checkout and git_merge do run them, so they are still refused."
 local_edits:
@@ -16,6 +16,18 @@ local_edits:
     git_add: [repo_path]
     git_commit: [repo_path]
   hint: "Local commits are allowed: use an absolute repo_path, with no hidden, system or synced folder."
+file_reads:
+  tools:
+    git_status: [repo_path]
+    git_diff_unstaged: [repo_path]
+    git_diff_staged: [repo_path]
+    git_diff: [repo_path]
+    git_diff_summary: [repo_path]
+    git_log: [repo_path]
+    git_show: [repo_path]
+    git_branch: [repo_path]
+    git_remote: [repo_path]
+  recursive: [git_status, git_diff_unstaged, git_diff_staged, git_diff, git_diff_summary, git_log, git_show, git_branch, git_remote]
 tools:
   git_status: {action: read, resource_type: repository, reads_private: true}
   git_diff_unstaged: {action: read, resource_type: repository, reads_private: true}

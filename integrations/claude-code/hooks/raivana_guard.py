@@ -1859,6 +1859,47 @@ CATALOG = [
    "E",
    "P"
   ],
+  "file_reads": {
+   "recursive": [
+    "directory_tree",
+    "search_files"
+   ],
+   "tools": {
+    "copy_file": [
+     "source"
+    ],
+    "directory_tree": [
+     "path"
+    ],
+    "edit_file": [
+     "path"
+    ],
+    "list_directory": [
+     "path"
+    ],
+    "list_directory_with_sizes": [
+     "path"
+    ],
+    "move_file": [
+     "source"
+    ],
+    "read_file": [
+     "path"
+    ],
+    "read_media_file": [
+     "path"
+    ],
+    "read_multiple_files": [
+     "paths"
+    ],
+    "read_text_file": [
+     "path"
+    ],
+    "search_files": [
+     "path"
+    ]
+   }
+  },
   "id": "filesystem",
   "local_edits": {
    "hint": "Edits to ordinary local files are allowed: use absolute paths, with no hidden, system or synced folder.",
@@ -2076,6 +2117,48 @@ CATALOG = [
    "E",
    "P"
   ],
+  "file_reads": {
+   "recursive": [
+    "git_status",
+    "git_diff_unstaged",
+    "git_diff_staged",
+    "git_diff",
+    "git_diff_summary",
+    "git_log",
+    "git_show",
+    "git_branch",
+    "git_remote"
+   ],
+   "tools": {
+    "git_branch": [
+     "repo_path"
+    ],
+    "git_diff": [
+     "repo_path"
+    ],
+    "git_diff_staged": [
+     "repo_path"
+    ],
+    "git_diff_summary": [
+     "repo_path"
+    ],
+    "git_diff_unstaged": [
+     "repo_path"
+    ],
+    "git_log": [
+     "repo_path"
+    ],
+    "git_remote": [
+     "repo_path"
+    ],
+    "git_show": [
+     "repo_path"
+    ],
+    "git_status": [
+     "repo_path"
+    ]
+   }
+  },
   "id": "git",
   "local_edits": {
    "hint": "Local commits are allowed: use an absolute repo_path, with no hidden, system or synced folder.",
@@ -9133,6 +9216,20 @@ def edits_locally(cfg, spec):
     return bool(found and re.fullmatch(spec["package"], found[1]))
 
 
+def elsewhere(cfg):
+    """True when a server may see other paths than this machine does: remote, in a container, or behind a bridge."""
+    if any(cfg.get(k) for k in ("url", "serverUrl", "httpUrl")):
+        return True
+    args = cfg.get("args") or []
+    command = cfg.get("command") or ""
+    parts = (command if isinstance(command, list) else [command]) + (args if isinstance(args, list) else [args])
+    if not parts[0]:
+        return False
+    found = [w for part in parts for w in words(str(part))]
+    return (program(str(parts[0])) in ("docker", "podman", "ssh", "wsl")
+            or any(w.lower() in ("docker", "podman", "ssh", "wsl") or any(b in w for b in BRIDGES) for w in found))
+
+
 def signed_out(cfg, spec):
     """True when a browser server is certain to start signed out, so that its pages are not private data. It must be
     started with npx or bunx at a version that has the options, with every option in `requires`, and with no option
@@ -9173,9 +9270,11 @@ def resolve_table(data):
         local = m.get("local_edits")
         if local and edits_locally(cfg, local):
             table[name]["local_edits"] = local
+        if m.get("file_reads"):
+            table[name]["file_reads"] = dict(m["file_reads"], elsewhere=elsewhere(cfg))
     return table
 DECISION_FORMAT = "exit2"
-BUILTINS = {}
+BUILTINS = None  # None: Claude Code's own tools count only for the user's list of untrusted folders
 
 # ----------------------------------------------------------------------------------------- session state and log
 LOCK_WAIT = 5.0  # seconds; below every client's hook timeout, so waiting too long refuses instead of timing out
@@ -9397,7 +9496,87 @@ def stays_local(arguments, keys):
     return True
 
 
-def legs_for(tool, arguments=None):
+def untrusted_folders():
+    """Folders the user listed with `raivana guard untrusted add`: what is read there also counts as untrusted
+    input. A list that cannot be read is an error, which refuses the call: ignoring it would drop a protection."""
+    path = os.path.join(os.path.expanduser("~"), ".raivana", "untrusted-folders.json")
+    if not os.path.lexists(path):
+        return []
+    with open(path, encoding="utf-8") as fh:
+        try:
+            folders = json.load(fh)
+        except ValueError:
+            folders = None
+    if not isinstance(folders, list) or not all(isinstance(f, str) and os.path.isabs(f) for f in folders):
+        raise ValueError(path + " is not a list of absolute paths: the user can fix or delete it")
+    return folders
+
+
+def folder_forms(path):
+    """A path as written and after following links, in one case and Unicode form, with a separator at the end."""
+    import unicodedata
+    return {unicodedata.normalize("NFC", os.path.normpath(p)).casefold().rstrip("/\\") + os.sep
+            for p in (path, os.path.realpath(path))}
+
+
+def reads_untrusted(tool, arguments, spec, cwd=None):
+    """True when a call reads a folder on the user's list. `spec["tools"]` names the arguments that hold paths. A
+    tool in `spec["recursive"]` also reads the folders below its path. With a list, anything unclear is True: a
+    missing or relative path (unless `cwd` says what it is relative to), or a server whose paths are not this
+    machine's (`spec["elsewhere"]`)."""
+    keys = spec["tools"].get(tool)
+    folders = untrusted_folders() if keys else []
+    if not folders:
+        return False
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            return True
+    if spec.get("elsewhere") or not isinstance(arguments, dict):
+        return True
+    listed = {form for f in folders for form in folder_forms(f)}
+    for key in keys:
+        value = arguments.get(key) or cwd
+        for path in value if isinstance(value, list) else [value]:
+            if not isinstance(path, str) or "\0" in path:
+                return True
+            path = os.path.join(cwd or "", os.path.expanduser(path))
+            if not os.path.isabs(path):
+                return True
+            for p in folder_forms(path):
+                if any(p.startswith(f) or (tool in spec["recursive"] and f.startswith(p)) for f in listed):
+                    return True
+    return False
+
+
+# Claude Code's own tools that read files, and the arguments that hold their paths.
+BUILTIN_READS = {"tools": {"Read": ["file_path"], "NotebookRead": ["notebook_path"], "Grep": ["path"],
+                           "Glob": ["path"]}, "recursive": ["Grep", "Glob"]}
+
+
+def builtin_reads_untrusted(tool, arguments, cwd):
+    """reads_untrusted for Claude Code's own tools. A Glob pattern can name a folder too: /x/** or ../x/*."""
+    if tool == "Glob" and isinstance(arguments, dict) and isinstance(arguments.get("pattern"), str):
+        start = os.path.dirname(re.split(r"[*?\[{]", arguments["pattern"])[0])
+        base = arguments.get("path") or cwd or ""
+        if isinstance(base, str):
+            arguments = {"path": os.path.join(os.path.expanduser(base), os.path.expanduser(start))}
+    return reads_untrusted(tool, arguments, BUILTIN_READS, cwd)
+
+
+def builtin_legs(tool, arguments, cwd):
+    """Legs of one of Claude Code's own tools, or None when the call is not governed. Only once the user has listed
+    a folder: a read there is private data and untrusted input, and WebFetch can send data out. Reads elsewhere are
+    not recorded, so a session that never opens a listed folder works as before."""
+    if tool == "WebFetch":
+        return ["E"] if untrusted_folders() else None
+    if tool in BUILTIN_READS["tools"] and builtin_reads_untrusted(tool, arguments, cwd):
+        return ["P", "U"]
+    return None
+
+
+def legs_for(tool, arguments=None, cwd=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
         for server in sorted(TABLE, key=len, reverse=True):
@@ -9411,21 +9590,30 @@ def legs_for(tool, arguments=None):
                         legs = [x for x in legs if x != "E"]
                     else:
                         hint = local["hint"]
+                files = spec.get("file_reads")
+                if files and "U" not in legs and reads_untrusted(name, arguments, files):
+                    legs = [*legs, "U"]
                 return legs, spec["finding"], hint
         return None, None, ""
+    if BUILTINS is None:
+        return builtin_legs(tool, arguments, cwd or os.getcwd()), "untrusted-folders", ""
     if tool in BUILTINS:
-        return BUILTINS[tool], "builtin", ""
+        legs = BUILTINS[tool]
+        if builtin_reads_untrusted(tool, arguments, cwd or os.getcwd()):
+            legs = [*legs, "U"]
+        return legs, "builtin", ""
     return None, None, ""
 
 
 def main():
     data = json.loads(sys.stdin.read())
-    global TABLE
-    TABLE = resolve_table(data)
     tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
-    legs, finding, hint = legs_for(tool, data.get("tool_input"))
+    global TABLE
+    if tool.startswith("mcp__"):  # a broken MCP config must not refuse other tools
+        TABLE = resolve_table(data)
+    legs, finding, hint = legs_for(tool, data.get("tool_input"), data.get("cwd"))
     if legs is None:
         return 0  # not a tool this hook governs
     session = data.get("session_id")
@@ -9447,6 +9635,8 @@ if __name__ == "__main__":
     except BaseException as exc:  # fail closed: never allow because of an error
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
-        sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)\n")
+        detail = ". " + str(exc) if "untrusted-folders.json" in str(exc) else ""
+        sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)" + detail
+                         + "\n")
         code = 2
     sys.exit(code)

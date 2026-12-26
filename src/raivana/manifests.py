@@ -120,6 +120,17 @@ class LocalEdits(BaseModel):
     hint: str  # added to a refusal
 
 
+class FileReads(BaseModel):
+    """Tools that return what is in a file or folder. When the path is in a folder the user listed with `raivana
+    guard untrusted add`, the runtime guard also counts the call as untrusted input (`_hook_runtime.reads_untrusted`).
+    The scan and the policies do not see paths, so nothing changes there."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    tools: dict[str, list[str]]  # tool -> the arguments that hold paths
+    recursive: list[str] = []  # tools that also read the folders below that path
+
+
 class CapabilityManifest(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
@@ -133,6 +144,7 @@ class CapabilityManifest(BaseModel):
     read_only_switches: list[str] = []  # regexes, each matched against one whole setting (see switch_words)
     signed_out: SignedOut | None = None  # browsers only
     local_edits: LocalEdits | None = None
+    file_reads: FileReads | None = None
     tools: dict[str, ToolCapability]
     unknown_tool: ToolCapability  # what a tool missing from `tools` is assumed to do (conservative)
     notes: list[str] = []
