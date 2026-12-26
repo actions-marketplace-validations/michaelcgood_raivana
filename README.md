@@ -114,6 +114,7 @@ See [the plugin's README](integrations/claude-code/README.md).
 uvx raivana guard install                    # or: --client cursor, codex, gemini, copilot, devin, claude
 uvx raivana guard install --scope project    # config files in this repository, to commit for the whole team
 raivana guard status
+raivana guard log                            # what it refused, and what the session had read by then
 ```
 
 | Client | Hook it uses | On a guard error |

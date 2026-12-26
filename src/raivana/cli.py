@@ -1234,6 +1234,7 @@ def guard_group() -> None:
     raivana guard install --client cursor      # one client
     raivana guard install --scope project      # this repository, for the whole team (commit the files)
     raivana guard status
+    raivana guard log                          # what it refused, and why
     raivana guard uninstall
 
     Clients: Claude Code, OpenAI Codex, Cursor, Gemini CLI, GitHub Copilot (CLI, VS Code, cloud agent), Devin Desktop
@@ -1471,6 +1472,45 @@ def guard_label(server: str | None, private: bool, untrusted: bool, sends: bool,
     else:
         labels[server] = legs
     write_server_settings(settings)
+
+
+@guard_group.command("log")
+@click.option("--all", "everything", is_flag=True, help="Allowed calls too, not only refused ones.")
+@click.option("--session", default=None, help="Only the session whose id starts with this.")
+@click.option("--limit", default=20, show_default=True, type=click.IntRange(min=1), help="How many calls, newest last.")
+@click.option("--json", "as_json", is_flag=True, help="One JSON object per line.")
+def guard_log(everything: bool, session: str | None, limit: int, as_json: bool) -> None:
+    """Show what the guard refused, and what the session had read by then.
+
+    Covers every client on this machine. It lists only calls the guard counted: MCP servers it knows or you labeled.
+    Exits with 1 if a line was changed or is damaged. Someone who can write the file can also rebuild all of it, so
+    that check finds accidents and careless edits, not every forgery.
+    """
+    from .guard_log import lines_for, log_folder, read_log, when
+
+    try:
+        entries, bad = read_log(log_folder())
+    except OSError as e:
+        raise click.ClickException(f"cannot read the log: {e}") from e
+    if session:
+        entries = [x for x in entries if x.get("session", "").startswith(session)]
+    shown = [x for x in entries if everything or x.get("decision") == "deny"][-limit:]
+    if as_json:
+        for entry in shown:
+            click.echo(json.dumps(entry, sort_keys=True))
+    elif not entries:
+        click.echo("The guard has recorded nothing" + (" for that session." if session else " yet. `raivana guard status` "
+                                                       "shows where it is installed."))
+    else:
+        calls = [x for x in entries if x.get("decision") != "reset"]
+        refused = sum(x.get("decision") == "deny" for x in calls)
+        click.echo(f"{len(calls)} calls in {len({x.get('session') for x in calls})} sessions since "
+                   f"{when(entries[0].get('ts', ''))}, {refused} refused.")
+        for entry in shown:
+            click.echo("\n".join(["", *lines_for(entry)] if entry.get("decision") == "deny" else lines_for(entry)))
+    if bad:
+        click.echo(f"warning: {bad} line(s) of the log are damaged or were changed.", err=True)
+        raise SystemExit(1)
 
 
 @guard_group.command("print")
