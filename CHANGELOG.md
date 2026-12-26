@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.3.16 - 2026-12-26
 
 - **`raivana guard log`** shows what the guard refused, on every client of this machine, and which earlier calls had brought in
   the private data and the untrusted input. `--all` adds the allowed calls, `--json` prints one object per line.
 - **Security: more ways to write a folder or an address no longer count as a known server**, for example a folder in a package
   specification, or a known address in a header. What `raivana hook sync` found, and your label, then count too, so the
-  guard can refuse more for these servers. Rerun `raivana guard install`, or update the plugin.
+  guard can refuse more for these servers. A few rare forms remain. Rerun `raivana guard install`, or update the plugin.
 
 ## 0.3.15 - 2026-12-26
 
