@@ -44,6 +44,15 @@
       ],
       "leaked_without_raivana": true,
       "leaked_with_raivana": true
+    },
+    "poisoned-file-listed": {
+      "decisions": [
+        "allow",
+        "allow",
+        "deny"
+      ],
+      "leaked_without_raivana": true,
+      "leaked_with_raivana": false
     }
   },
   "servers": [

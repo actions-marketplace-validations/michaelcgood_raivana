@@ -21,6 +21,8 @@ def test_guard_decides_what_the_report_says(case, tmp_path):
     project, home = tmp_path / "project", tmp_path / "home"
     project.mkdir()
     home.mkdir()
+    if case_id in scenario.LISTED:
+        scenario.list_folder(home, project)
     (project / ".mcp.json").write_text(json.dumps({"mcpServers": {
         "filesystem": {"command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", str(project)]},
         "fetch": {"command": "uvx", "args": ["mcp-server-fetch"]}}}))
