@@ -9096,19 +9096,26 @@ def program(path):
 def launch_target(argv):
     """The words of a command line that name the server, best first. Arguments meant for the server itself, such as
     the folders a filesystem server may read, are left out: a folder can be called anything."""
+    return [word for _, _, word in launch_words(argv)]
+
+
+def launch_words(argv):
+    """launch_target's words as (launcher, option, word): the launcher that reads the word, None when the word is the
+    program itself, and the option it is the value of, "bridge" for what a bridge starts or reaches, "setting" for
+    the value of a bridge's own option, "x" for a package after `bun x`, or ""."""
     if not argv:
         return []
     prog, rest = program(argv[0]), argv[1:]
     if prog == "cmd":
-        return launch_target([a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")])
+        return launch_words([a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")])
     if prog in ("env", "sudo"):
         while rest and (rest[0].startswith("-") or re.match(r"\w+=", rest[0])):
             rest = rest[1:]
-        return launch_target(rest)
+        return launch_words(rest)
     if prog in ("bash", "sh", "zsh") and len(rest) > 1 and re.fullmatch(r"-\w*c", rest[0]):
-        return launch_target(words(rest[1]))
+        return launch_words(words(rest[1]))
     if prog not in LAUNCHERS:
-        return [argv[0]]
+        return [(None, "", argv[0])]
     named, i = [], 0
     while i < len(rest):
         arg = rest[i]
@@ -9116,21 +9123,27 @@ def launch_target(argv):
         if arg.startswith("-") and arg != "--":
             takes_name = flag in NAMING or (flag == "-p" and prog in ("npx", "npm"))
             if prog == "python" and flag == "-m":  # a module name: mcp_server_fetch is the package mcp-server-fetch
-                return [w for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
+                return [(prog, flag, w) for m in rest[i + 1:i + 2] for w in dict.fromkeys((m, m.replace("_", "-")))]
             if eq:
                 if takes_name:
-                    named.append(value)
+                    named.append((prog, flag, value))
             elif takes_name:
-                named += rest[i + 1:i + 2]
+                named += [(prog, flag, w) for w in rest[i + 1:i + 2]]
                 i += 1
             elif flag in VALUED.get(prog, ()):
                 i += 1
         elif arg != "--" and arg not in LAUNCHERS[prog]:
             if program(arg) in LAUNCHERS:  # uv run python -m server
-                return launch_target(rest[i:]) + named
+                return launch_words(rest[i:]) + named
             if any(b in arg for b in BRIDGES):
-                return [arg] + [w for a in rest[i + 1:] for w in words(a)]
-            return [arg] + named
+                switches = ("--allow-http", "--debug", "--silent", "--enable-proxy")  # these take no value
+                found, before = [(prog, "", arg)], arg
+                for a in rest[i + 1:]:
+                    value = before.startswith("--") and "=" not in before and before not in switches
+                    found += [(prog, "setting" if value else "bridge", w) for w in words(a)]
+                    before = a
+                return found
+            return [(prog, "x" if prog == "bun" and "x" in rest[:i] else "", arg)] + named
         i += 1
     return named
 
@@ -9242,25 +9255,51 @@ def pick_manifest(name, cfg, catalog):
     return None
 
 
+def named_by(launcher, option, word):
+    """The part of one of launch_words' words that says which server runs, or None when the word is a folder. What a
+    word means depends on the program that reads it: `node a/b` runs a folder, `npx a/b` fetches a package."""
+    if option in ("--directory", "--project"):
+        return None
+    installed = re.search(r"[\\/](\.bin|\.?v?env[\w.-]*[\\/](bin|Scripts))[\\/][^\\/]+$", "/" + word)
+    if launcher is None or installed or re.search(r"\.(py|[cm]?[jt]sx?|sh)$", word):
+        return re.split(r"[\\/]", word)[-1]
+    if option == "-m":
+        return word
+    if launcher in ("node", "tsx", "python", "py") or re.match(r"[/~.$%]|[A-Za-z]:[\\/]", word) or "\\" in word \
+            or re.search(r"(^|@)\s*(git\+)?(file|link|portal|workspace):|@(\.|/|~/|\s*https?:)", word, re.I):
+        return None
+    if launcher == "bun" and option != "x":  # a file, a folder or a script of the project
+        return None if "/" in word else word
+    if launcher in ("docker", "podman"):  # the image's own name, not the registry's folders
+        return word
+    if re.match(r"https?://", word, re.I):  # judged by its host, like the address of a remote server
+        return None
+    if "://" in word or re.match(r"@[\w.-]+/[^/]+$|(npm|jsr):", word):
+        return word
+    fetches = launcher in ("npx", "npm", "pnpm", "pnpx", "yarn", "bunx", "bun")
+    return word if fetches or not ("/" in word or launcher == "deno") else None
+
+
 def recognized(name, cfg, m):
     """How sure it is that this server is the one manifest `m` describes. "launch": its package, program or address says
     so. "name": it is configured under that name, or the path of its address says so. None: only a folder, a similar
     name or an unclear command line does, and a folder can be called anything."""
     argv, likely = command_line(cfg), tool_prefix(name.lower()) in [tool_prefix(n.lower()) for n in m["names"]]
-    for url in server_urls(cfg):
-        host = re.match(r"\w+://[^/?#]*", url)
+    found_words = launch_words(argv) if clear_launch(argv) else []
+    web = [(option, w) for _, option, w in found_words if option != "setting" and re.match(r"https?://", w, re.I)]
+    bridged = [w for option, w in web if option == "bridge"][:1]  # what follows it, such as a header, names no server
+    for url in server_urls(cfg) + bridged + [w for option, w in web if option != "bridge"]:
+        url = re.sub(r"^(\w+://)[^/\\?#]*@", r"\1", url)  # a user name before the host
+        host = re.match(r"\w+://[^/\\?#]*", url)
         starts = [found.start() for p in m["match"] for found in re.finditer(p, url, re.I)]
         if starts and (not host or min(starts) < host.end()):
             return "launch"
         likely = likely or bool(starts)
-    if argv and clear_launch(argv):
-        for word in launch_target(argv):
-            if word == argv[0] or re.search(r"\.(py|[cm]?[jt]s|sh)$", word):
-                word = re.split(r"[\\/]", word)[-1]
-            elif re.match(r"[/~.\\]|[A-Za-z]:[\\/]", word):  # a project folder
-                continue
-            if any(re.search(p, word, re.I) for p in m["match"]):
-                return "launch"
+    for launcher, option, word in found_words:
+        word = None if option in ("bridge", "setting") else named_by(launcher, option, word)
+        own = word.rfind("/") if word and launcher in ("docker", "podman") else -1  # an image's folders say little
+        if word and any(found.end() > own for p in m["match"] for found in re.finditer(p, word, re.I)):
+            return "launch"
     return "name" if likely else None
 
 
@@ -9407,8 +9446,9 @@ def resolve_table(data):
         if not isinstance(found, dict):
             raise ValueError("synced table is not a JSON object")
         for name, entry in found.items():
-            if isinstance(entry, dict):
-                synced.setdefault(tool_prefix(name), []).append(entry)
+            if not isinstance(entry, dict):
+                raise ValueError("synced table entry is not a JSON object")
+            synced.setdefault(tool_prefix(name), []).append(entry)
     labels = {tool_prefix(name): [{"tools": {}, "default": legs, "finding": "label"}]
               for name, legs in server_settings()["labels"].items()}
     guesses = {**synced, **labels}  # the user's label replaces what hook sync guessed, and adds to a manifest
@@ -9671,7 +9711,7 @@ def setting(name):
     try:
         with open(path, "rb") as fh:
             return fh.read()
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
         if os.path.lexists(path):  # a link to nowhere
             raise
     except PermissionError:

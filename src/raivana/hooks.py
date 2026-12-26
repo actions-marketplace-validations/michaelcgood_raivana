@@ -385,8 +385,9 @@ def resolve_table(data):
         if not isinstance(found, dict):
             raise ValueError("synced table is not a JSON object")
         for name, entry in found.items():
-            if isinstance(entry, dict):
-                synced.setdefault(tool_prefix(name), []).append(entry)
+            if not isinstance(entry, dict):
+                raise ValueError("synced table entry is not a JSON object")
+            synced.setdefault(tool_prefix(name), []).append(entry)
     labels = {tool_prefix(name): [{"tools": {}, "default": legs, "finding": "label"}]
               for name, legs in server_settings()["labels"].items()}
     guesses = {**synced, **labels}  # the user's label replaces what hook sync guessed, and adds to a manifest

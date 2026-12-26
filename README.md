@@ -114,6 +114,7 @@ See [the plugin's README](integrations/claude-code/README.md).
 uvx raivana guard install                    # or: --client cursor, codex, gemini, copilot, devin, claude
 uvx raivana guard install --scope project    # config files in this repository, to commit for the whole team
 raivana guard status
+raivana guard log                            # what it refused, and what the session had read by then
 ```
 
 | Client | Hook it uses | On a guard error |
@@ -155,7 +156,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: michaelcgood/raivana@v0.3.15
+      - uses: michaelcgood/raivana@v0.3.16
 ```
 
 | Input | Default | Description |
@@ -207,7 +208,7 @@ To check before each commit, add this to `.pre-commit-config.yaml`
 ```yaml
 repos:
   - repo: https://github.com/michaelcgood/raivana
-    rev: v0.3.15
+    rev: v0.3.16
     hooks:
       - id: raivana-scan
 ```
