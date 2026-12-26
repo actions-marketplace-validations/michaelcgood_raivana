@@ -41,7 +41,7 @@ uvx raivana guard install    # refuse the last step
 uvx raivana guard untrusted add ~/Downloads    # folders with other people's files
 ```
 
-`guard untrusted` needs a raivana version newer than 0.3.13.
+`guard untrusted` needs raivana 0.3.14 or later.
 
 Or paste your config into the [in-browser checker](https://michaelcgood.github.io/raivana/check/). Nothing you paste
 leaves the page.
