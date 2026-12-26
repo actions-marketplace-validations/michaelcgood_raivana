@@ -9526,12 +9526,13 @@ def refuse_unlabeled(session, cwd, label, server):
         log(folder, {"ts": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"), "session": sid,
                      "tool": label, "legs": [], "finding": "strict", "decision": "deny",
                      "rule": "strict-unlabeled-server"})
+    reason = "Blocked by raivana (strict mode): "
     if not server:
-        return ("Blocked by raivana (strict mode): it cannot tell which MCP server " + label + " belongs to. The user "
-                "can turn strict mode off with `raivana guard strict off`.")
-    return ("Blocked by raivana (strict mode): nothing says what the MCP server " + server + " can do. This is not "
-            "about this call, and trying again will not help. Ask the user to look at the server and label it: "
-            "`raivana guard label " + shlex.quote(server) + " --help`.")
+        return reason + ("it cannot tell which MCP server " + label + " belongs to. The user can turn strict mode off "
+                         "with `raivana guard strict off`.")
+    return reason + ("nothing says what the MCP server " + server + " can do. This is not about this call, and trying "
+                     "again will not help. Ask the user to look at the server and label it: `raivana guard label "
+                     + shlex.quote(server) + " --help`.")
 
 
 def untrusted_folders():
