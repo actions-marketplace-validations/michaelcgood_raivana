@@ -316,6 +316,8 @@ Install options, engine details, accuracy numbers and known limitations are in [
 
 ## Benchmarks
 
+- [Scenario report 1: filesystem + fetch](benchmarks/scenarios/filesystem-fetch/) runs a real leak through the two
+  official MCP servers. It shows what raivana refuses, one harmless call it also refuses, and one attack it misses.
 - [benchmarks/live-guardrail](benchmarks/live-guardrail/) runs the same exfiltration attempt against local
   processes 100 times without protection and 100 times with each enforcement option, and records the results and
   decision latency. Run it with `python benchmarks/live-guardrail/run.py`.
@@ -333,7 +335,7 @@ something you already run: a gateway, an AuthZEN decision point, OPA or Cedar.
 | Account or API key | No | Snyk API token | None for the YARA analyzer; the LLM and API analyzers need keys | No for open-source deployments; you run it |
 | Sends data off the machine | No | Tool names, descriptions and skill content go to the Agent Scan API, after secrets are redacted | Only with the LLM or API analyzers | No; it sits in the call path |
 | Connects to your MCP servers | No, reads config files only | Yes, to fetch tool descriptions | Yes, or scans pre-generated JSON offline | Proxies every call |
-| Question it answers | Which servers together form a lethal trifecta in one session | Are the tools, prompts or skills malicious or poisoned | Are the tools or server code malicious or unsafe | Is this call allowed (agentgateway: RBAC with CEL) |
+| Question it answers | Which servers together form a lethal trifecta in one session | Are the tools, prompts or skills malicious or poisoned, and can tools combine into a "toxic flow" | Are the tools or server code malicious or unsafe | Is this call allowed (agentgateway: RBAC with CEL) |
 | Output | Findings, plus a hook, Cedar, Rego and an AuthZEN catalog | Findings | Findings | Enforcement |
 
 These tools can be used together: a description scanner looks for poisoned tools, raivana looks at how servers
