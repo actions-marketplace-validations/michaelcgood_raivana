@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.14 - 2026-12-25
 
 - **Website: <https://raivana.dev/>**, with a new homepage. What it says about each replayed attack comes from running
   the guard when the page is built. The old homepage is now `policies.html`. Old addresses redirect.
