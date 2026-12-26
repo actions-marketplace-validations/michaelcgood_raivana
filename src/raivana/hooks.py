@@ -83,22 +83,25 @@ __STATE__
 def legs_for(tool, arguments=None, cwd=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
-        for server in sorted(TABLE, key=len, reverse=True):
-            if rest.startswith(server + "__"):
-                spec = TABLE[server]
-                name = rest[len(server) + 2:]
-                legs, hint = spec["tools"].get(name, spec["default"]), spec.get("hint", "")
-                local = spec.get("local_edits")
-                if local and name in local["tools"]:
-                    if stays_local(arguments, local["tools"][name]):
-                        legs = [x for x in legs if x != "E"]
-                    else:
-                        hint = local["hint"]
-                files = spec.get("file_reads")
-                if files and "U" not in legs and reads_untrusted(name, arguments, files):
-                    legs = [*legs, "U"]
-                return legs, spec["finding"], hint
-        return None, None, ""
+        fits = {s: len(p) for s in TABLE for p in (s, tool_prefix(s)) if rest.startswith(p + "__")}
+        size = max(fits.values(), default=0)
+        name, all_legs, findings, hint = rest[size + 2:], set(), [], ""
+        # `my files` and `my.files` share their tool names, and an unclear launch has several entries: all count
+        for spec in [x for s in sorted(fits) if fits[s] == size
+                     for x in (TABLE[s] if isinstance(TABLE[s], list) else [TABLE[s]])]:
+            legs, hint = spec["tools"].get(name, spec["default"]), spec.get("hint", "") or hint
+            local = spec.get("local_edits")
+            if local and name in local["tools"]:
+                if stays_local(arguments, local["tools"][name]):
+                    legs = [x for x in legs if x != "E"]
+                else:
+                    hint = local["hint"]
+            files = spec.get("file_reads")
+            if files and "U" not in legs and reads_untrusted(name, arguments, files):
+                legs = [*legs, "U"]
+            all_legs |= set(legs)
+            findings.append(spec["finding"])
+        return (sorted(all_legs), "+".join(dict.fromkeys(findings)), hint) if fits else (None, None, "")
     if BUILTINS is None:
         return builtin_legs(tool, arguments, cwd or os.getcwd()), "untrusted-folders", ""
     if tool in BUILTINS:
@@ -186,7 +189,7 @@ def python_command() -> str:
 
 
 def matcher(table: dict[str, Any], include_builtins: bool = False) -> str:
-    parts = [f"mcp__{re.escape(s)}__.*" for s in sorted(table)]
+    parts = [f"mcp__{re.escape(s)}__.*" for s in sorted({n for s in table for n in (s, _hook_runtime.tool_prefix(s))})]
     if include_builtins:
         parts += sorted(BUILTIN_TOOLS)
     return "|".join(parts)
@@ -344,6 +347,24 @@ def configured_servers(cwd):
 __MATCH__
 
 
+def manifest_spec(cfg, m):
+    """The table entry for a server if it is the one manifest `m` describes."""
+    spec = {"tools": m["ro_tools"] if read_only_on(cfg, m["read_only_switches"]) else m["tools"],
+            "default": m["default"], "finding": "manifest:" + m["id"]}
+    browser = m.get("signed_out")
+    if browser and signed_out(cfg, browser):
+        spec["tools"] = {t: [x for x in legs if x != "P" or t not in browser["public"]]
+                         for t, legs in spec["tools"].items()}
+    elif browser:
+        spec["hint"] = browser["hint"]
+    local = m.get("local_edits")
+    if local and edits_locally(cfg, local):
+        spec["local_edits"] = local
+    if m.get("file_reads"):
+        spec["file_reads"] = dict(m["file_reads"], elsewhere=elsewhere(cfg))
+    return spec
+
+
 def resolve_table(data):
     table = {}
     if os.path.exists(SYNCED_TABLE):
@@ -352,23 +373,9 @@ def resolve_table(data):
             raise ValueError("synced table is not a JSON object")
         table.update(synced)
     for name, cfg in configured_servers(data.get("cwd") or os.getcwd()).items():
-        m = pick_manifest(name, cfg, CATALOG)
-        if m is None:
-            continue
-        read_only = read_only_on(cfg, m["read_only_switches"])
-        table[name] = {"tools": m["ro_tools"] if read_only else m["tools"], "default": m["default"],
-                       "finding": "manifest:" + m["id"]}
-        browser = m.get("signed_out")
-        if browser and signed_out(cfg, browser):
-            table[name]["tools"] = {t: [x for x in legs if x != "P" or t not in browser["public"]]
-                                    for t, legs in table[name]["tools"].items()}
-        elif browser:
-            table[name]["hint"] = browser["hint"]
-        local = m.get("local_edits")
-        if local and edits_locally(cfg, local):
-            table[name]["local_edits"] = local
-        if m.get("file_reads"):
-            table[name]["file_reads"] = dict(m["file_reads"], elsewhere=elsewhere(cfg))
+        specs = [manifest_spec(cfg, m) for m in pick_manifests(name, cfg, CATALOG)]
+        if specs:
+            table[name] = specs
     return table
 '''
 

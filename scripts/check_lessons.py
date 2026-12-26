@@ -20,12 +20,14 @@ TEXT = ("title", "found_by", "why")
 FROZEN = ("kind", "servers", "calls", "refused")
 
 
-def call(entry: Any) -> tuple[str, str, dict[str, Any] | None]:
-    """A call is "server.tool", or {"call": "server.tool", "arguments": {...}} when the arguments matter."""
+def call(entry: Any, servers: Any = ()) -> tuple[str, str, dict[str, Any] | None]:
+    """(server, tool, arguments). A server name may contain a dot when it is one of `servers`. A call is "server.tool", or {"call": "server.tool", "arguments": {...}} when the arguments matter."""
     arguments = None
     if isinstance(entry, dict) and set(entry) == {"call", "arguments"}:
         entry, arguments = entry["call"], entry["arguments"]
-    server, _, tool = entry.partition(".") if isinstance(entry, str) else ("", "", "")
+    text = entry if isinstance(entry, str) else ""
+    server = max((s for s in servers if text.startswith(s + ".")), key=len, default=text.partition(".")[0])
+    tool = text[len(server) + 1:]
     if not server or not tool or not (arguments is None or isinstance(arguments, dict)):
         raise ValueError("a call is not server.tool, with or without arguments")
     return server, tool, arguments
@@ -52,7 +54,7 @@ def problems(name: str, lesson: Any) -> list[str]:
     if not isinstance(calls, list) or not calls:
         return [*out, "calls is not a list of calls"]
     try:
-        if any(call(c)[0] not in servers for c in calls):
+        if any(call(c, servers)[0] not in servers for c in calls):
             out.append("a call names a server that is not in servers")
     except ValueError as exc:
         out.append(str(exc))

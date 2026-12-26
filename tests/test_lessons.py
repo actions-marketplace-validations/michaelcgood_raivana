@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,11 @@ spec.loader.exec_module(check_lessons)
 LESSONS = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "tests/lessons").glob("*.json"))}
 
 
+def as_client(server):
+    """Claude Code replaces what a tool name cannot hold: the server `my files` has the tool mcp__my_files__read_file."""
+    return re.sub("[^a-zA-Z0-9_-]", lambda m: "_" * (len(m.group().encode("utf-16-le")) // 2), server)
+
+
 def replay(lesson, script, tmp_path):
     """The calls this guard script refused. An error also refuses a call, but it is not the right answer."""
     folder = tmp_path / script
@@ -31,8 +37,8 @@ def replay(lesson, script, tmp_path):
     hook.configure(lesson["servers"])
     refused = []
     for i, entry in enumerate(lesson["calls"], 1):
-        server, tool, arguments = check_lessons.call(entry)
-        payload = {"session_id": "s", "cwd": str(hook.proj), "tool_name": f"mcp__{server}__{tool}"}
+        server, tool, arguments = check_lessons.call(entry, lesson["servers"])
+        payload = {"session_id": "s", "cwd": str(hook.proj), "tool_name": f"mcp__{as_client(server)}__{tool}"}
         if arguments is not None:
             payload["tool_input"] = arguments
         p = subprocess.run([sys.executable, str(hook.script), *hook.argv], input=json.dumps(payload), env=hook.env,

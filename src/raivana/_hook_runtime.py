@@ -137,6 +137,12 @@ def load_state(path):
         return json.load(fh)
 
 
+def tool_prefix(server):
+    """A server's name as clients write it in a tool name: `my files` has the tool `mcp__my_files__read_file`. They
+    count as JavaScript does, so an emoji becomes two underscores."""
+    return re.sub(r"[^a-zA-Z0-9_-]", lambda m: "__" if ord(m.group()) > 0xFFFF else "_", server)
+
+
 def session_key(session, cwd):
     """A client that sends no session id gets one record per folder."""
     return session or "no-session:" + os.path.realpath(cwd or ".")
@@ -336,13 +342,35 @@ VALUED = {
                "--net", "-l", "--label", "-p", "--publish", "-u", "--user", "--entrypoint", "--platform", "--pull",
                "--add-host", "-m", "--memory", "--cpus", "--gpus", "--restart", "-h", "--hostname"),
     "uv": ("--with", "--python", "-p", "--index", "--index-url", "--extra-index-url", "--env-file", "--extra",
-           "--group"),
+           "--group", "-i", "--default-index", "-f", "--find-links", "--index-strategy", "--cache-dir", "--config-file"),
+    "pipx": ("--python", "--pip-args", "-i", "--index-url", "--with"),
     "npx": ("--registry", "--cache", "--loglevel", "--userconfig", "--prefix"),
     "node": ("-r", "--require", "--import", "--loader", "--env-file"),
     "python": ("-W", "-X"),
 }
 VALUED["podman"], VALUED["uvx"], VALUED["py"] = VALUED["docker"], VALUED["uv"], VALUED["python"]
 VALUED["npm"] = VALUED["npx"]
+# Launcher options that take no value. With any option not listed here or above, the next word may be its value or the
+# server, so the launch is unclear.
+FLAGS = {
+    "npx": ("-y", "--yes", "-q", "--quiet", "-s", "--silent", "--offline", "--prefer-offline", "--no-install",
+            "--ignore-scripts", "--no", "--bun"),
+    "uv": ("-q", "--quiet", "-v", "--verbose", "--offline", "--no-cache", "-n", "--isolated", "--refresh", "--no-sync",
+           "--frozen", "--locked", "--no-project", "--native-tls", "--no-config"),
+    "docker": ("-i", "-t", "-it", "-d", "--rm", "--init", "--interactive", "--tty", "--detach", "--privileged",
+               "--read-only"),
+    "node": ("--no-warnings", "--enable-source-maps", "--experimental-strip-types"),
+    "python": ("-u", "-I", "-B", "-E", "-s", "-O"),
+    "bun": ("-b", "--bun", "--smol", "--hot", "--watch", "--silent"), "deno": ("-A", "--allow-all"),
+}
+FLAGS["podman"], FLAGS["uvx"], FLAGS["py"] = FLAGS["docker"], FLAGS["uv"], FLAGS["python"]
+FLAGS["npm"] = FLAGS["pnpm"] = FLAGS["pnpx"] = FLAGS["yarn"] = FLAGS["bunx"] = FLAGS["npx"]
+# Programs that run another command line or a project's own script: what they start is somewhere in their arguments.
+SHELLS = ("bash", "sh", "zsh", "dash", "ksh", "fish", "powershell", "pwsh")
+SCRIPT_RUNNERS = ("fastmcp", "dotenv-cli", "envmcp", "cross-env", "ts-node", "nodemon", "nodejs")
+RUNS_ANOTHER = (*SHELLS, *SCRIPT_RUNNERS, "mcp", "smithery", "concurrently", "make", "just", "timeout", "nice", "nohup", "time",
+                "ssh", "wsl", "doppler", "op", "infisical", "dotenv", "direnv", "mise", "asdf", "corepack", "volta", "fnm",
+                "nvm", "caffeinate", "arch", "xvfb-run", "poetry", "pdm", "hatch", "pixi", "conda", "start", "script")
 # Bridges that start or reach the server named in the rest of the command line.
 BRIDGES = ("mcp-remote", "supergateway", "mcp-proxy")
 
@@ -403,6 +431,89 @@ def launch_target(argv):
     return named
 
 
+def runs_another(word):
+    """The package or program in `word` starts something else: mcp, mcp[cli], dotenv-cli@8, @smithery/cli. Not so
+    @acme/mcp or /work/mcp: that is somebody's server."""
+    name = re.sub(r"(?<=.)[@\[=].*", "", word)
+    return word.startswith("@smithery/") or name in RUNS_ANOTHER or program(name) in SCRIPT_RUNNERS
+
+
+def starts_more(args):
+    """A launcher or a shell among `args`, with something after it to start."""
+    found = [w for a in args for w in words(a)]
+    return any(program(w) in (*LAUNCHERS, *SHELLS, *SCRIPT_RUNNERS) for w in found[:-1])
+
+
+def clear_launch(argv):
+    """True when launch_target can be sure which word names the server. Not so in a shell line, behind a program that
+    runs another one, or after an option this code does not know."""
+    if not argv:
+        return True
+    prog, rest = program(argv[0]), argv[1:]
+    if any(a in ("&&", "||", "&", "|", ";") for a in rest):
+        return False
+    if prog == "cmd":
+        rest = [a for a in rest if a.lower() not in ("/c", "/s", "/d", "/q")]
+        return not (len(rest) == 1 and " " in rest[0]) and clear_launch(rest)
+    if prog in ("env", "sudo"):
+        while rest and (re.match(r"\w+=", rest[0]) or (prog == "env" and rest[0] == "-i")):
+            rest = rest[1:]
+        return not (rest and rest[0].startswith("-")) and clear_launch(rest)
+    if prog in RUNS_ANOTHER:
+        return False
+    if prog not in LAUNCHERS:
+        return not ("--" in rest[:-1] or starts_more(rest))  # `wrapper -- command`
+    i = 0
+    while i < len(rest):
+        arg = rest[i]
+        flag, eq, _ = arg.partition("=")
+        if arg.startswith("-") and arg != "--":
+            if flag in ("--prefix", "--cwd", "--dir", "-C"):  # a project folder: its own script says what runs
+                return False
+            if prog == "python" and flag == "-m":
+                return not any(runs_another(m) for m in rest[i + 1:i + 2])
+            if not eq and (flag in NAMING or flag in VALUED.get(prog, ()) or (flag == "-p" and prog in ("npx", "npm"))):
+                i += 1
+            elif not eq and flag not in FLAGS.get(prog, ()):
+                return False
+        elif arg != "--" and arg not in LAUNCHERS[prog]:
+            if program(arg) in LAUNCHERS:
+                return clear_launch(rest[i:])
+            if runs_another(arg) or (prog in ("npm", "pnpm", "yarn") and arg in ("run", "run-script", "start")):
+                return False
+            return "mcp-remote" in arg or not (any(b in arg for b in BRIDGES) or starts_more(rest[i + 1:]))
+        i += 1
+    return True
+
+
+def command_line(cfg):
+    args = cfg.get("args") or []
+    args = [args] if isinstance(args, str) else [str(a) for a in args]
+    command = cfg.get("command") or ""
+    if isinstance(command, list):
+        return [str(c) for c in command] + args
+    return ([str(command)] if args else words(str(command))) + args
+
+
+def server_urls(cfg):
+    return [str(cfg[k]) for k in ("url", "serverUrl", "httpUrl", "package") if cfg.get(k)]
+
+
+def pick_manifests(name, cfg, catalog):
+    """Every catalog entry a configured server may be, the likeliest first. One at most when the launch is clear. When
+    it is not, everything the command line mentions counts, folders too: a guess would let a folder's name hide what
+    the server can do. The caller adds up what all of them can do."""
+    best, argv = pick_manifest(name, cfg, catalog), command_line(cfg)
+    folder = str(cfg.get("cwd") or "")
+    fetched = argv and program(argv[0]) in ("npx", "bunx", "pnpx", "uvx", "pipx", "docker", "podman")
+    in_folder = folder and best is None and not fetched  # `node dist/index.js` in a folder: only the folder says
+    if server_urls(cfg) or (clear_launch(argv) and not in_folder):
+        return [best] if best else []
+    line = " ".join([folder, *argv])
+    return ([best] if best else []) + [c for c in catalog if c is not best and
+                                       any(re.search(p, line, re.I) for p in c["match"])]
+
+
 def pick_manifest(name, cfg, catalog):
     """The catalog entry for a configured server, or None. In order: what its URL or command launches; the name it
     is configured under; and, for a launcher this code does not know, any argument that is not a path."""
@@ -410,20 +521,13 @@ def pick_manifest(name, cfg, catalog):
         ends = [(m.end(), -i) for i, c in enumerate(catalog) for p in c["match"] for m in re.finditer(p, word, re.I)]
         return catalog[-max(ends)[1]] if ends else None  # the last match: in a path, that is the program
 
-    args = cfg.get("args") or []
-    args = [args] if isinstance(args, str) else [str(a) for a in args]
-    command = cfg.get("command") or ""
-    if isinstance(command, list):
-        argv = [str(c) for c in command] + args
-    else:
-        argv = ([str(command)] if args else words(str(command))) + args
-    urls = [str(cfg[k]) for k in ("url", "serverUrl", "httpUrl", "package") if cfg.get(k)]
+    argv, urls = command_line(cfg), server_urls(cfg)
     for word in urls + launch_target(argv):
         found = hit(word)
         if found:
             return found
     for c in catalog:
-        if name.lower() in [n.lower() for n in c["names"]]:
+        if tool_prefix(name.lower()) in [tool_prefix(n.lower()) for n in c["names"]]:
             return c
     rest = [a for a in argv if not re.match(r"[/~.\\]|[A-Za-z]:[\\/]", a)] if argv and \
         program(argv[0]) not in LAUNCHERS else []

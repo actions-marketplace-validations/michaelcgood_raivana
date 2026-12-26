@@ -193,7 +193,8 @@ def configured_servers(client, cwd):
         if isinstance(section, dict):
             for name, cfg in section.items():
                 if isinstance(cfg, dict):
-                    own.setdefault(name, []).append(cfg)
+                    for n in {name, tool_prefix(name)}:  # two names can become one: then every definition counts
+                        own.setdefault(n, []).append({**cfg, "configured_name": name})
     return own
 
 
@@ -206,7 +207,16 @@ def synced_table():
     data = read_json(SYNCED_TABLE)
     if not isinstance(data, dict):
         raise ValueError("synced table is not a JSON object")
-    return data
+    out = {}
+    for name in sorted(data):
+        for n in {name, tool_prefix(name)}:
+            a, b = out.get(n), data[name]
+            if isinstance(a, dict) and isinstance(b, dict):  # two names became one: every leg of both counts
+                b = {"tools": {t: sorted({*a["tools"].get(t, a["default"]), *b["tools"].get(t, b["default"])})
+                               for t in {*a["tools"], *b["tools"]}},
+                     "default": sorted({*a["default"], *b["default"]}), "finding": a["finding"] + "+" + b["finding"]}
+            out[n] = b
+    return out
 
 
 def classify(server, tool, cfgs, own=(), arguments=None):
@@ -216,8 +226,7 @@ def classify(server, tool, cfgs, own=(), arguments=None):
     out only if the payload and every definition in `own` say so: a payload may leave out the environment. The same goes for a file edit that stays on this machine."""
     legs, findings, hint = set(), [], ""
     for cfg in cfgs or [{}]:
-        m = pick_manifest(server, cfg, CATALOG)
-        if m is not None:
+        for m in pick_manifests(cfg.get("configured_name") or server, cfg, CATALOG):
             tools = m["ro_tools"] if read_only_on(cfg, m["read_only_switches"]) else m["tools"]
             found = set(tools.get(tool, m["default"]))
             browser = m.get("signed_out")

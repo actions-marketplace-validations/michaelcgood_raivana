@@ -24,7 +24,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ._hook_runtime import pick_manifest, read_only_on, signed_out, words
+from ._hook_runtime import pick_manifests, read_only_on, signed_out, tool_prefix, words
 
 SCHEMA = "raivana.capability-manifest/v1"
 EGRESS_ACTIONS = {"share", "send", "write", "create", "update", "delete", "execute", "upload", "post"}
@@ -202,6 +202,7 @@ class CapabilityManifest(BaseModel):
         """AuthZEN catalog entries, keyed by the MCP client's tool id `mcp__<server>__<tool>`. `vocabulary="guard"`
         (default) maps onto the bundled trifecta policy; `"manifest"` keeps the manifest's own action names."""
         conv = (lambda t: t.guard_profile()) if vocabulary == "guard" else (lambda t: t.profile())
+        server = tool_prefix(server)
         return {f"mcp__{server}__{n}": conv(t.read_only_variant() if read_only else t) for n, t in self.tools.items()}
 
 
@@ -228,10 +229,11 @@ def builtin_manifests() -> tuple[CapabilityManifest, ...]:
 
 def match_server(name: str, config: dict[str, Any],
                  manifests: tuple[CapabilityManifest, ...] | None = None) -> CapabilityManifest | None:
-    """The manifest for a configured MCP server (`command`, `args`, `url`), or None. Same code as the runtime guard."""
+    """The manifest for a configured MCP server (`command`, `args`, `url`), or None: the likeliest one when
+    the launch is unclear. Same code as the runtime guard, which then counts every one it may be."""
     ms = manifests if manifests is not None else builtin_manifests()
-    found = pick_manifest(name, config, [{"match": m.match, "names": m.names, "manifest": m} for m in ms])
-    return found["manifest"] if found else None
+    found = pick_manifests(name, config, [{"match": m.match, "names": m.names, "manifest": m} for m in ms])
+    return found[0]["manifest"] if found else None
 
 
 def find_manifest(blob: str, name: str,

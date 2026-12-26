@@ -1,0 +1,29 @@
+name: Nightly attack
+
+# Random sessions against the guard, with a new seed each night. The log is public, so it shows only the seed and the
+# number of wrong decisions. Run the seed locally to see them: python scripts/attack_guard.py --seed N --sessions 40000
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  attack:
+    if: github.repository == 'michaelcgood/raivana'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install -e .
+      - run: python scripts/attack_guard.py --quiet --sessions 40000 --seed "$SEED"
+        env:
+          SEED: ${{ github.run_number }}

@@ -2,6 +2,16 @@
 
 ## 0.3.14 - 2026-12-25
 
+- **Security: the guard checks servers whose name has a space, a dot or another special character.** Clients write `my files` as
+  `my_files` in a tool name. The guard looked for the name as configured, did not find it, and allowed every call.
+- **Security: the guard no longer guesses which server an unclear command starts.** Behind a shell line, another program or an
+  option it does not know (`uvx --cache-dir DIR mcp-server-fetch`, `timeout 60 node /opt/server-filesystem/...`), it could
+  miss the server, or take a folder's name for it, and allow a call that sends private data out. It now counts every known
+  server the command mentions, so it can also refuse more in such setups. Starting the server directly with `npx` or
+  `uvx` and their usual options avoids that. A private script or program that starts a server without naming it is still not recognized.
+- **`scripts/attack_guard.py`** replays random sessions, with servers started in many valid ways, and compares each
+  decision with an independent copy of the rule. It runs in the tests, and every night with a new seed.
+- **Rerun `raivana guard install`, or update the plugin**, to get these fixes: the installed guard is a copy.
 - **Website: <https://raivana.dev/>**, with a new homepage. What it says about each replayed attack comes from running
   the guard when the page is built. The old homepage is now `policies.html`. Old addresses redirect.
 - **Guard: list folders that hold other people's files.** `raivana guard untrusted add ~/Downloads` makes the guard
