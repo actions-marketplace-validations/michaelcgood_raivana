@@ -248,9 +248,12 @@ def untrusted_folders():
     if not os.path.lexists(path):
         return []
     with open(path, encoding="utf-8") as fh:
-        folders = json.load(fh)
+        try:
+            folders = json.load(fh)
+        except ValueError:
+            folders = None
     if not isinstance(folders, list) or not all(isinstance(f, str) and os.path.isabs(f) for f in folders):
-        raise ValueError("untrusted-folders.json is not a list of absolute paths")
+        raise ValueError(path + " is not a list of absolute paths: the user can fix or delete it")
     return folders
 
 
@@ -290,6 +293,32 @@ def reads_untrusted(tool, arguments, spec, cwd=None):
                 if any(p.startswith(f) or (tool in spec["recursive"] and f.startswith(p)) for f in listed):
                     return True
     return False
+
+
+# Claude Code's own tools that read files, and the arguments that hold their paths.
+BUILTIN_READS = {"tools": {"Read": ["file_path"], "NotebookRead": ["notebook_path"], "Grep": ["path"],
+                           "Glob": ["path"]}, "recursive": ["Grep", "Glob"]}
+
+
+def builtin_reads_untrusted(tool, arguments, cwd):
+    """reads_untrusted for Claude Code's own tools. A Glob pattern can name a folder too: /x/** or ../x/*."""
+    if tool == "Glob" and isinstance(arguments, dict) and isinstance(arguments.get("pattern"), str):
+        start = os.path.dirname(re.split(r"[*?\[{]", arguments["pattern"])[0])
+        base = arguments.get("path") or cwd or ""
+        if isinstance(base, str):
+            arguments = {"path": os.path.join(os.path.expanduser(base), os.path.expanduser(start))}
+    return reads_untrusted(tool, arguments, BUILTIN_READS, cwd)
+
+
+def builtin_legs(tool, arguments, cwd):
+    """Legs of one of Claude Code's own tools, or None when the call is not governed. Only once the user has listed
+    a folder: a read there is private data and untrusted input, and WebFetch can send data out. Reads elsewhere are
+    not recorded, so a session that never opens a listed folder works as before."""
+    if tool == "WebFetch":
+        return ["E"] if untrusted_folders() else None
+    if tool in BUILTIN_READS["tools"] and builtin_reads_untrusted(tool, arguments, cwd):
+        return ["P", "U"]
+    return None
 # [/state]
 
 

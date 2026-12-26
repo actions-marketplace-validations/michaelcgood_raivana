@@ -6,13 +6,10 @@
   the guard when the page is built. The old homepage is now `policies.html`. Old addresses redirect.
 - **Guard: list folders that hold other people's files.** `raivana guard untrusted add ~/Downloads` makes the guard
   count what the filesystem and git servers read there as untrusted input as well as private data, so instructions
-  hidden in a cloned repository or a download can't send your files out. Nothing changes until you add a folder. The
-  Claude Code plugin follows the same list, and so does `raivana hook export --include-builtins` for Claude Code's
-  own `Read`, `Grep` and `Glob`. Rerun `raivana guard install` to get it.
+  hidden in a cloned repository or a download can't send your files out. Nothing changes until you add a folder. In
+  Claude Code, with the plugin or `raivana guard install`, the list also covers its own `Read`, `Grep` and `Glob`, and
+  `WebFetch` is then refused too. Its shell is not covered. Rerun `raivana guard install`, or update the plugin.
 - **Scenario report 1: filesystem + fetch.** A real leak through the two official servers, with and without raivana.
-
-## Unreleased
-
 - **MegaLinter plugin** installs raivana 0.3.13. Native lock regenerated.
 
 ## 0.3.13 - 2026-12-24

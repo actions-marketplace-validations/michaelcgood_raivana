@@ -265,9 +265,12 @@ send data out: every web fetch is refused until you start a new session. That is
 it. If a server runs in a container or on another machine, its paths can't be matched, so with a list every read
 through it counts.
 
-The list covers MCP servers. A client's built-in file tools and its shell are not tracked. For Claude Code, `raivana
-hook export --include-builtins` writes a hook that also applies the list to `Read`, `Grep` and `Glob`. If you installed
-the guard before this version, run `raivana guard install` again.
+In Claude Code the list also covers its own `Read`, `Grep` and `Glob`, and after such a read its `WebFetch` is refused
+too, as it is once MCP servers have brought both into the session. Without a list, these tools are not checked. The
+hook runs before each of them either way, which adds about a tenth of a second. **The shell is not covered in any client:** `cat` on a listed file is
+not counted, and `curl` is not refused. Nor are files that Claude Code loads by itself, such as a `CLAUDE.md` or a file
+you mention with `@`. In other clients the list covers MCP servers only. If you installed the guard before this
+version, run `raivana guard install` again.
 
 ### Browsers
 

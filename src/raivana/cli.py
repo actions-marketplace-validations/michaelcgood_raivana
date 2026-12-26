@@ -1326,8 +1326,9 @@ def guard_untrusted() -> None:
     raivana guard untrusted remove ~/Downloads
 
     The guard counts files as private data only. For a folder on this list it also counts what the filesystem and
-    git servers read there as untrusted input. After one such read, the session can no longer send data out. The
-    list is ~/.raivana/untrusted-folders.json. It takes effect at the next call and covers every client.
+    git servers read there as untrusted input. After one such read, the session can no longer send data out. In
+    Claude Code this includes its own Read, Grep, Glob and WebFetch. Shell commands are not covered in any client.
+    The list is ~/.raivana/untrusted-folders.json. It takes effect at the next call and covers every client.
     """
 
 

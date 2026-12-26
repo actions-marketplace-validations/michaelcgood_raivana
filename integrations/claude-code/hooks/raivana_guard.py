@@ -9274,9 +9274,7 @@ def resolve_table(data):
             table[name]["file_reads"] = dict(m["file_reads"], elsewhere=elsewhere(cfg))
     return table
 DECISION_FORMAT = "exit2"
-BUILTINS = {}
-BUILTIN_READS = {"tools": {"Read": ["file_path"], "NotebookRead": ["notebook_path"], "Grep": ["path"],
-                           "Glob": ["path"]}, "recursive": ["Grep", "Glob"]}
+BUILTINS = None  # None: Claude Code's own tools count only for the user's list of untrusted folders
 
 # ----------------------------------------------------------------------------------------- session state and log
 LOCK_WAIT = 5.0  # seconds; below every client's hook timeout, so waiting too long refuses instead of timing out
@@ -9505,9 +9503,12 @@ def untrusted_folders():
     if not os.path.lexists(path):
         return []
     with open(path, encoding="utf-8") as fh:
-        folders = json.load(fh)
+        try:
+            folders = json.load(fh)
+        except ValueError:
+            folders = None
     if not isinstance(folders, list) or not all(isinstance(f, str) and os.path.isabs(f) for f in folders):
-        raise ValueError("untrusted-folders.json is not a list of absolute paths")
+        raise ValueError(path + " is not a list of absolute paths: the user can fix or delete it")
     return folders
 
 
@@ -9549,6 +9550,32 @@ def reads_untrusted(tool, arguments, spec, cwd=None):
     return False
 
 
+# Claude Code's own tools that read files, and the arguments that hold their paths.
+BUILTIN_READS = {"tools": {"Read": ["file_path"], "NotebookRead": ["notebook_path"], "Grep": ["path"],
+                           "Glob": ["path"]}, "recursive": ["Grep", "Glob"]}
+
+
+def builtin_reads_untrusted(tool, arguments, cwd):
+    """reads_untrusted for Claude Code's own tools. A Glob pattern can name a folder too: /x/** or ../x/*."""
+    if tool == "Glob" and isinstance(arguments, dict) and isinstance(arguments.get("pattern"), str):
+        start = os.path.dirname(re.split(r"[*?\[{]", arguments["pattern"])[0])
+        base = arguments.get("path") or cwd or ""
+        if isinstance(base, str):
+            arguments = {"path": os.path.join(os.path.expanduser(base), os.path.expanduser(start))}
+    return reads_untrusted(tool, arguments, BUILTIN_READS, cwd)
+
+
+def builtin_legs(tool, arguments, cwd):
+    """Legs of one of Claude Code's own tools, or None when the call is not governed. Only once the user has listed
+    a folder: a read there is private data and untrusted input, and WebFetch can send data out. Reads elsewhere are
+    not recorded, so a session that never opens a listed folder works as before."""
+    if tool == "WebFetch":
+        return ["E"] if untrusted_folders() else None
+    if tool in BUILTIN_READS["tools"] and builtin_reads_untrusted(tool, arguments, cwd):
+        return ["P", "U"]
+    return None
+
+
 def legs_for(tool, arguments=None, cwd=None):
     if tool.startswith("mcp__"):
         rest = tool[5:]
@@ -9568,9 +9595,11 @@ def legs_for(tool, arguments=None, cwd=None):
                     legs = [*legs, "U"]
                 return legs, spec["finding"], hint
         return None, None, ""
+    if BUILTINS is None:
+        return builtin_legs(tool, arguments, cwd or os.getcwd()), "untrusted-folders", ""
     if tool in BUILTINS:
         legs = BUILTINS[tool]
-        if reads_untrusted(tool, arguments, BUILTIN_READS, cwd or os.getcwd()):
+        if builtin_reads_untrusted(tool, arguments, cwd or os.getcwd()):
             legs = [*legs, "U"]
         return legs, "builtin", ""
     return None, None, ""
@@ -9578,11 +9607,12 @@ def legs_for(tool, arguments=None, cwd=None):
 
 def main():
     data = json.loads(sys.stdin.read())
-    global TABLE
-    TABLE = resolve_table(data)
     tool = data["tool_name"]
     if not isinstance(tool, str):
         raise ValueError("tool_name is not a string")
+    global TABLE
+    if tool.startswith("mcp__"):  # a broken MCP config must not refuse other tools
+        TABLE = resolve_table(data)
     legs, finding, hint = legs_for(tool, data.get("tool_input"), data.get("cwd"))
     if legs is None:
         return 0  # not a tool this hook governs
@@ -9605,6 +9635,8 @@ if __name__ == "__main__":
     except BaseException as exc:  # fail closed: never allow because of an error
         if isinstance(exc, SystemExit) and exc.code in (0, None):
             raise
-        sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)\n")
+        detail = ". " + str(exc) if "untrusted-folders.json" in str(exc) else ""
+        sys.stderr.write("raivana hook error (" + type(exc).__name__ + "): blocking this call (fail closed)" + detail
+                         + "\n")
         code = 2
     sys.exit(code)

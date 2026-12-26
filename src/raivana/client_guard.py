@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from . import _hook_runtime
-from .hooks import plugin_catalog, python_command
+from .hooks import PLUGIN_MATCHER, plugin_catalog, python_command
 
 GUARD_FILE = "raivana_guard.py"
 MARK = "raivana_guard"
@@ -377,6 +377,13 @@ def main(argv):
     if not isinstance(data, dict):
         raise ValueError("the hook payload is not a JSON object")
     client = client_from(argv, data)
+    if client == "claude":
+        name, cwd = str(data.get("tool_name") or ""), data.get("cwd") or os.getcwd()
+        legs = builtin_legs(name, data.get("tool_input"), cwd)
+        if legs is not None:
+            session = str(data.get("session_id") or "")
+            return respond(client, decide(client + ":" + session if session else "", cwd, name, legs,
+                                          "untrusted-folders"))
     call = parse(client, data)
     if call is None:
         return respond(client, None)
@@ -398,6 +405,8 @@ if __name__ == "__main__":
         message = "raivana guard error (" + type(exc).__name__ + "): blocking this call (fail closed)"
         if isinstance(exc, OSError):
             message += ". " + str(exc)[:300] + ". Set RAIVANA_HOOK_STATE_DIR to a folder only you can write to"
+        elif "untrusted-folders.json" in str(exc):
+            message += ". " + str(exc)[:300]
         if "cursor" in argv:
             sys.stdout.write(json.dumps({"permission": "deny", "user_message": message, "agent_message": message}))
         elif "copilot" in argv:
@@ -470,7 +479,7 @@ def _command(client: str, script: Path, scope: str, python: str) -> str:
 def _entry(client: str, command: str) -> tuple[list[str], Any]:
     """(keys leading to the client's list of hook entries, the entry to add)."""
     if client == "claude":
-        return ["hooks", "PreToolUse"], {"matcher": "mcp__.*", "hooks": [
+        return ["hooks", "PreToolUse"], {"matcher": PLUGIN_MATCHER, "hooks": [
             {"type": "command", "command": command, "timeout": TIMEOUT, "onFailure": "block"}]}
     if client == "codex":
         return ["hooks", "PreToolUse"], {"matcher": "^mcp__.*", "hooks": [
