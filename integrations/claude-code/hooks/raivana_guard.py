@@ -9101,7 +9101,8 @@ def launch_target(argv):
 
 def launch_words(argv):
     """launch_target's words as (launcher, option, word): the launcher that reads the word, None when the word is the
-    program itself, and the option it is the value of, "bridge" for what a bridge starts or reaches, or ""."""
+    program itself, and the option it is the value of, "bridge" for what a bridge starts or reaches, "setting" for
+    the value of a bridge's own option, "x" for a package after `bun x`, or ""."""
     if not argv:
         return []
     prog, rest = program(argv[0]), argv[1:]
@@ -9135,8 +9136,14 @@ def launch_words(argv):
             if program(arg) in LAUNCHERS:  # uv run python -m server
                 return launch_words(rest[i:]) + named
             if any(b in arg for b in BRIDGES):
-                return [(prog, "", arg)] + [(prog, "bridge", w) for a in rest[i + 1:] for w in words(a)]
-            return [(prog, "", arg)] + named
+                switches = ("--allow-http", "--debug", "--silent", "--enable-proxy")  # these take no value
+                found, before = [(prog, "", arg)], arg
+                for a in rest[i + 1:]:
+                    value = before.startswith("--") and "=" not in before and before not in switches
+                    found += [(prog, "setting" if value else "bridge", w) for w in words(a)]
+                    before = a
+                return found
+            return [(prog, "x" if prog == "bun" and "x" in rest[:i] else "", arg)] + named
         i += 1
     return named
 
@@ -9253,17 +9260,23 @@ def named_by(launcher, option, word):
     word means depends on the program that reads it: `node a/b` runs a folder, `npx a/b` fetches a package."""
     if option in ("--directory", "--project"):
         return None
-    installed = re.search(r"[\\/](\.bin|\.?venv[\\/](bin|Scripts))[\\/][^\\/]+$", "/" + word)
+    installed = re.search(r"[\\/](\.bin|\.?v?env[\w.-]*[\\/](bin|Scripts))[\\/][^\\/]+$", "/" + word)
     if launcher is None or installed or re.search(r"\.(py|[cm]?[jt]sx?|sh)$", word):
         return re.split(r"[\\/]", word)[-1]
     if option == "-m":
         return word
-    if launcher in ("node", "tsx", "python", "py") or re.match(r"[/~.$%]|[A-Za-z]:[\\/]|(git\+)?(file|link|portal):", word) \
-            or "\\" in word:
+    if launcher in ("node", "tsx", "python", "py") or re.match(r"[/~.$%]|[A-Za-z]:[\\/]", word) or "\\" in word \
+            or re.search(r"(^|@)\s*(git\+)?(file|link|portal|workspace):|@(\.|/|~/|\s*https?:)", word, re.I):
+        return None
+    if launcher == "bun" and option != "x":  # a file, a folder or a script of the project
+        return None if "/" in word else word
+    if launcher in ("docker", "podman"):  # the image's own name, not the registry's folders
+        return word
+    if re.match(r"https?://", word, re.I):  # judged by its host, like the address of a remote server
         return None
     if "://" in word or re.match(r"@[\w.-]+/[^/]+$|(npm|jsr):", word):
         return word
-    fetches = launcher in ("npx", "npm", "pnpm", "pnpx", "yarn", "bunx", "docker", "podman")
+    fetches = launcher in ("npx", "npm", "pnpm", "pnpx", "yarn", "bunx", "bun")
     return word if fetches or not ("/" in word or launcher == "deno") else None
 
 
@@ -9273,15 +9286,19 @@ def recognized(name, cfg, m):
     name or an unclear command line does, and a folder can be called anything."""
     argv, likely = command_line(cfg), tool_prefix(name.lower()) in [tool_prefix(n.lower()) for n in m["names"]]
     found_words = launch_words(argv) if clear_launch(argv) else []
-    for url in server_urls(cfg) + [w for _, option, w in found_words if option == "bridge" and "://" in w]:
-        host = re.match(r"\w+://[^/?#]*", url)
+    web = [(option, w) for _, option, w in found_words if option != "setting" and re.match(r"https?://", w, re.I)]
+    bridged = [w for option, w in web if option == "bridge"][:1]  # what follows it, such as a header, names no server
+    for url in server_urls(cfg) + bridged + [w for option, w in web if option != "bridge"]:
+        url = re.sub(r"^(\w+://)[^/\\?#]*@", r"\1", url)  # a user name before the host
+        host = re.match(r"\w+://[^/\\?#]*", url)
         starts = [found.start() for p in m["match"] for found in re.finditer(p, url, re.I)]
         if starts and (not host or min(starts) < host.end()):
             return "launch"
         likely = likely or bool(starts)
     for launcher, option, word in found_words:
-        word = None if option == "bridge" else named_by(launcher, option, word)
-        if word and any(re.search(p, word, re.I) for p in m["match"]):
+        word = None if option in ("bridge", "setting") else named_by(launcher, option, word)
+        own = word.rfind("/") if word and launcher in ("docker", "podman") else -1  # an image's folders say little
+        if word and any(found.end() > own for p in m["match"] for found in re.finditer(p, word, re.I)):
             return "launch"
     return "name" if likely else None
 
