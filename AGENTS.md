@@ -35,6 +35,17 @@ sufficient.
 - Do not weaken an existing CI gate to make a change pass. Fix the change,
   or flag the gate for a maintainer decision.
 
+## Learning from mistakes
+
+The guard never changes its own rules while it runs. It learns through the repository:
+
+- `tests/lessons/` holds every session the guard got wrong. Lessons are only added; CI refuses to drop or change one.
+- A miss that is not fixed yet is a vulnerability. Keep it off GitHub until a maintainer approves the fix.
+- Before a pull request merges, an agent that did not write it tries to break it, and the result goes on the pull request.
+
+The steps are in `.claude/skills/`: `learn-from-a-miss`, `fix-a-bug` and `break-this-change`. They are plain Markdown, so
+any agent can follow them.
+
 ## Picking up work
 
 Take issues labelled `agent-ready`: they name the test that proves the change
