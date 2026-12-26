@@ -1,0 +1,33 @@
+{
+  "title": "A server run from a checkout behind another program was not recognized",
+  "kind": "missed",
+  "status": "fixed",
+  "found": "2026-12-26",
+  "found_by": "review",
+  "why": "A program this code did not know was taken for the server, and paths in its arguments were ignored, so nothing classified the server it really starts.",
+  "servers": {
+    "notes": {
+      "command": "timeout",
+      "args": [
+        "60",
+        "node",
+        "/opt/server-filesystem/dist/index.js",
+        "/data"
+      ]
+    },
+    "web": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ]
+    }
+  },
+  "calls": [
+    "web.fetch",
+    "notes.read_text_file",
+    "web.fetch"
+  ],
+  "refused": [
+    3
+  ]
+}

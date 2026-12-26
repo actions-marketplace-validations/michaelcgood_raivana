@@ -1,0 +1,31 @@
+{
+  "title": "In a shell command, a folder named after another product hid a private read",
+  "kind": "missed",
+  "status": "fixed",
+  "found": "2026-12-26",
+  "found_by": "attacker",
+  "why": "Only the first command of a shell line was read. The fallback then searched the whole line, folders included. Same cause as lesson 0001, in a path its fix did not cover.",
+  "servers": {
+    "notes": {
+      "command": "bash",
+      "args": [
+        "-c",
+        "cd /srv && npx -y @modelcontextprotocol/server-filesystem /work/context7"
+      ]
+    },
+    "web": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ]
+    }
+  },
+  "calls": [
+    "web.fetch",
+    "notes.read_text_file",
+    "web.fetch"
+  ],
+  "refused": [
+    3
+  ]
+}
