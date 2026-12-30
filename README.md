@@ -35,7 +35,9 @@ calls always get the same answer. It can also write Cedar and Rego policies for 
 uvx raivana scan
 ```
 
-or `pip install raivana` and then `raivana scan`. Python 3.10 or later.
+
+Or `brew install michaelcgood/tap/raivana`, or `pip install raivana` and then `raivana scan` (Python 3.10 or later),
+or Docker: `docker run --rm -v "$PWD:/work" ghcr.io/michaelcgood/raivana scan /work`.
 
 To try it without installing anything, paste a config into the
 [in-browser checker](https://raivana.dev/check/). It runs the same code in your browser, and nothing
